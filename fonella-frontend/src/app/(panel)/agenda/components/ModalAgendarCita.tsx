@@ -418,6 +418,7 @@ export default function ModalAgendarCita({
         } catch (err) {
           throw new Error(
             `Correo del paciente: ${err instanceof Error ? err.message : 'no es válido o no existe.'}`,
+            { cause: err },
           );
         }
       }
@@ -428,6 +429,7 @@ export default function ModalAgendarCita({
         } catch (err) {
           throw new Error(
             `Correo del acudiente: ${err instanceof Error ? err.message : 'no es válido o no existe.'}`,
+            { cause: err },
           );
         }
       }
