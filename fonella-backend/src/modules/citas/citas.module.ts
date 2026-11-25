@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
+import { NotificacionesModule } from "../notificaciones/notificaciones.module";
 import { CitasController } from "./citas.controller";
 import { CitasService } from "./citas.service";
 
@@ -8,7 +9,7 @@ import { CitasService } from "./citas.service";
  */
 @Module({
   // AuthModule provee JwtService requerido por JwtAuthGuard en CitasController
-  imports: [AuthModule],
+  imports: [AuthModule, NotificacionesModule],
   controllers: [CitasController],
   providers: [CitasService],
   exports: [CitasService],

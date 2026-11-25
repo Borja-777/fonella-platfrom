@@ -16,6 +16,7 @@ import { Roles } from "../../common/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../../common/guards/roles.guard";
 import { CitasService } from "./citas.service";
+import { NotificacionesService } from "../notificaciones/notificaciones.service";
 import {
   ActualizarEstadoCitaDto,
   CancelarCitaDto,
@@ -31,12 +32,21 @@ import {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RolUsuario.FONOAUDIOLOGA, RolUsuario.ASISTENTE)
 export class CitasController {
-  constructor(private readonly citasService: CitasService) {}
+  constructor(
+    private readonly citasService: CitasService,
+    private readonly notificacionesService: NotificacionesService,
+  ) {}
 
   /** GET /api/v1/citas/servicios — Catálogo de servicios terapéuticos activos. */
   @Get("servicios")
   listarServicios() {
     return this.citasService.listarServicios();
+  }
+
+  /** GET /api/v1/citas/recordatorios-dia-siguiente — Citas en las próximas 24h con plantilla WhatsApp. */
+  @Get("recordatorios-dia-siguiente")
+  listarRecordatoriosDiaSiguiente() {
+    return this.notificacionesService.listarRecordatoriosDiaSiguiente();
   }
 
   /** GET /api/v1/citas/disponibilidad?fecha=YYYY-MM-DD — Franjas de 45 min y receso del día. */

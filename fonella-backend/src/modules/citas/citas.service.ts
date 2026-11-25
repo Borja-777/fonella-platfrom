@@ -411,6 +411,9 @@ export class CitasService {
         // Al mover la cita, se reinician los flags para que vuelvan a enviarse recordatorios
         recordatorio24hEnviado: false,
         recordatorio2hEnviado: false,
+        canalNotificacion: null,
+        falloNotificacion: false,
+        ultimoErrorNotificacion: null,
       },
       include: this.includeCita,
     });

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Coffee, Plus } from 'lucide-react';
+import { AlertTriangle, Coffee, Plus } from 'lucide-react';
 import { Cita } from '@/services/api';
 import {
   formatearHoraColombia,
@@ -93,6 +93,18 @@ export default function VistaSemanalAgenda({
                 <p className="text-[10px] opacity-80 truncate">
                   {cita.servicio.nombre}
                 </p>
+                {cita.falloNotificacion && (
+                  <p
+                    title={
+                      cita.ultimoErrorNotificacion ||
+                      'Fallo en entrega de recordatorio'
+                    }
+                    className="mt-1 inline-flex items-center gap-1 text-[9.5px] font-bold text-rose-700 bg-rose-100/90 px-1.5 py-0.5 rounded"
+                  >
+                    <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                    Fallo envío
+                  </p>
+                )}
               </button>
             </td>
           );

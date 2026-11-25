@@ -252,6 +252,11 @@ export interface Cita {
   horaInicio: string;
   horaFin: string;
   estado: EstadoCita;
+  recordatorio24hEnviado?: boolean;
+  recordatorio2hEnviado?: boolean;
+  canalNotificacion?: 'SMS' | 'WHATSAPP' | 'DUAL' | null;
+  falloNotificacion?: boolean;
+  ultimoErrorNotificacion?: string | null;
   motivoCancelacion?: string | null;
   fechaCancelacion?: string | null;
   cancelacionTardia?: boolean;
@@ -271,6 +276,67 @@ export interface FranjaDisponibilidad {
   disponible: boolean;
   motivoNoDisponible: 'OCUPADA' | 'PASADA' | null;
   cita: Cita | null;
+}
+
+export interface RecordatorioDiaSiguiente {
+  id: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+  estado: EstadoCita;
+  recordatorio24hEnviado: boolean;
+  recordatorio2hEnviado: boolean;
+  canalNotificacion: 'SMS' | 'WHATSAPP' | 'DUAL' | null;
+  falloNotificacion: boolean;
+  ultimoErrorNotificacion: string | null;
+  paciente: {
+    id: string;
+    nombres: string;
+    apellidos: string;
+    tipoDocumento: TipoDocumento;
+    numeroDocumento: string;
+  };
+  acudiente: {
+    nombres: string;
+    apellidos: string;
+    telefonoPrincipal: string;
+  } | null;
+  servicio: string;
+  telefonoDestino: string;
+  plantillaWhatsApp: string;
+  whatsappUrl: string | null;
+}
+
+export interface RegistroNotificacionItem {
+  id: string;
+  citaId: string;
+  tipo: string;
+  canal: 'SMS' | 'WHATSAPP' | 'DUAL';
+  estado: 'ENVIADO' | 'SIMULADO' | 'FALLIDO';
+  telefonoDestino: string;
+  mensaje: string;
+  proveedor: string;
+  detalleError: string | null;
+  enviadoEn: string;
+  cita: {
+    id: string;
+    fecha: string;
+    horaInicio: string;
+    estado: EstadoCita;
+    paciente: {
+      nombres: string;
+      apellidos: string;
+      numeroDocumento: string;
+    };
+  };
+}
+
+export interface BitacoraNotificaciones {
+  canales: {
+    whatsappConfigurado: boolean;
+    smsConfigurado: boolean;
+  };
+  registros: RegistroNotificacionItem[];
 }
 
 export interface DisponibilidadDia {
@@ -756,6 +822,57 @@ export const apiService = {
     return requestJson<Cita>(`/citas/${id}/estado`, {
       method: 'PATCH',
       body: JSON.stringify({ estado }),
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // Endpoints de Notificaciones y Recordatorios (HU - Notificaciones - 001)
+  // --------------------------------------------------------------------------
+
+  /** Lista citas activas en las próximas 24h con plantilla WhatsApp prellenada. */
+  listarRecordatoriosDiaSiguiente(): Promise<RecordatorioDiaSiguiente[]> {
+    return requestJson<RecordatorioDiaSiguiente[]>(
+      '/citas/recordatorios-dia-siguiente',
+    );
+  },
+
+  /** Obtiene la bitácora de recordatorios enviados/simulados/fallidos y estado de canales. */
+  listarBitacoraNotificaciones(): Promise<BitacoraNotificaciones> {
+    return requestJson<BitacoraNotificaciones>('/notificaciones');
+  },
+
+  /** Ejecuta manualmente el barrido programado de 24h y 2h. */
+  procesarRecordatoriosAutomaticos(): Promise<{
+    evaluadas: number;
+    procesadas24h: number;
+    procesadas2h: number;
+    ejecutadoEn: string;
+  }> {
+    return requestJson('/notificaciones/procesar', { method: 'POST' });
+  },
+
+  /** Envía un recordatorio manual por WhatsApp o SMS (con fallback automático). */
+  enviarRecordatorioCita(
+    citaId: string,
+    canal: 'WHATSAPP' | 'SMS' = 'WHATSAPP',
+  ): Promise<{
+    envioExitoso: boolean;
+    huboFallo: boolean;
+    canalFinal: string | null;
+    ultimoError: string | null;
+  }> {
+    return requestJson(`/notificaciones/citas/${citaId}`, {
+      method: 'POST',
+      body: JSON.stringify({ canal }),
+    });
+  },
+
+  /** Marca operativamente la cita como recordatorio enviado tras abrir WhatsApp Web. */
+  marcarRecordatorioWhatsApp(
+    citaId: string,
+  ): Promise<{ ok: boolean; canalNotificacion: string }> {
+    return requestJson(`/notificaciones/citas/${citaId}/marcar-whatsapp`, {
+      method: 'POST',
     });
   },
 
