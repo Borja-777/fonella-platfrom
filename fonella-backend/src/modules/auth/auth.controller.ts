@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
 } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import { Response, Request } from "express";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
@@ -28,6 +29,7 @@ export class AuthController {
    * Ruta: POST /api/v1/auth/login
    */
   @Post("login")
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() loginDto: LoginDto,
@@ -55,6 +57,7 @@ export class AuthController {
    * Ruta: POST /api/v1/auth/recuperar-password
    */
   @Post("recuperar-password")
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   async solicitarRecuperacion(@Body() dto: SolicitarRecuperacionDto) {
     return this.authService.solicitarRecuperacion(dto);

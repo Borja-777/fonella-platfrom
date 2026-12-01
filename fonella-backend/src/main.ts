@@ -2,15 +2,31 @@
 import { ValidationPipe } from '@nestjs/common';
 import * as cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { json, urlencoded } from 'express';
+import { json, urlencoded, Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Aumentar lÃ­mite de carga JSON para fotografÃ­as de perfil (hasta 10-15 MB base64)
-  app.use(json({ limit: '15mb' }));
-  app.use(urlencoded({ extended: true, limit: '15mb' }));
+  // Confiar en proxy inverso en producción (Render/Cloudflare/Nginx) para Rate Limiting por IP real
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
+  // Límite estricto de 1 MB global; 15 MB solo para endpoints que reciben imágenes base64
+  const rutasCargaImagen = [
+    '/api/v1/servicios',
+    '/api/v1/inventario',
+    '/api/v1/usuarios',
+  ];
+  const jsonEstandar = json({ limit: '1mb' });
+  const jsonImagenes = json({ limit: '15mb' });
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const permiteImagen = rutasCargaImagen.some((prefijo) =>
+      req.path.startsWith(prefijo),
+    );
+    return (permiteImagen ? jsonImagenes : jsonEstandar)(req, res, next);
+  });
+  app.use(urlencoded({ extended: true, limit: '1mb' }));
 
   // Prefijo global de versiÃ³n segÃºn Contrato de API REST
   app.setGlobalPrefix('api/v1');
