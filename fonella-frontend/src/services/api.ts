@@ -239,8 +239,13 @@ export interface ServicioTerapeutico {
   descripcion: string;
   publicoObjetivo: string;
   duracionMinutos: number;
-  precioReferencia: string | number;
-  estado: 'ACTIVO' | 'INACTIVO';
+  precioReferencia?: string | number;
+  imagenUrl?: string | null;
+  publicadoPortal?: boolean;
+  estado?: 'ACTIVO' | 'INACTIVO';
+  _count?: {
+    citas: number;
+  };
 }
 
 export interface Cita {
@@ -252,6 +257,11 @@ export interface Cita {
   horaInicio: string;
   horaFin: string;
   estado: EstadoCita;
+  recordatorio24hEnviado?: boolean;
+  recordatorio2hEnviado?: boolean;
+  canalNotificacion?: 'SMS' | 'WHATSAPP' | 'DUAL' | null;
+  falloNotificacion?: boolean;
+  ultimoErrorNotificacion?: string | null;
   motivoCancelacion?: string | null;
   fechaCancelacion?: string | null;
   cancelacionTardia?: boolean;
@@ -264,6 +274,44 @@ export interface Cita {
   };
 }
 
+export type FrecuenciaRepeticion =
+  | 'NUNCA'
+  | 'CADA_HORA'
+  | 'CADA_DIA'
+  | 'ENTRE_SEMANA'
+  | 'FINES_DE_SEMANA'
+  | 'CADA_SEMANA'
+  | 'CADA_DOS_SEMANAS'
+  | 'CADA_MES'
+  | 'CADA_3_MESES'
+  | 'CADA_6_MESES'
+  | 'CADA_ANIO'
+  | 'PERSONALIZADO';
+
+export type UnidadPersonalizada = 'HORA' | 'DIA' | 'SEMANA' | 'MES' | 'ANIO';
+export type TipoFinRepeticion = 'CANTIDAD' | 'FECHA';
+
+export interface RepeticionCitaConfig {
+  frecuencia: FrecuenciaRepeticion;
+  tipoFin?: TipoFinRepeticion;
+  cantidad?: number;
+  fechaFin?: string;
+  intervalo?: number;
+  unidadPersonalizada?: UnidadPersonalizada;
+  diasSemana?: number[];
+}
+
+export interface PrevisualizacionRepeticionCita {
+  disponibles: Array<{ fecha: string; horaInicio: string }>;
+  omitidas: Array<{ fecha: string; horaInicio: string; motivo: string }>;
+}
+
+export interface ResultadoCitasRecurrentes {
+  citasCreadas: Cita[];
+  totalCreadas: number;
+  omitidas: Array<{ fecha: string; horaInicio: string; motivo: string }>;
+}
+
 export interface FranjaDisponibilidad {
   horaInicio: string;
   horaFin: string;
@@ -271,6 +319,67 @@ export interface FranjaDisponibilidad {
   disponible: boolean;
   motivoNoDisponible: 'OCUPADA' | 'PASADA' | null;
   cita: Cita | null;
+}
+
+export interface RecordatorioDiaSiguiente {
+  id: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+  estado: EstadoCita;
+  recordatorio24hEnviado: boolean;
+  recordatorio2hEnviado: boolean;
+  canalNotificacion: 'SMS' | 'WHATSAPP' | 'DUAL' | null;
+  falloNotificacion: boolean;
+  ultimoErrorNotificacion: string | null;
+  paciente: {
+    id: string;
+    nombres: string;
+    apellidos: string;
+    tipoDocumento: TipoDocumento;
+    numeroDocumento: string;
+  };
+  acudiente: {
+    nombres: string;
+    apellidos: string;
+    telefonoPrincipal: string;
+  } | null;
+  servicio: string;
+  telefonoDestino: string;
+  plantillaWhatsApp: string;
+  whatsappUrl: string | null;
+}
+
+export interface RegistroNotificacionItem {
+  id: string;
+  citaId: string;
+  tipo: string;
+  canal: 'SMS' | 'WHATSAPP' | 'DUAL';
+  estado: 'ENVIADO' | 'SIMULADO' | 'FALLIDO';
+  telefonoDestino: string;
+  mensaje: string;
+  proveedor: string;
+  detalleError: string | null;
+  enviadoEn: string;
+  cita: {
+    id: string;
+    fecha: string;
+    horaInicio: string;
+    estado: EstadoCita;
+    paciente: {
+      nombres: string;
+      apellidos: string;
+      numeroDocumento: string;
+    };
+  };
+}
+
+export interface BitacoraNotificaciones {
+  canales: {
+    whatsappConfigurado: boolean;
+    smsConfigurado: boolean;
+  };
+  registros: RegistroNotificacionItem[];
 }
 
 export interface DisponibilidadDia {
@@ -716,17 +825,34 @@ export const apiService = {
     return requestJson<Cita[]>(`/citas${qs ? `?${qs}` : ''}`);
   },
 
-  /** Agenda una nueva cita en consultorio. */
+  /** Agenda una nueva cita en consultorio (única o serie recurrente). */
   crearCita(datos: {
     pacienteId: string;
     servicioId: string;
     fecha: string;
     horaInicio: string;
-  }): Promise<Cita> {
-    return requestJson<Cita>('/citas', {
+    repeticion?: RepeticionCitaConfig;
+  }): Promise<Cita | ResultadoCitasRecurrentes> {
+    return requestJson<Cita | ResultadoCitasRecurrentes>('/citas', {
       method: 'POST',
       body: JSON.stringify(datos),
     });
+  },
+
+  /** Previsualiza qué ocurrencias están disponibles para una cita repetitiva. */
+  previsualizarRepeticionCita(datos: {
+    servicioId: string;
+    fecha: string;
+    horaInicio: string;
+    repeticion: RepeticionCitaConfig;
+  }): Promise<PrevisualizacionRepeticionCita> {
+    return requestJson<PrevisualizacionRepeticionCita>(
+      '/citas/previsualizar-repeticion',
+      {
+        method: 'POST',
+        body: JSON.stringify(datos),
+      },
+    );
   },
 
   /** Reprograma fecha y hora de una cita CONFIRMADA. */
@@ -756,6 +882,130 @@ export const apiService = {
     return requestJson<Cita>(`/citas/${id}/estado`, {
       method: 'PATCH',
       body: JSON.stringify({ estado }),
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // Endpoints de Notificaciones y Recordatorios (HU - Notificaciones - 001)
+  // --------------------------------------------------------------------------
+
+  /** Lista citas activas en las próximas 24h con plantilla WhatsApp prellenada. */
+  listarRecordatoriosDiaSiguiente(): Promise<RecordatorioDiaSiguiente[]> {
+    return requestJson<RecordatorioDiaSiguiente[]>(
+      '/citas/recordatorios-dia-siguiente',
+    );
+  },
+
+  /** Obtiene la bitácora de recordatorios enviados/simulados/fallidos y estado de canales. */
+  listarBitacoraNotificaciones(): Promise<BitacoraNotificaciones> {
+    return requestJson<BitacoraNotificaciones>('/notificaciones');
+  },
+
+  /** Ejecuta manualmente el barrido programado de 24h y 2h. */
+  procesarRecordatoriosAutomaticos(): Promise<{
+    evaluadas: number;
+    procesadas24h: number;
+    procesadas2h: number;
+    ejecutadoEn: string;
+  }> {
+    return requestJson('/notificaciones/procesar', { method: 'POST' });
+  },
+
+  /** Envía un recordatorio manual por WhatsApp o SMS (con fallback automático). */
+  enviarRecordatorioCita(
+    citaId: string,
+    canal: 'WHATSAPP' | 'SMS' = 'WHATSAPP',
+  ): Promise<{
+    envioExitoso: boolean;
+    huboFallo: boolean;
+    canalFinal: string | null;
+    ultimoError: string | null;
+  }> {
+    return requestJson(`/notificaciones/citas/${citaId}`, {
+      method: 'POST',
+      body: JSON.stringify({ canal }),
+    });
+  },
+
+  /** Marca operativamente la cita como recordatorio enviado tras abrir WhatsApp Web. */
+  marcarRecordatorioWhatsApp(
+    citaId: string,
+  ): Promise<{ ok: boolean; canalNotificacion: string }> {
+    return requestJson(`/notificaciones/citas/${citaId}/marcar-whatsapp`, {
+      method: 'POST',
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // Endpoints de Servicios Terapéuticos del Portal Público y Panel
+  // --------------------------------------------------------------------------
+
+  /** Obtiene los servicios activos publicados en el portal web (sin precios). */
+  async listarServiciosPublicos(): Promise<ServicioTerapeutico[]> {
+    const res = await fetch(`${API_URL}/servicios/publico`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      throw new Error('No se pudieron cargar los servicios del portal.');
+    }
+    return res.json();
+  },
+
+  /** Lista todos los servicios activos para gestión en el panel administrativo. */
+  listarServiciosPanel(): Promise<ServicioTerapeutico[]> {
+    return requestJson<ServicioTerapeutico[]>('/servicios');
+  },
+
+  /** Crea un nuevo servicio terapéutico. */
+  crearServicio(datos: {
+    nombre: string;
+    descripcion: string;
+    imagenUrl?: string | null;
+    publicadoPortal?: boolean;
+    publicoObjetivo?: string;
+    duracionMinutos?: number;
+  }): Promise<ServicioTerapeutico> {
+    return requestJson<ServicioTerapeutico>('/servicios', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  /** Actualiza un servicio terapéutico existente. */
+  actualizarServicio(
+    id: string,
+    datos: {
+      nombre?: string;
+      descripcion?: string;
+      imagenUrl?: string | null;
+      publicadoPortal?: boolean;
+      publicoObjetivo?: string;
+      duracionMinutos?: number;
+    },
+  ): Promise<ServicioTerapeutico> {
+    return requestJson<ServicioTerapeutico>(`/servicios/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  /** Publica o retira un servicio del portal público. */
+  cambiarVisibilidadPortalServicio(
+    id: string,
+    publicadoPortal: boolean,
+  ): Promise<ServicioTerapeutico> {
+    return requestJson<ServicioTerapeutico>(`/servicios/${id}/portal`, {
+      method: 'PATCH',
+      body: JSON.stringify({ publicadoPortal }),
+    });
+  },
+
+  /** Elimina o retira un servicio terapéutico. */
+  eliminarServicio(
+    id: string,
+  ): Promise<{ eliminado: boolean; tipo: string; mensaje: string }> {
+    return requestJson(`/servicios/${id}`, {
+      method: 'DELETE',
     });
   },
 
@@ -981,5 +1231,68 @@ Object.assign(apiService, {
   },
   listarBitacoraEnviosInforme(historiaId: string): Promise<any[]> {
     return fetchClinico<any[]>(`/historias/informes/${historiaId}/bitacora-envios`);
+  },
+});
+
+
+// ==========================================
+// MÓDULO ARCHIVOS MÉDICOS ADJUNTOS (HU-007 / #19)
+// ==========================================
+export interface ArchivoAdjuntoClinico {
+  id: string;
+  historiaClinicaId: string;
+  titulo: string;
+  fechaEstudio: string;
+  nombreArchivo: string;
+  archivoUuid: string;
+  mimeType: string;
+  tamanoBytes: number;
+  tamanoMb: number;
+  subidoPor: string;
+  createdAt: string;
+}
+
+Object.assign(apiService, {
+  listarAdjuntosHistoria(historiaId: string): Promise<ArchivoAdjuntoClinico[]> {
+    return fetchClinico<ArchivoAdjuntoClinico[]>(`/historias/${historiaId}/adjuntos`);
+  },
+  async subirAdjuntoHistoria(
+    historiaId: string,
+    payload: { archivo: File; titulo: string; fechaEstudio: string },
+  ): Promise<ArchivoAdjuntoClinico> {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('fonella_token') : null;
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const formData = new FormData();
+    formData.append('archivo', payload.archivo);
+    formData.append('titulo', payload.titulo);
+    formData.append('fechaEstudio', payload.fechaEstudio);
+
+    const res = await fetch(`${API_CLINICA}/historias/${historiaId}/adjuntos`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: formData,
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const msg = Array.isArray(errData.message)
+        ? errData.message.join(', ')
+        : errData.message || `Error ${res.status}: No se pudo adjuntar el archivo`;
+      throw new Error(msg);
+    }
+
+    return res.json();
+  },
+  obtenerSignedUrlAdjunto(adjuntoId: string): Promise<{
+    signedUrl: string;
+    expiresIn: number;
+    expiraEn: string;
+    mimeType: string;
+    meta: ArchivoAdjuntoClinico;
+  }> {
+    return fetchClinico(`/historias/adjuntos/${adjuntoId}/signed-url`);
   },
 });

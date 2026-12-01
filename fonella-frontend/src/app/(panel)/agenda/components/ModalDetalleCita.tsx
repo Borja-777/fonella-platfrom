@@ -164,6 +164,48 @@ export default function ModalDetalleCita({
                 Historial: {cita.paciente.totalFaltasTardias} falta(s) previa(s)
               </div>
             )}
+
+            {cita.falloNotificacion && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <p>Aviso de fallo en recordatorio</p>
+                  {cita.ultimoErrorNotificacion && (
+                    <p className="text-[11px] font-medium text-rose-700 mt-0.5">
+                      {cita.ultimoErrorNotificacion}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {esConfirmada && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span
+                  className={`px-2.5 py-1 rounded-full border ${
+                    cita.recordatorio24hEnviado
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-50 text-slate-500 border-slate-200'
+                  }`}
+                >
+                  24h: {cita.recordatorio24hEnviado ? 'Enviado' : 'Pendiente'}
+                </span>
+                <span
+                  className={`px-2.5 py-1 rounded-full border ${
+                    cita.recordatorio2hEnviado
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-50 text-slate-500 border-slate-200'
+                  }`}
+                >
+                  2h: {cita.recordatorio2hEnviado ? 'Enviado' : 'Pendiente'}
+                </span>
+                {cita.canalNotificacion && (
+                  <span className="px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                    Canal: {cita.canalNotificacion}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Botones de acción rápida del Escenario 4 */}

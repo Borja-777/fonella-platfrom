@@ -94,10 +94,10 @@ export class CrearPacienteDto {
   @MaxLength(30)
   genero: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: "El teléfono de contacto del paciente es obligatorio." })
   @MaxLength(25)
-  telefonoContacto: string;
+  telefonoContacto?: string;
 
   @IsOptional()
   @IsEmail({}, { message: "El correo electrónico del paciente no es válido." })

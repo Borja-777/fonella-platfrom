@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  Bell,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -29,6 +30,7 @@ import {
   ServicioTerapeutico,
   Usuario,
 } from '@/services/api';
+import BandejaRecordatorios from './components/BandejaRecordatorios';
 import ModalAccionCita from './components/ModalAccionCita';
 import ModalAgendarCita from './components/ModalAgendarCita';
 import ModalDetalleCita from './components/ModalDetalleCita';
@@ -102,6 +104,8 @@ export default function AgendaPage() {
   >(null);
   const [citaDetalle, setCitaDetalle] = useState<Cita | null>(null);
   const [citaMotivoModal, setCitaMotivoModal] = useState<Cita | null>(null);
+  const [bandejaRecordatoriosAbierta, setBandejaRecordatoriosAbierta] =
+    useState(false);
   const [resumenCitasVista, setResumenCitasVista] = useState<
     'INICIO' | 'DIA' | 'SEMANA'
   >('INICIO');
@@ -555,18 +559,29 @@ export default function AgendaPage() {
             </button>
           </div>
 
-          {vistaActiva === 'LISTA' && (
-            <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Filtrar por paciente, documento o teléfono..."
-                value={filtroBusqueda}
-                onChange={(e) => setFiltroBusqueda(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {vistaActiva === 'LISTA' && (
+              <div className="relative flex-1 min-w-[240px] max-w-sm">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filtrar por paciente, documento o teléfono..."
+                  value={filtroBusqueda}
+                  onChange={(e) => setFiltroBusqueda(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setBandejaRecordatoriosAbierta(true)}
+              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center gap-1.5 transition-colors"
+            >
+              <Bell className="w-3.5 h-3.5 text-emerald-600" />
+              Recordatorios 24h
+            </button>
+          </div>
         </div>
 
         {cargando ? (
@@ -889,6 +904,13 @@ export default function AgendaPage() {
         }}
       />
 
+      {/* Bandeja de Recordatorios Automáticos SMS y WhatsApp (HU - Notificaciones - 001) */}
+      <BandejaRecordatorios
+        abierto={bandejaRecordatoriosAbierta}
+        onCerrar={() => setBandejaRecordatoriosAbierta(false)}
+        onActualizado={notificarYRecargar}
+      />
+
       {/* Modal para consultar el motivo completo de una cita cancelada */}
       {citaMotivoModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
@@ -1182,6 +1204,18 @@ function TarjetaFranja({
           <p className="text-[11px] font-bold text-amber-700 mt-1 flex items-center gap-1">
             <AlertTriangle className="w-3 h-3" />
             {cita.paciente.totalFaltasTardias} falta(s) previa(s)
+          </p>
+        )}
+        {cita.falloNotificacion && (
+          <p
+            title={
+              cita.ultimoErrorNotificacion ||
+              'Fallo en entrega de recordatorio'
+            }
+            className="text-[11px] font-bold text-rose-700 mt-1 flex items-center gap-1"
+          >
+            <AlertTriangle className="w-3 h-3 shrink-0" />
+            Aviso: fallo en envío de recordatorio
           </p>
         )}
       </div>
