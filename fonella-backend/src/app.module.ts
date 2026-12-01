@@ -2,8 +2,10 @@ import { ArchivosAdjuntosModule } from './modules/archivos-adjuntos/archivos-adj
 import { InformesPdfModule } from './modules/informes-pdf/informes-pdf.module';
 import { NotasEvolucionModule } from './modules/notas-evolucion/notas-evolucion.module';
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { ScheduleModule } from "@nestjs/schedule";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { PrismaModule } from "./prisma/prisma.module";
 import { MailModule } from "./modules/mail/mail.module";
 import { AuthModule } from "./modules/auth/auth.module";
@@ -24,6 +26,13 @@ import { ServiciosModule } from "./modules/servicios/servicios.module";
     ArchivosAdjuntosModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot([
+      {
+        name: "default",
+        ttl: 60_000,
+        limit: 120,
+      },
+    ]),
     PrismaModule,
     MailModule,
     AuthModule,
@@ -34,6 +43,12 @@ import { ServiciosModule } from "./modules/servicios/servicios.module";
     HistoriasClinicasModule,
     NotificacionesModule,
     ServiciosModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}

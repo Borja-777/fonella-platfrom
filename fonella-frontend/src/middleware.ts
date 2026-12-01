@@ -7,7 +7,14 @@ export function middleware(request: NextRequest) {
   const rol = request.cookies.get('fonella_rol')?.value;
   const { pathname } = request.nextUrl;
 
-  const RutasPrivadas = ['/personal', '/agenda', '/pacientes', '/historia-clinica', '/inventario-ventas'];
+  const RutasPrivadas = [
+    '/personal',
+    '/agenda',
+    '/pacientes',
+    '/historias-clinicas',
+    '/inventario',
+    '/servicios',
+  ];
   const esRutaPrivada = RutasPrivadas.some((ruta) => pathname.startsWith(ruta));
 
   if (esRutaPrivada && !token) {
@@ -15,7 +22,10 @@ export function middleware(request: NextRequest) {
   }
 
   // HU-03: Bloquear acceso de Secretaria a Historia Clínica y Gestión de Cuentas de Personal
-  if (rol === 'ASISTENTE' && (pathname.startsWith('/historia-clinica') || pathname.startsWith('/personal'))) {
+  if (
+    rol === 'ASISTENTE' &&
+    (pathname.startsWith('/historias-clinicas') || pathname.startsWith('/personal'))
+  ) {
     return NextResponse.redirect(new URL('/agenda?error=forbidden', request.url));
   }
 
@@ -23,5 +33,12 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/personal/:path*', '/agenda/:path*', '/pacientes/:path*', '/historia-clinica/:path*', '/inventario-ventas/:path*'],
+  matcher: [
+    '/personal/:path*',
+    '/agenda/:path*',
+    '/pacientes/:path*',
+    '/historias-clinicas/:path*',
+    '/inventario/:path*',
+    '/servicios/:path*',
+  ],
 };
