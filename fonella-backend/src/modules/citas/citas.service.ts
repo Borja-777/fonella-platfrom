@@ -8,9 +8,14 @@ import { EstadoCita, EstadoRegistro } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { obtenerFestivoColombia } from "./colombia-festivos";
 import {
+  ConfigRepeticion,
+  generarOcurrenciasCandidatas,
+} from "./citas-recurrencia";
+import {
   ActualizarEstadoCitaDto,
   CancelarCitaDto,
   CrearCitaDto,
+  PrevisualizarRepeticionDto,
   ReprogramarCitaDto,
 } from "./dto/citas.dto";
 
@@ -353,26 +358,159 @@ export class CitasService {
       );
     }
 
-    const { fechaDate, horaInicio, horaFin } = this.construirRangoCita(
+    if (!dto.repeticion || dto.repeticion.frecuencia === "NUNCA") {
+      const { fechaDate, horaInicio, horaFin } = this.construirRangoCita(
+        dto.fecha,
+        dto.horaInicio,
+        servicio.duracionMinutos,
+      );
+
+      await this.verificarCruceHorario(fechaDate, horaInicio, horaFin);
+
+      return this.prisma.cita.create({
+        data: {
+          pacienteId: paciente.id,
+          servicioId: servicio.id,
+          creadoPorId: usuarioId,
+          fecha: fechaDate,
+          horaInicio,
+          horaFin,
+          estado: EstadoCita.CONFIRMADA,
+        },
+        include: this.includeCita,
+      });
+    }
+
+    const { disponibles, omitidas } = await this.evaluarOcurrenciasRepeticion(
       dto.fecha,
       dto.horaInicio,
       servicio.duracionMinutos,
+      dto.repeticion,
     );
 
-    await this.verificarCruceHorario(fechaDate, horaInicio, horaFin);
+    if (disponibles.length === 0) {
+      throw new BadRequestException(
+        omitidas[0]?.motivo ||
+          "Ninguna de las fechas generadas para la repetición está disponible.",
+      );
+    }
 
-    return this.prisma.cita.create({
-      data: {
-        pacienteId: paciente.id,
-        servicioId: servicio.id,
-        creadoPorId: usuarioId,
-        fecha: fechaDate,
-        horaInicio,
-        horaFin,
-        estado: EstadoCita.CONFIRMADA,
-      },
-      include: this.includeCita,
+    const citasCreadas = await this.prisma.$transaction(async (tx) => {
+      const crearUna = (item: (typeof disponibles)[number]) =>
+        tx.cita.create({
+          data: {
+            pacienteId: paciente.id,
+            servicioId: servicio.id,
+            creadoPorId: usuarioId,
+            fecha: item.fechaDate,
+            horaInicio: item.horaInicioDate,
+            horaFin: item.horaFinDate,
+            estado: EstadoCita.CONFIRMADA,
+          },
+          include: this.includeCita,
+        });
+      const creadas: Array<Awaited<ReturnType<typeof crearUna>>> = [];
+      for (const item of disponibles) {
+        creadas.push(await crearUna(item));
+      }
+      return creadas;
     });
+
+    return {
+      citasCreadas,
+      totalCreadas: citasCreadas.length,
+      omitidas,
+    };
+  }
+
+  /**
+   * Evalúa qué ocurrencias de una regla de repetición son válidas y libres de cruces.
+   */
+  private async evaluarOcurrenciasRepeticion(
+    fechaInicial: string,
+    horaInicial: string,
+    duracionMinutos: number,
+    config: ConfigRepeticion,
+  ) {
+    const candidatas = generarOcurrenciasCandidatas(
+      fechaInicial,
+      horaInicial,
+      config,
+    );
+
+    const disponibles: Array<{
+      fecha: string;
+      horaInicio: string;
+      fechaDate: Date;
+      horaInicioDate: Date;
+      horaFinDate: Date;
+    }> = [];
+    const omitidas: Array<{ fecha: string; horaInicio: string; motivo: string }> =
+      [];
+    const clavesUsadas = new Set<string>();
+
+    for (const cand of candidatas) {
+      const clave = `${cand.fecha}T${cand.horaInicio}`;
+      if (clavesUsadas.has(clave)) continue;
+      clavesUsadas.add(clave);
+
+      try {
+        const { fechaDate, horaInicio, horaFin } = this.construirRangoCita(
+          cand.fecha,
+          cand.horaInicio,
+          duracionMinutos,
+        );
+        await this.verificarCruceHorario(fechaDate, horaInicio, horaFin);
+        disponibles.push({
+          fecha: cand.fecha,
+          horaInicio: cand.horaInicio,
+          fechaDate,
+          horaInicioDate: horaInicio,
+          horaFinDate: horaFin,
+        });
+      } catch (err: any) {
+        omitidas.push({
+          fecha: cand.fecha,
+          horaInicio: cand.horaInicio,
+          motivo:
+            err?.message ||
+            "Horario no disponible o consultorio cerrado en esta fecha.",
+        });
+      }
+    }
+
+    return { disponibles, omitidas };
+  }
+
+  /**
+   * Previsualiza las ocurrencias disponibles y omitidas para una regla de repetición.
+   */
+  async previsualizarRepeticion(dto: PrevisualizarRepeticionDto) {
+    const servicio = await this.prisma.servicioTerapeutico.findUnique({
+      where: { id: dto.servicioId },
+      select: { id: true, estado: true, duracionMinutos: true },
+    });
+
+    if (!servicio || servicio.estado !== EstadoRegistro.ACTIVO) {
+      throw new NotFoundException(
+        "El servicio terapéutico seleccionado no existe o está inactivo.",
+      );
+    }
+
+    const { disponibles, omitidas } = await this.evaluarOcurrenciasRepeticion(
+      dto.fecha,
+      dto.horaInicio,
+      servicio.duracionMinutos,
+      dto.repeticion,
+    );
+
+    return {
+      disponibles: disponibles.map((d) => ({
+        fecha: d.fecha,
+        horaInicio: d.horaInicio,
+      })),
+      omitidas,
+    };
   }
 
   /**

@@ -21,6 +21,7 @@ import {
   ActualizarEstadoCitaDto,
   CancelarCitaDto,
   CrearCitaDto,
+  PrevisualizarRepeticionDto,
   ReprogramarCitaDto,
 } from "./dto/citas.dto";
 
@@ -70,7 +71,13 @@ export class CitasController {
     return this.citasService.listarCitas(fecha, desde, hasta);
   }
 
-  /** POST /api/v1/citas — Agenda una nueva cita asociando al usuario autenticado como creador. */
+  /** POST /api/v1/citas/previsualizar-repeticion — Calcula ocurrencias disponibles para una serie. */
+  @Post("previsualizar-repeticion")
+  previsualizarRepeticion(@Body() dto: PrevisualizarRepeticionDto) {
+    return this.citasService.previsualizarRepeticion(dto);
+  }
+
+  /** POST /api/v1/citas — Agenda una nueva cita (o serie recurrente) asociando al usuario autenticado como creador. */
   @Post()
   crear(@Body() dto: CrearCitaDto, @Req() req: { user: { id: string } }) {
     return this.citasService.crear(dto, req.user.id);

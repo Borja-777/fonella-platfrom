@@ -13,6 +13,7 @@ import { PacientesModule } from "./modules/pacientes/pacientes.module";
 import { CitasModule } from "./modules/citas/citas.module";
 import { HistoriasClinicasModule } from "./modules/historias-clinicas/historias-clinicas.module";
 import { NotificacionesModule } from "./modules/notificaciones/notificaciones.module";
+import { ServiciosModule } from "./modules/servicios/servicios.module";
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { NotificacionesModule } from "./modules/notificaciones/notificaciones.mo
     CitasModule,
     HistoriasClinicasModule,
     NotificacionesModule,
+    ServiciosModule,
   ],
 })
 export class AppModule {}

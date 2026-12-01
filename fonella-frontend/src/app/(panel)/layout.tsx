@@ -14,6 +14,7 @@ import {
   Stethoscope,
   ShieldAlert,
   User,
+  BriefcaseMedical,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 import { useInactividad } from '@/hooks/useInactividad';
@@ -198,6 +199,22 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 <span>Inventario Juguetes</span>
               </span>
               {pathname.startsWith('/inventario') && (
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
+              )}
+            </Link>
+
+            <Link
+              href="/servicios"
+              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/servicios')
+                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                : 'text-white hover:bg-white/15'
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <BriefcaseMedical className="w-4 h-4 text-[#0AA896]" />
+                <span>Servicios Portal</span>
+              </span>
+              {pathname.startsWith('/servicios') && (
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
               )}
             </Link>

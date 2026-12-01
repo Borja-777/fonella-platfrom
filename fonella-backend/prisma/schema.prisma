@@ -183,7 +183,9 @@ model ServicioTerapeutico {
   descripcion      String         @db.Text
   publicoObjetivo  String         @map("publico_objetivo") @db.VarChar(100)
   duracionMinutos  Int            @default(45) @map("duracion_minutos")
-  precioReferencia Decimal        @map("precio_referencia") @db.Decimal(10, 2)
+  precioReferencia Decimal        @default(0) @map("precio_referencia") @db.Decimal(10, 2)
+  imagenUrl        String?        @map("imagen_url") @db.Text
+  publicadoPortal  Boolean        @default(true) @map("publicado_portal")
   estado           EstadoRegistro @default(ACTIVO)
 
   citas Cita[]

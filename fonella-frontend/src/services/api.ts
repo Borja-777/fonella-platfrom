@@ -239,8 +239,13 @@ export interface ServicioTerapeutico {
   descripcion: string;
   publicoObjetivo: string;
   duracionMinutos: number;
-  precioReferencia: string | number;
-  estado: 'ACTIVO' | 'INACTIVO';
+  precioReferencia?: string | number;
+  imagenUrl?: string | null;
+  publicadoPortal?: boolean;
+  estado?: 'ACTIVO' | 'INACTIVO';
+  _count?: {
+    citas: number;
+  };
 }
 
 export interface Cita {
@@ -267,6 +272,44 @@ export interface Cita {
     nombreCompleto: string;
     rol: string;
   };
+}
+
+export type FrecuenciaRepeticion =
+  | 'NUNCA'
+  | 'CADA_HORA'
+  | 'CADA_DIA'
+  | 'ENTRE_SEMANA'
+  | 'FINES_DE_SEMANA'
+  | 'CADA_SEMANA'
+  | 'CADA_DOS_SEMANAS'
+  | 'CADA_MES'
+  | 'CADA_3_MESES'
+  | 'CADA_6_MESES'
+  | 'CADA_ANIO'
+  | 'PERSONALIZADO';
+
+export type UnidadPersonalizada = 'HORA' | 'DIA' | 'SEMANA' | 'MES' | 'ANIO';
+export type TipoFinRepeticion = 'CANTIDAD' | 'FECHA';
+
+export interface RepeticionCitaConfig {
+  frecuencia: FrecuenciaRepeticion;
+  tipoFin?: TipoFinRepeticion;
+  cantidad?: number;
+  fechaFin?: string;
+  intervalo?: number;
+  unidadPersonalizada?: UnidadPersonalizada;
+  diasSemana?: number[];
+}
+
+export interface PrevisualizacionRepeticionCita {
+  disponibles: Array<{ fecha: string; horaInicio: string }>;
+  omitidas: Array<{ fecha: string; horaInicio: string; motivo: string }>;
+}
+
+export interface ResultadoCitasRecurrentes {
+  citasCreadas: Cita[];
+  totalCreadas: number;
+  omitidas: Array<{ fecha: string; horaInicio: string; motivo: string }>;
 }
 
 export interface FranjaDisponibilidad {
@@ -782,17 +825,34 @@ export const apiService = {
     return requestJson<Cita[]>(`/citas${qs ? `?${qs}` : ''}`);
   },
 
-  /** Agenda una nueva cita en consultorio. */
+  /** Agenda una nueva cita en consultorio (única o serie recurrente). */
   crearCita(datos: {
     pacienteId: string;
     servicioId: string;
     fecha: string;
     horaInicio: string;
-  }): Promise<Cita> {
-    return requestJson<Cita>('/citas', {
+    repeticion?: RepeticionCitaConfig;
+  }): Promise<Cita | ResultadoCitasRecurrentes> {
+    return requestJson<Cita | ResultadoCitasRecurrentes>('/citas', {
       method: 'POST',
       body: JSON.stringify(datos),
     });
+  },
+
+  /** Previsualiza qué ocurrencias están disponibles para una cita repetitiva. */
+  previsualizarRepeticionCita(datos: {
+    servicioId: string;
+    fecha: string;
+    horaInicio: string;
+    repeticion: RepeticionCitaConfig;
+  }): Promise<PrevisualizacionRepeticionCita> {
+    return requestJson<PrevisualizacionRepeticionCita>(
+      '/citas/previsualizar-repeticion',
+      {
+        method: 'POST',
+        body: JSON.stringify(datos),
+      },
+    );
   },
 
   /** Reprograma fecha y hora de una cita CONFIRMADA. */
@@ -873,6 +933,79 @@ export const apiService = {
   ): Promise<{ ok: boolean; canalNotificacion: string }> {
     return requestJson(`/notificaciones/citas/${citaId}/marcar-whatsapp`, {
       method: 'POST',
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // Endpoints de Servicios Terapéuticos del Portal Público y Panel
+  // --------------------------------------------------------------------------
+
+  /** Obtiene los servicios activos publicados en el portal web (sin precios). */
+  async listarServiciosPublicos(): Promise<ServicioTerapeutico[]> {
+    const res = await fetch(`${API_URL}/servicios/publico`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      throw new Error('No se pudieron cargar los servicios del portal.');
+    }
+    return res.json();
+  },
+
+  /** Lista todos los servicios activos para gestión en el panel administrativo. */
+  listarServiciosPanel(): Promise<ServicioTerapeutico[]> {
+    return requestJson<ServicioTerapeutico[]>('/servicios');
+  },
+
+  /** Crea un nuevo servicio terapéutico. */
+  crearServicio(datos: {
+    nombre: string;
+    descripcion: string;
+    imagenUrl?: string | null;
+    publicadoPortal?: boolean;
+    publicoObjetivo?: string;
+    duracionMinutos?: number;
+  }): Promise<ServicioTerapeutico> {
+    return requestJson<ServicioTerapeutico>('/servicios', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  /** Actualiza un servicio terapéutico existente. */
+  actualizarServicio(
+    id: string,
+    datos: {
+      nombre?: string;
+      descripcion?: string;
+      imagenUrl?: string | null;
+      publicadoPortal?: boolean;
+      publicoObjetivo?: string;
+      duracionMinutos?: number;
+    },
+  ): Promise<ServicioTerapeutico> {
+    return requestJson<ServicioTerapeutico>(`/servicios/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  /** Publica o retira un servicio del portal público. */
+  cambiarVisibilidadPortalServicio(
+    id: string,
+    publicadoPortal: boolean,
+  ): Promise<ServicioTerapeutico> {
+    return requestJson<ServicioTerapeutico>(`/servicios/${id}/portal`, {
+      method: 'PATCH',
+      body: JSON.stringify({ publicadoPortal }),
+    });
+  },
+
+  /** Elimina o retira un servicio terapéutico. */
+  eliminarServicio(
+    id: string,
+  ): Promise<{ eliminado: boolean; tipo: string; mensaje: string }> {
+    return requestJson(`/servicios/${id}`, {
+      method: 'DELETE',
     });
   },
 
