@@ -480,7 +480,7 @@ export default function InventarioPage() {
     // Desglose temporal (por fecha para la gráfica general)
     const porFechaMap = new Map<string, { fecha: string; total: number; unidades: number }>();
     // Reversar para orden cronológico si vienen desc
-    const ventasCronologicas = [...ventas].reverse();
+    const ventasCronologicas = ventas.toReversed();
     ventasCronologicas.forEach((v) => {
       const fechaStr = new Date(v.fechaVenta).toLocaleDateString('es-CO', {
         day: '2-digit',

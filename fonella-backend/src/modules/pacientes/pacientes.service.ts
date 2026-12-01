@@ -306,9 +306,9 @@ export class PacientesService {
       );
     }
 
-    if (!dto.telefonoContacto?.trim()) {
+    if (edad >= 18 && !dto.telefonoContacto?.trim()) {
       throw new BadRequestException(
-        "El teléfono de contacto del paciente es obligatorio.",
+        "El teléfono de contacto del paciente es obligatorio para mayores de edad.",
       );
     }
 
@@ -318,10 +318,12 @@ export class PacientesService {
       );
     }
 
-    this.validarTelefonoColombia(
-      dto.telefonoContacto,
-      "El teléfono de contacto",
-    );
+    if (dto.telefonoContacto?.trim()) {
+      this.validarTelefonoColombia(
+        dto.telefonoContacto,
+        "El teléfono de contacto",
+      );
+    }
 
     if (dto.acudiente) {
       this.validarDocumentoFormato(
@@ -363,7 +365,7 @@ export class PacientesService {
           apellidos: dto.apellidos.trim(),
           fechaNacimiento,
           genero: dto.genero.trim(),
-          telefonoContacto: dto.telefonoContacto.trim(),
+          telefonoContacto: dto.telefonoContacto?.trim() || "",
           email: dto.email?.trim().toLowerCase() || null,
           ciudad: dto.ciudad.trim(),
           direccion: dto.direccion?.trim() || null,
@@ -436,6 +438,7 @@ export class PacientesService {
     }
 
     if (
+      edad >= 18 &&
       dto.telefonoContacto !== undefined &&
       !dto.telefonoContacto.trim()
     ) {

@@ -1,4 +1,5 @@
-﻿import { InformesPdfModule } from './modules/informes-pdf/informes-pdf.module';
+import { ArchivosAdjuntosModule } from './modules/archivos-adjuntos/archivos-adjuntos.module';
+import { InformesPdfModule } from './modules/informes-pdf/informes-pdf.module';
 import { NotasEvolucionModule } from './modules/notas-evolucion/notas-evolucion.module';
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
@@ -11,6 +12,8 @@ import { InventarioModule } from "./modules/inventario/inventario.module";
 import { PacientesModule } from "./modules/pacientes/pacientes.module";
 import { CitasModule } from "./modules/citas/citas.module";
 import { HistoriasClinicasModule } from "./modules/historias-clinicas/historias-clinicas.module";
+import { NotificacionesModule } from "./modules/notificaciones/notificaciones.module";
+import { ServiciosModule } from "./modules/servicios/servicios.module";
 
 @Module({
   imports: [
@@ -18,6 +21,7 @@ import { HistoriasClinicasModule } from "./modules/historias-clinicas/historias-
     HistoriasClinicasModule,
     NotasEvolucionModule,
     InformesPdfModule,
+    ArchivosAdjuntosModule,
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
     PrismaModule,
@@ -28,6 +32,8 @@ import { HistoriasClinicasModule } from "./modules/historias-clinicas/historias-
     PacientesModule,
     CitasModule,
     HistoriasClinicasModule,
+    NotificacionesModule,
+    ServiciosModule,
   ],
 })
 export class AppModule {}

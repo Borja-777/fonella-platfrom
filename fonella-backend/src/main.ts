@@ -40,7 +40,7 @@ async function bootstrap() {
 
   const port = process.env.PORT || 4000;
   await app.listen(port);
-  console.log(`ðŸš€ Fonella Backend API corriendo de forma segura en: http://localhost:${port}/api/v1`);
+  console.log(`🚀 Fonella Backend API corriendo de forma segura en: http://localhost:${port}/api/v1`);
 }
 bootstrap();
 

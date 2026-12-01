@@ -65,6 +65,18 @@ enum MetodoPago {
   TARJETA
 }
 
+enum CanalNotificacion {
+  SMS
+  WHATSAPP
+  DUAL
+}
+
+enum EstadoNotificacion {
+  ENVIADO
+  SIMULADO
+  FALLIDO
+}
+
 // ----------------------------------------------------------------------------
 // 1. DOMINIO DE SEGURIDAD Y ACCESOS (HU-04, HU-05)
 // ----------------------------------------------------------------------------
@@ -171,7 +183,9 @@ model ServicioTerapeutico {
   descripcion      String         @db.Text
   publicoObjetivo  String         @map("publico_objetivo") @db.VarChar(100)
   duracionMinutos  Int            @default(45) @map("duracion_minutos")
-  precioReferencia Decimal        @map("precio_referencia") @db.Decimal(10, 2)
+  precioReferencia Decimal        @default(0) @map("precio_referencia") @db.Decimal(10, 2)
+  imagenUrl        String?        @map("imagen_url") @db.Text
+  publicadoPortal  Boolean        @default(true) @map("publicado_portal")
   estado           EstadoRegistro @default(ACTIVO)
 
   citas Cita[]
@@ -188,17 +202,21 @@ model Cita {
   horaInicio             DateTime   @map("hora_inicio")
   horaFin                DateTime   @map("hora_fin")
   estado                 EstadoCita @default(CONFIRMADA)
-  recordatorio24hEnviado Boolean    @default(false) @map("recordatorio_24h_enviado")
-  recordatorio2hEnviado  Boolean    @default(false) @map("recordatorio_2h_enviado")
-  motivoCancelacion      String?    @map("motivo_cancelacion") @db.Text
-  fechaCancelacion       DateTime?  @map("fecha_cancelacion")
-  createdAt              DateTime   @default(now()) @map("created_at")
-  updatedAt              DateTime   @updatedAt @map("updated_at")
+  recordatorio24hEnviado    Boolean            @default(false) @map("recordatorio_24h_enviado")
+  recordatorio2hEnviado     Boolean            @default(false) @map("recordatorio_2h_enviado")
+  canalNotificacion         CanalNotificacion? @map("canal_notificacion")
+  falloNotificacion         Boolean            @default(false) @map("fallo_notificacion")
+  ultimoErrorNotificacion   String?            @map("ultimo_error_notificacion") @db.Text
+  motivoCancelacion         String?            @map("motivo_cancelacion") @db.Text
+  fechaCancelacion          DateTime?          @map("fecha_cancelacion")
+  createdAt                 DateTime           @default(now()) @map("created_at")
+  updatedAt                 DateTime           @updatedAt @map("updated_at")
 
-  paciente      Paciente            @relation(fields: [pacienteId], references: [id])
-  servicio      ServicioTerapeutico @relation(fields: [servicioId], references: [id])
-  creadoPor     Usuario             @relation("CitaCreadaPor", fields: [creadoPorId], references: [id])
-  notaEvolucion NotaEvolucion?
+  paciente       Paciente               @relation(fields: [pacienteId], references: [id])
+  servicio       ServicioTerapeutico    @relation(fields: [servicioId], references: [id])
+  creadoPor      Usuario                @relation("CitaCreadaPor", fields: [creadoPorId], references: [id])
+  notaEvolucion  NotaEvolucion?
+  notificaciones RegistroNotificacion[]
 
   @@index([fecha, estado])
   @@map("citas")
@@ -273,6 +291,25 @@ model ArchivoAdjunto {
   subidoPor       Usuario         @relation(fields: [subidoPorId], references: [id])
 
   @@map("archivos_adjuntos")
+}
+
+// Bitácora de trazabilidad para recordatorios automáticos y manuales (HU - Notificaciones - 001)
+model RegistroNotificacion {
+  id              String             @id @default(uuid()) @db.Uuid
+  citaId          String             @map("cita_id") @db.Uuid
+  tipo            String             @db.VarChar(20) // 24H | 2H | MANUAL
+  canal           CanalNotificacion
+  estado          EstadoNotificacion
+  telefonoDestino String             @map("telefono_destino") @db.VarChar(30)
+  mensaje         String             @db.Text
+  proveedor       String             @db.VarChar(50)
+  detalleError    String?            @map("detalle_error") @db.Text
+  enviadoEn       DateTime           @default(now()) @map("enviado_en")
+
+  cita Cita @relation(fields: [citaId], references: [id])
+
+  @@index([citaId, enviadoEn])
+  @@map("notificaciones_citas")
 }
 
 // ----------------------------------------------------------------------------

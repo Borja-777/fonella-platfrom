@@ -9,6 +9,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Repeat,
   Search,
   Stethoscope,
   UserCheck,
@@ -18,10 +19,15 @@ import {
 import {
   apiService,
   DisponibilidadDia,
+  FrecuenciaRepeticion,
   Paciente,
+  PrevisualizacionRepeticionCita,
+  RepeticionCitaConfig,
   ServicioTerapeutico,
   TipoDocumento,
+  TipoFinRepeticion,
   TipoRemision,
+  UnidadPersonalizada,
 } from '@/services/api';
 import { calcularEdadDesdeFecha, obtenerHoyColombia } from './agendaUtils';
 import {
@@ -138,6 +144,23 @@ export default function ModalAgendarCita({
   const [disponibilidad, setDisponibilidad] = useState<DisponibilidadDia | null>(null);
   const [cargandoFranjas, setCargandoFranjas] = useState(false);
 
+  // Estados de repetición de cita
+  const [frecuenciaRepeticion, setFrecuenciaRepeticion] =
+    useState<FrecuenciaRepeticion>('NUNCA');
+  const [tipoFinRepeticion, setTipoFinRepeticion] =
+    useState<TipoFinRepeticion>('CANTIDAD');
+  const [cantidadRepeticiones, setCantidadRepeticiones] = useState<number>(4);
+  const [fechaFinRepeticion, setFechaFinRepeticion] = useState<string>('');
+  const [intervaloPersonalizado, setIntervaloPersonalizado] =
+    useState<number>(1);
+  const [unidadPersonalizada, setUnidadPersonalizada] =
+    useState<UnidadPersonalizada>('SEMANA');
+  const [diasPersonalizados, setDiasPersonalizados] = useState<number[]>([]);
+  const [previsualizacionRepeticion, setPrevisualizacionRepeticion] =
+    useState<PrevisualizacionRepeticionCita | null>(null);
+  const [cargandoPreviewRepeticion, setCargandoPreviewRepeticion] =
+    useState(false);
+
   // Feedback de envío / errores
   const [guardando, setGuardando] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -160,8 +183,91 @@ export default function ModalAgendarCita({
     setFecha(fechaInicial);
     setHoraInicio(horaInicial || '');
     setServicioId((prev) => prev || servicios[0]?.id || '');
+    setFrecuenciaRepeticion('NUNCA');
+    setTipoFinRepeticion('CANTIDAD');
+    setCantidadRepeticiones(4);
+    setFechaFinRepeticion('');
+    setIntervaloPersonalizado(1);
+    setUnidadPersonalizada('SEMANA');
+    setDiasPersonalizados([]);
+    setPrevisualizacionRepeticion(null);
     setErrorMsg(null);
   }, [abierto, fechaInicial, horaInicial, servicios]);
+
+  const construirConfigRepeticion = (): RepeticionCitaConfig | undefined => {
+    if (frecuenciaRepeticion === 'NUNCA') return undefined;
+    return {
+      frecuencia: frecuenciaRepeticion,
+      tipoFin: tipoFinRepeticion,
+      ...(tipoFinRepeticion === 'CANTIDAD'
+        ? { cantidad: Math.min(Math.max(cantidadRepeticiones || 1, 1), 52) }
+        : { fechaFin: fechaFinRepeticion || fecha }),
+      ...(frecuenciaRepeticion === 'PERSONALIZADO'
+        ? {
+            intervalo: Math.min(Math.max(intervaloPersonalizado || 1, 1), 99),
+            unidadPersonalizada,
+            ...(unidadPersonalizada === 'SEMANA' &&
+            diasPersonalizados.length > 0
+              ? { diasSemana: diasPersonalizados }
+              : {}),
+          }
+        : {}),
+    };
+  };
+
+  // Previsualiza las ocurrencias de la serie cuando está activa la repetición
+  useEffect(() => {
+    if (
+      !abierto ||
+      frecuenciaRepeticion === 'NUNCA' ||
+      !servicioId ||
+      !fecha ||
+      !horaInicio ||
+      (tipoFinRepeticion === 'FECHA' && !fechaFinRepeticion)
+    ) {
+      setPrevisualizacionRepeticion(null);
+      return;
+    }
+
+    let cancelado = false;
+    const timer = setTimeout(async () => {
+      setCargandoPreviewRepeticion(true);
+      try {
+        const config = construirConfigRepeticion();
+        if (!config) return;
+        const preview = await apiService.previsualizarRepeticionCita({
+          servicioId,
+          fecha,
+          horaInicio,
+          repeticion: config,
+        });
+        if (!cancelado) {
+          setPrevisualizacionRepeticion(preview);
+        }
+      } catch {
+        if (!cancelado) setPrevisualizacionRepeticion(null);
+      } finally {
+        if (!cancelado) setCargandoPreviewRepeticion(false);
+      }
+    }, 220);
+
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [
+    abierto,
+    frecuenciaRepeticion,
+    tipoFinRepeticion,
+    cantidadRepeticiones,
+    fechaFinRepeticion,
+    intervaloPersonalizado,
+    unidadPersonalizada,
+    diasPersonalizados,
+    servicioId,
+    fecha,
+    horaInicio,
+  ]);
 
   // Carga las franjas de 45 min disponibles cada vez que cambia la fecha en el modal
   useEffect(() => {
@@ -357,19 +463,20 @@ export default function ModalAgendarCita({
       return;
     }
 
-    if (!telefonoContacto.trim()) {
+    if (!requiereAcudiente && !telefonoContacto.trim()) {
       setErrorMsg('El teléfono de contacto del paciente es obligatorio.');
       return;
     }
 
-    const errorTelPaciente = validarTelefonoColombia(
-      telefonoContacto,
-      'El teléfono de contacto',
-    );
-
-    if (errorTelPaciente) {
-      setErrorMsg(errorTelPaciente);
-      return;
+    if (!requiereAcudiente || telefonoContacto.trim()) {
+      const errorTelPaciente = validarTelefonoColombia(
+        telefonoContacto,
+        'El teléfono de contacto',
+      );
+      if (errorTelPaciente) {
+        setErrorMsg(errorTelPaciente);
+        return;
+      }
     }
 
     const parentescoFinal =
@@ -418,6 +525,7 @@ export default function ModalAgendarCita({
         } catch (err) {
           throw new Error(
             `Correo del paciente: ${err instanceof Error ? err.message : 'no es válido o no existe.'}`,
+            { cause: err },
           );
         }
       }
@@ -428,6 +536,7 @@ export default function ModalAgendarCita({
         } catch (err) {
           throw new Error(
             `Correo del acudiente: ${err instanceof Error ? err.message : 'no es válido o no existe.'}`,
+            { cause: err },
           );
         }
       }
@@ -507,17 +616,40 @@ export default function ModalAgendarCita({
       return;
     }
 
+    if (
+      frecuenciaRepeticion !== 'NUNCA' &&
+      tipoFinRepeticion === 'FECHA' &&
+      !fechaFinRepeticion
+    ) {
+      setErrorMsg('Selecciona la fecha límite para terminar la repetición.');
+      return;
+    }
+
+    const repeticion = construirConfigRepeticion();
+
     setGuardando(true);
     try {
-      await apiService.crearCita({
+      const respuesta = await apiService.crearCita({
         pacienteId: pacienteSeleccionado.id,
         servicioId,
         fecha,
         horaInicio,
+        ...(repeticion ? { repeticion } : {}),
       });
-      onCitaCreada(
-        `Cita guardada para ${pacienteSeleccionado.nombres} ${pacienteSeleccionado.apellidos} el ${fecha} a las ${horaInicio}.`,
-      );
+
+      if ('citasCreadas' in respuesta) {
+        const omitidasTxt =
+          respuesta.omitidas.length > 0
+            ? ` (${respuesta.omitidas.length} fecha(s) omitida(s) por cierre o cruce)`
+            : '';
+        onCitaCreada(
+          `Se agendaron ${respuesta.totalCreadas} cita(s) recurrente(s) para ${pacienteSeleccionado.nombres} ${pacienteSeleccionado.apellidos}${omitidasTxt}.`,
+        );
+      } else {
+        onCitaCreada(
+          `Cita guardada para ${pacienteSeleccionado.nombres} ${pacienteSeleccionado.apellidos} el ${fecha} a las ${horaInicio}.`,
+        );
+      }
       onCerrar();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo agendar la cita.');
@@ -820,13 +952,17 @@ export default function ModalAgendarCita({
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Teléfono de contacto *
+                      {requiereAcudiente
+                        ? 'Teléfono de contacto (Opcional)'
+                        : 'Teléfono de contacto *'}
                     </label>
                     <input
                       type="tel"
-                      required
+                      required={!requiereAcudiente}
                       maxLength={10}
-                      placeholder="Ej. 3001234567"
+                      placeholder={
+                        requiereAcudiente ? 'Opcional (10 dígitos)' : 'Ej. 3001234567'
+                      }
                       value={telefonoContacto}
                       onChange={(e) =>
                         setTelefonoContacto(limpiarEntradaTelefono(e.target.value))
@@ -1225,6 +1361,213 @@ export default function ModalAgendarCita({
                       </button>
                     );
                   })}
+                </div>
+              )}
+            </div>
+
+            {/* Repetición de la cita */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1.5">
+                    <Repeat className="w-3.5 h-3.5 text-teal-600" />
+                    Repetir
+                  </label>
+                  <select
+                    value={frecuenciaRepeticion}
+                    onChange={(e) =>
+                      setFrecuenciaRepeticion(
+                        e.target.value as FrecuenciaRepeticion,
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+                  >
+                    <option value="NUNCA">Nunca</option>
+                    <option value="CADA_HORA">Cada hora</option>
+                    <option value="CADA_DIA">Cada día</option>
+                    <option value="ENTRE_SEMANA">Entre semana</option>
+                    <option value="FINES_DE_SEMANA">Fines de semana</option>
+                    <option value="CADA_SEMANA">Cada semana</option>
+                    <option value="CADA_DOS_SEMANAS">Cada dos semanas</option>
+                    <option value="CADA_MES">Cada mes</option>
+                    <option value="CADA_3_MESES">Cada 3 meses</option>
+                    <option value="CADA_6_MESES">Cada 6 meses</option>
+                    <option value="CADA_ANIO">Cada año</option>
+                    <option value="PERSONALIZADO">Personalizado</option>
+                  </select>
+                </div>
+
+                {frecuenciaRepeticion !== 'NUNCA' && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Terminar repetición
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        value={tipoFinRepeticion}
+                        onChange={(e) =>
+                          setTipoFinRepeticion(
+                            e.target.value as TipoFinRepeticion,
+                          )
+                        }
+                        className="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+                      >
+                        <option value="CANTIDAD">Después de</option>
+                        <option value="FECHA">En fecha</option>
+                      </select>
+
+                      {tipoFinRepeticion === 'CANTIDAD' ? (
+                        <div className="flex items-center gap-1.5 flex-1">
+                          <input
+                            type="number"
+                            min={1}
+                            max={52}
+                            value={cantidadRepeticiones}
+                            onChange={(e) =>
+                              setCantidadRepeticiones(
+                                Math.min(
+                                  Math.max(Number(e.target.value) || 1, 1),
+                                  52,
+                                ),
+                              )
+                            }
+                            className="w-16 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 text-center"
+                          />
+                          <span className="text-xs font-semibold text-slate-600">
+                            citas
+                          </span>
+                        </div>
+                      ) : (
+                        <input
+                          type="date"
+                          min={fecha}
+                          value={fechaFinRepeticion}
+                          onChange={(e) => setFechaFinRepeticion(e.target.value)}
+                          className="input-fecha-animado flex-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {frecuenciaRepeticion === 'PERSONALIZADO' && (
+                <div className="pt-2 border-t border-slate-200/70 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-600">
+                      Cada
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={intervaloPersonalizado}
+                      onChange={(e) =>
+                        setIntervaloPersonalizado(
+                          Math.min(Math.max(Number(e.target.value) || 1, 1), 99),
+                        )
+                      }
+                      className="w-16 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 text-center"
+                    />
+                    <select
+                      value={unidadPersonalizada}
+                      onChange={(e) =>
+                        setUnidadPersonalizada(
+                          e.target.value as UnidadPersonalizada,
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+                    >
+                      <option value="HORA">hora(s)</option>
+                      <option value="DIA">día(s)</option>
+                      <option value="SEMANA">semana(s)</option>
+                      <option value="MES">mes(es)</option>
+                      <option value="ANIO">año(s)</option>
+                    </select>
+                  </div>
+
+                  {unidadPersonalizada === 'SEMANA' && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-slate-600 mr-1">
+                        Días:
+                      </span>
+                      {[
+                        { dia: 1, label: 'L' },
+                        { dia: 2, label: 'M' },
+                        { dia: 3, label: 'X' },
+                        { dia: 4, label: 'J' },
+                        { dia: 5, label: 'V' },
+                        { dia: 6, label: 'S' },
+                      ].map(({ dia, label }) => {
+                        const activo = diasPersonalizados.includes(dia);
+                        return (
+                          <button
+                            key={dia}
+                            type="button"
+                            onClick={() =>
+                              setDiasPersonalizados((prev) =>
+                                prev.includes(dia)
+                                  ? prev.filter((d) => d !== dia)
+                                  : [...prev, dia].sort((a, b) => a - b),
+                              )
+                            }
+                            className={`w-7 h-7 rounded-lg text-[11px] font-extrabold border transition-colors ${
+                              activo
+                                ? 'bg-teal-600 text-white border-teal-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {frecuenciaRepeticion !== 'NUNCA' && horaInicio && (
+                <div className="pt-2 border-t border-slate-200/70 text-[11px]">
+                  {cargandoPreviewRepeticion ? (
+                    <div className="flex items-center gap-1.5 text-slate-500">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
+                      Calculando fechas disponibles...
+                    </div>
+                  ) : previsualizacionRepeticion ? (
+                    <div className="space-y-1.5">
+                      <div className="font-bold text-teal-700">
+                        Se agendarán {previsualizacionRepeticion.disponibles.length}{' '}
+                        cita(s)
+                        {previsualizacionRepeticion.disponibles.length > 0 && (
+                          <span className="font-normal text-slate-600">
+                            {' '}
+                            (
+                            {previsualizacionRepeticion.disponibles
+                              .slice(0, 4)
+                              .map((d) => `${d.fecha} ${d.horaInicio}`)
+                              .join(', ')}
+                            {previsualizacionRepeticion.disponibles.length > 4
+                              ? `, +${previsualizacionRepeticion.disponibles.length - 4} más`
+                              : ''}
+                            )
+                          </span>
+                        )}
+                      </div>
+                      {previsualizacionRepeticion.omitidas.length > 0 && (
+                        <div className="text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                          {previsualizacionRepeticion.omitidas.length} fecha(s)
+                          omitida(s) por cierre, festivo o cruce:{' '}
+                          {previsualizacionRepeticion.omitidas
+                            .slice(0, 2)
+                            .map((o) => `${o.fecha} (${o.horaInicio})`)
+                            .join(', ')}
+                          {previsualizacionRepeticion.omitidas.length > 2
+                            ? '...'
+                            : ''}
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>
