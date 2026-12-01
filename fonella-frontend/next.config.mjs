@@ -13,8 +13,22 @@ const cspDirectives = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+const backendInternalUrl = process.env.BACKEND_INTERNAL_URL?.trim().replace(
+  /\/$/,
+  '',
+);
+
 const nextConfig = {
   devIndicators: false,
+  async rewrites() {
+    if (!backendInternalUrl) return [];
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${backendInternalUrl}/api/v1/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

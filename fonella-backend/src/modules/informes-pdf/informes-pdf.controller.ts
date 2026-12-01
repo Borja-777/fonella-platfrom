@@ -95,8 +95,14 @@ export class InformesPdfController {
     @Req() req: Request & { user?: { id?: string; sub?: string } },
   ) {
     const usuarioId = req.user?.id || req.user?.sub || '';
-    const protocol = req.protocol || 'http';
-    const host = req.get('host') || 'localhost:4000';
+    const forwardedProto = (req.headers['x-forwarded-proto'] as string)
+      ?.split(',')[0]
+      ?.trim();
+    const protocol = forwardedProto || req.protocol || 'http';
+    const forwardedHost = (req.headers['x-forwarded-host'] as string)
+      ?.split(',')[0]
+      ?.trim();
+    const host = forwardedHost || req.get('host') || 'localhost:4000';
     const baseUrlBackend = `${protocol}://${host}`;
 
     return this.informesPdfService.prepararYRegistrarEnvioInforme(
