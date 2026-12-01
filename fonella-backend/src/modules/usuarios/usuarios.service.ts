@@ -20,6 +20,10 @@ export class UsuariosService {
     private readonly mailService: MailService,
   ) {}
 
+  private hashearToken(token: string): string {
+    return crypto.createHash("sha256").update(token).digest("hex");
+  }
+
   /**
    * Registra una nueva cuenta de personal (asistente o fonoaudióloga)
    * Valida existencia real del correo y envía confirmación/activación por email
@@ -60,7 +64,7 @@ export class UsuariosService {
         fotoPerfilUrl: dto.fotoPerfilUrl || null,
         ocultoEnPanel: false,
         estado: EstadoRegistro.INACTIVO,
-        resetToken: token,
+        resetToken: this.hashearToken(token),
         resetTokenExpira: expiracion,
       },
       select: {
@@ -72,8 +76,6 @@ export class UsuariosService {
         fotoPerfilUrl: true,
         ocultoEnPanel: true,
         estado: true,
-        resetToken: true,
-        resetTokenExpira: true,
         createdAt: true,
       },
     });
@@ -91,7 +93,10 @@ export class UsuariosService {
 
     return {
       mensaje: `Personal registrado exitosamente. Se ha enviado un correo a ${nuevoUsuario.email} para confirmar y activar la cuenta.`,
-      usuario: nuevoUsuario,
+      usuario: {
+        ...nuevoUsuario,
+        pendienteActivacion: true,
+      },
     };
   }
 
@@ -115,7 +120,7 @@ export class UsuariosService {
     await this.prisma.usuario.update({
       where: { id: usuario.id },
       data: {
-        resetToken: token,
+        resetToken: this.hashearToken(token),
         resetTokenExpira: expiracion,
       },
     });
@@ -139,7 +144,7 @@ export class UsuariosService {
    * Obtiene la lista completa de personal administrativo y clínico
    */
   async listarPersonal() {
-    return this.prisma.usuario.findMany({
+    const usuarios = await this.prisma.usuario.findMany({
       where: {
         // Cuentas de fonoaudiólogas externas pendientes de confirmación de email no aparecen en el panel
         NOT: {
@@ -160,7 +165,6 @@ export class UsuariosService {
         ocultoEnPanel: true,
         estado: true,
         resetToken: true,
-        resetTokenExpira: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -168,6 +172,11 @@ export class UsuariosService {
         createdAt: "desc",
       },
     });
+
+    return usuarios.map(({ resetToken, ...u }) => ({
+      ...u,
+      pendienteActivacion: Boolean(resetToken),
+    }));
   }
 
   /**
@@ -222,8 +231,9 @@ export class UsuariosService {
     if (emailNormalizado) {
       datosActualizacion.email = emailNormalizado;
     }
-    if (dto.rol) {
+    if (dto.rol && dto.rol !== usuario.rol) {
       datosActualizacion.rol = dto.rol;
+      datosActualizacion.tokenVersion = { increment: 1 };
     }
     if (dto.registroRethus !== undefined) {
       datosActualizacion.registroRethus = dto.registroRethus ? dto.registroRethus.trim() : null;
@@ -236,6 +246,7 @@ export class UsuariosService {
     }
     if (dto.password && dto.password.trim().length >= 8) {
       datosActualizacion.passwordHash = await bcrypt.hash(dto.password, 10);
+      datosActualizacion.tokenVersion = { increment: 1 };
     }
 
     // 5. Ejecutar la actualización en PostgreSQL
@@ -289,6 +300,9 @@ export class UsuariosService {
       where: { id },
       data: {
         estado: dto.estado,
+        ...(dto.estado === EstadoRegistro.INACTIVO
+          ? { tokenVersion: { increment: 1 } }
+          : {}),
       },
       select: {
         id: true,

@@ -311,7 +311,10 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               </button>
               <button
                 type="button"
-                onClick={extenderSesion}
+                onClick={() => {
+                  extenderSesion();
+                  apiService.getMe().catch(() => handleLogout(false));
+                }}
                 className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099787] hover:to-[#0f5462] text-white text-xs font-black transition-all shadow-md hover:shadow-lg cursor-pointer tracking-wide"
               >
                 Seguir trabajando

@@ -9,8 +9,7 @@ export interface Usuario {
   fotoPerfilUrl?: string | null;
   ocultoEnPanel?: boolean;
   estado: 'ACTIVO' | 'INACTIVO';
-  resetToken?: string | null;
-  resetTokenExpira?: string | null;
+  pendienteActivacion?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -1129,12 +1128,10 @@ export interface RespuestaEvoluciones {
 const API_CLINICA = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 async function fetchClinico<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('fonella_token') : null;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
   };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const res = await fetch(`${API_CLINICA}${endpoint}`, {
     ...options,
@@ -1189,13 +1186,9 @@ Object.assign(apiService, {
     historiaId: string,
     tipo: 'VALORACION_INICIAL' | 'PROGRESO_TRIMESTRAL' | 'ALTA' = 'VALORACION_INICIAL',
   ): Promise<{ blob: Blob; filename: string }> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('fonella_token') : null;
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
     const res = await fetch(
       `${API_CLINICA}/historias/informes/${historiaId}/pdf?tipo=${encodeURIComponent(tipo)}`,
-      { credentials: 'include', headers },
+      { credentials: 'include' },
     );
 
     if (!res.ok) {
@@ -1260,10 +1253,6 @@ Object.assign(apiService, {
     historiaId: string,
     payload: { archivo: File; titulo: string; fechaEstudio: string },
   ): Promise<ArchivoAdjuntoClinico> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('fonella_token') : null;
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
     const formData = new FormData();
     formData.append('archivo', payload.archivo);
     formData.append('titulo', payload.titulo);
@@ -1272,7 +1261,6 @@ Object.assign(apiService, {
     const res = await fetch(`${API_CLINICA}/historias/${historiaId}/adjuntos`, {
       method: 'POST',
       credentials: 'include',
-      headers,
       body: formData,
     });
 

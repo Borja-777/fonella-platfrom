@@ -26,3 +26,6 @@ tsconfig.tsbuildinfo
 *.log
 npm-debug.log*
 fonella-backend/storage/
+session-*.md
+.agents/
+skills-lock.json

@@ -4,12 +4,29 @@ import * as cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { json, urlencoded, Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module';
+import {
+  esEntornoProduccion,
+  obtenerSecretoValidado,
+} from './common/utils/secretos.util';
 
 async function bootstrap() {
+  obtenerSecretoValidado(process.env.JWT_SECRET, 'JWT_SECRET');
+  if (esEntornoProduccion()) {
+    obtenerSecretoValidado(
+      process.env.SIGNED_URL_SECRET,
+      'SIGNED_URL_SECRET',
+    );
+  }
+
   const app = await NestFactory.create(AppModule);
 
-  // Confiar en proxy inverso en producción (Render/Cloudflare/Nginx) para Rate Limiting por IP real
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  // Confiar en proxy inverso según topología real (TRUST_PROXY=1 por defecto; ej. 2 si hay Cloudflare + Render)
+  const trustProxyRaw = process.env.TRUST_PROXY?.trim();
+  const trustProxyParsed = trustProxyRaw ? Number(trustProxyRaw) : 1;
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .set('trust proxy', Number.isFinite(trustProxyParsed) ? trustProxyParsed : 1);
 
   // Límite estricto de 1 MB global; 15 MB solo para endpoints que reciben imágenes base64
   const rutasCargaImagen = [
@@ -31,15 +48,44 @@ async function bootstrap() {
   // Prefijo global de versiÃ³n segÃºn Contrato de API REST
   app.setGlobalPrefix('api/v1');
 
-  // 1. Mecanismo de Seguridad: Cabeceras HTTP (ProtecciÃ³n XSS / Clickjacking)
-  app.use(helmet());
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+  // 1. Mecanismo de Seguridad: Cabeceras HTTP y CSP explícita
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          frameAncestors: ["'self'", frontendUrl],
+          objectSrc: ["'self'"],
+        },
+      },
+    }),
+  );
+
+  // Evitar cacheo en navegador/proxies de endpoints clínicos y de sesión
+  const rutasNoStore = [
+    '/api/v1/auth',
+    '/api/v1/usuarios',
+    '/api/v1/pacientes',
+    '/api/v1/citas',
+    '/api/v1/historias',
+  ];
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (rutasNoStore.some((prefijo) => req.path.startsWith(prefijo))) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
+    }
+    next();
+  });
 
   // 2. Mecanismo de Seguridad: Lectura de Cookies JWT HttpOnly (ADR-03)
   app.use(cookieParser());
 
-  // 3. Mecanismo de Seguridad: CORS estricto con envÃ­o de credenciales
+  // 3. Mecanismo de Seguridad: CORS estricto con envío de credenciales
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: frontendUrl,
     credentials: true,
     exposedHeaders: ['Content-Disposition'],
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],

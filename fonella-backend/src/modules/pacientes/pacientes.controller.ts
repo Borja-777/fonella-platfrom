@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { RolUsuario } from "@prisma/client";
@@ -31,8 +32,11 @@ export class PacientesController {
 
   /** GET /api/v1/pacientes?q=... — Búsqueda predictiva por nombre, apellido o documento. */
   @Get()
-  buscar(@Query("q") q?: string) {
-    return this.pacientesService.buscar(q);
+  buscar(
+    @Query("q") q?: string,
+    @Req() req?: { user?: { rol?: RolUsuario } },
+  ) {
+    return this.pacientesService.buscar(q, req?.user?.rol);
   }
 
   /** GET /api/v1/pacientes/acudiente/:numeroDocumento — Consulta un acudiente para reutilizarlo. */
@@ -43,8 +47,11 @@ export class PacientesController {
 
   /** GET /api/v1/pacientes/:id — Consulta el detalle de un paciente por UUID. */
   @Get(":id")
-  obtenerPorId(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
-    return this.pacientesService.obtenerPorId(id);
+  obtenerPorId(
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Req() req?: { user?: { rol?: RolUsuario } },
+  ) {
+    return this.pacientesService.obtenerPorId(id, req?.user?.rol);
   }
 
   /** POST /api/v1/pacientes — Registra un paciente nuevo y su acudiente si aplica. */
