@@ -16,6 +16,7 @@ import { CitasModule } from "./modules/citas/citas.module";
 import { HistoriasClinicasModule } from "./modules/historias-clinicas/historias-clinicas.module";
 import { NotificacionesModule } from "./modules/notificaciones/notificaciones.module";
 import { ServiciosModule } from "./modules/servicios/servicios.module";
+import { HealthController } from "./health.controller";
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { ServiciosModule } from "./modules/servicios/servicios.module";
     NotificacionesModule,
     ServiciosModule,
   ],
+  controllers: [HealthController],
   providers: [
     {
       provide: APP_GUARD,

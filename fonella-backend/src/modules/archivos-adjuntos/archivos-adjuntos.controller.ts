@@ -102,9 +102,14 @@ export class ArchivosAdjuntosController {
     @Param('adjuntoId', ParseUUIDPipe) adjuntoId: string,
     @Req() req: Request,
   ) {
-    const protocol =
-      (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-    const host = req.get('host') || 'localhost:4000';
+    const forwardedProto = (req.headers['x-forwarded-proto'] as string)
+      ?.split(',')[0]
+      ?.trim();
+    const protocol = forwardedProto || req.protocol || 'http';
+    const forwardedHost = (req.headers['x-forwarded-host'] as string)
+      ?.split(',')[0]
+      ?.trim();
+    const host = forwardedHost || req.get('host') || 'localhost:4000';
     const baseUrl = `${protocol}://${host}`;
     return this.archivosAdjuntosService.generarSignedUrl(adjuntoId, baseUrl);
   }
