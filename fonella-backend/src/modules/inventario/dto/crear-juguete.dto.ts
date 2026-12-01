@@ -5,6 +5,8 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  Matches,
+  MaxLength,
   Min,
 } from "class-validator";
 
@@ -31,6 +33,12 @@ export class CrearJugueteDto {
 
   @IsOptional()
   @IsString({ message: "La URL de la imagen debe ser una cadena de texto" })
+  @MaxLength(14_000_000, {
+    message: "La imagen del juguete supera el tamaño máximo permitido.",
+  })
+  @Matches(/^(|https?:\/\/\S+|\/\S+|data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+)$/i, {
+    message: "La imagen debe ser una URL HTTP/HTTPS o imagen PNG/JPG/WEBP válida.",
+  })
   imagenUrl?: string;
 
   @IsNumber({}, { message: "El stock disponible debe ser un número" })

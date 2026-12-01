@@ -10,8 +10,26 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Iniciando carga de datos semilla (Sprint 1 - Fonella)...');
 
-  const passwordHashFono = await bcrypt.hash('BarbaraFonella2026*', 10);
-  const passwordHashSecre = await bcrypt.hash('SecretariaFonella2026*', 10);
+  const esProduccion =
+    process.env.NODE_ENV === 'production' ||
+    (process.env.FRONTEND_URL || '').trim().toLowerCase().startsWith('https://');
+  const passAdmin = process.env.SEED_ADMIN_PASSWORD?.trim();
+  const passAsistente = process.env.SEED_ASISTENTE_PASSWORD?.trim();
+
+  if (esProduccion && (!passAdmin || !passAsistente)) {
+    throw new Error(
+      'En producción SEED_ADMIN_PASSWORD y SEED_ASISTENTE_PASSWORD deben definirse por variables de entorno.',
+    );
+  }
+
+  const passwordHashFono = await bcrypt.hash(
+    passAdmin || 'BarbaraFonella2026*',
+    10,
+  );
+  const passwordHashSecre = await bcrypt.hash(
+    passAsistente || 'SecretariaFonella2026*',
+    10,
+  );
 
   // 1. Crear cuenta de la Dra. Bárbara Ccucho Delgado (HU-01)
   await prisma.usuario.upsert({

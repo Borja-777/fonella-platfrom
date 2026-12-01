@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
   HttpException,
   HttpStatus,
@@ -12,16 +13,38 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
 import * as bcrypt from "bcrypt";
 import * as crypto from "crypto";
-import { Response } from "express";
+import { Request, Response } from "express";
 import { RolUsuario } from "@prisma/client";
 import { SolicitarRecuperacionDto } from "./dto/solicitar-recuperacion.dto";
 import { RestablecerPasswordDto } from "./dto/restablecer-password.dto";
 import { RegistroAdministradorDto } from "./dto/registro-administrador.dto";
 import { ConfirmarCuentaDto } from "./dto/confirmar-cuenta.dto";
+import { esEntornoProduccion } from "../../common/utils/secretos.util";
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+
+  private hashearToken(token: string): string {
+    return crypto.createHash("sha256").update(token).digest("hex");
+  }
+
+  private obtenerDuracionSesionMs(): number {
+    const raw = (process.env.JWT_EXPIRES_IN || "30m").trim();
+    const match = /^(\d+)([smhd])$/i.exec(raw);
+    if (!match) return 30 * 60 * 1000;
+    const valor = Number(match[1]);
+    const unidad = match[2].toLowerCase();
+    const factor =
+      unidad === "s"
+        ? 1000
+        : unidad === "m"
+          ? 60_000
+          : unidad === "h"
+            ? 3_600_000
+            : 86_400_000;
+    return valor * factor;
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -127,14 +150,15 @@ export class AuthService {
       email: usuario.email,
       rol: usuario.rol,
       nombreCompleto: usuario.nombreCompleto,
+      tv: usuario.tokenVersion ?? 0,
     };
     const token = this.jwtService.sign(payload);
 
     res.cookie("fonella_token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: esEntornoProduccion(),
       sameSite: "strict",
-      maxAge: 24 * 60 * 60 * 1000,
+      maxAge: this.obtenerDuracionSesionMs(),
     });
     return res.status(HttpStatus.OK).json({
       mensaje: "Inicio de sesión exitoso",
@@ -148,10 +172,32 @@ export class AuthService {
   }
 
   /**
-   * Cierra sesión destruyendo la Cookie HttpOnly
+   * Cierra sesión revocando tokenVersion en BD y destruyendo la Cookie HttpOnly
    */
-  async logout(res: Response) {
-    res.clearCookie("fonella_token");
+  async logout(req: Request, res: Response) {
+    const token = req.cookies?.["fonella_token"];
+    if (token && process.env.JWT_SECRET) {
+      try {
+        const payload = await this.jwtService.verifyAsync<{ sub?: string }>(
+          token,
+          { secret: process.env.JWT_SECRET },
+        );
+        if (payload?.sub) {
+          await this.prisma.usuario.updateMany({
+            where: { id: payload.sub },
+            data: { tokenVersion: { increment: 1 } },
+          });
+        }
+      } catch {
+        // Token ya expirado o inválido: igual limpiamos la cookie
+      }
+    }
+
+    res.clearCookie("fonella_token", {
+      httpOnly: true,
+      secure: esEntornoProduccion(),
+      sameSite: "strict",
+    });
     return res.status(HttpStatus.OK).json({
       mensaje: "Sesión cerrada exitosamente",
     });
@@ -162,6 +208,10 @@ export class AuthService {
    */
   async solicitarRecuperacion(dto: SolicitarRecuperacionDto) {
     const emailNormalizado = dto.email.toLowerCase().trim();
+    const respuestaGenerica = {
+      mensaje: `Si el correo ${emailNormalizado} está registrado y activo en el sistema, recibirás instrucciones para restablecer tu contraseña en los próximos minutos.`,
+      email: emailNormalizado,
+    };
 
     // 1. Validar que el dominio del correo exista en internet (MX)
     await this.mailService.validarDominioEmail(emailNormalizado);
@@ -170,22 +220,21 @@ export class AuthService {
       where: { email: emailNormalizado },
     });
 
-    // Validar si el usuario existe en el sistema
-    if (!usuario) {
-      throw new NotFoundException(
-        "El correo electrónico no se encuentra registrado en el sistema.",
-      );
+    // A-04: Evitar enumeración de cuentas — respuesta idéntica si no existe o está inactivo
+    if (!usuario || usuario.estado !== "ACTIVO") {
+      return respuestaGenerica;
     }
 
-    // 2. Generar token criptográfico único
+    // 2. Generar token criptográfico único y guardar solo su hash SHA-256
     const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = this.hashearToken(token);
     const expiracion = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
 
-    // 3. Almacenar token en base de datos
+    // 3. Almacenar hash del token en base de datos
     await this.prisma.usuario.update({
       where: { id: usuario.id },
       data: {
-        resetToken: token,
+        resetToken: tokenHash,
         resetTokenExpira: expiracion,
       },
     });
@@ -201,11 +250,7 @@ export class AuthService {
       enlaceRecuperacion,
     );
 
-    return {
-      mensaje: `Hemos enviado las instrucciones para restablecer tu contraseña al correo ${usuario.email}. Revisa tu bandeja de entrada o carpeta de spam.`,
-      email: usuario.email,
-      nombreCompleto: usuario.nombreCompleto,
-    };
+    return respuestaGenerica;
   }
 
   /**
@@ -214,10 +259,10 @@ export class AuthService {
   async restablecerPassword(dto: RestablecerPasswordDto) {
     const ahora = new Date();
 
-    // 1. Buscar usuario con token activo no expirado
+    // 1. Buscar usuario con hash de token activo no expirado
     const usuario = await this.prisma.usuario.findFirst({
       where: {
-        resetToken: dto.token,
+        resetToken: this.hashearToken(dto.token),
         resetTokenExpira: {
           gt: ahora,
         },
@@ -233,7 +278,7 @@ export class AuthService {
     // 2. Hashear nueva contraseña con bcrypt
     const nuevoHash = await bcrypt.hash(dto.nuevaPassword, 10);
 
-    // 3. Actualizar contraseña, limpiar token e invalidar bloqueos
+    // 3. Actualizar contraseña, limpiar token, invalidar bloqueos y revocar sesiones previas
     await this.prisma.usuario.update({
       where: { id: usuario.id },
       data: {
@@ -242,6 +287,7 @@ export class AuthService {
         resetTokenExpira: null,
         intentosFallidos: 0,
         bloqueadoHasta: null,
+        tokenVersion: { increment: 1 },
       },
     });
 
@@ -260,94 +306,95 @@ export class AuthService {
    * Valida existencia real del correo y envía confirmación/activación vía email
    */
   async registroAdministrador(dto: RegistroAdministradorDto) {
+    // C-01: Cerrado por defecto en cualquier entorno salvo habilitación explícita de bootstrap
+    if (process.env.ALLOW_BOOTSTRAP_ADMIN !== "true") {
+      throw new ForbiddenException(
+        "El registro público de administradora clínica está deshabilitado.",
+      );
+    }
+
     const emailNormalizado = dto.email.toLowerCase().trim();
 
     // 1. Validar que el dominio del correo exista en internet (registros MX)
     await this.mailService.validarDominioEmail(emailNormalizado);
 
-    // 2. Verificar si ya existe un usuario con este correo
-    const usuarioExistente = await this.prisma.usuario.findUnique({
-      where: { email: emailNormalizado },
-    });
-
     const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
-
-    // Si ya existe pero está inactivo, reenviar activación
-    if (usuarioExistente) {
-      if (usuarioExistente.estado === "ACTIVO") {
-        throw new BadRequestException(
-          "Ya existe una cuenta activa registrada con este correo electrónico. Por favor inicia sesión o utiliza la opción de recuperación de contraseña.",
-        );
-      }
-
-      // Reenviar nuevo token de activación
-      const token = crypto.randomBytes(32).toString("hex");
-      const expiracion = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-      await this.prisma.usuario.update({
-        where: { id: usuarioExistente.id },
-        data: {
-          resetToken: token,
-          resetTokenExpira: expiracion,
-        },
-      });
-
-      const enlaceConfirmacion = `${frontendUrl}/confirmar-cuenta?token=${token}`;
-      await this.mailService.enviarEmailConfirmacion(
-        usuarioExistente.email,
-        usuarioExistente.nombreCompleto,
-        enlaceConfirmacion,
-        RolUsuario.FONOAUDIOLOGA,
-      );
-
-      return {
-        mensaje: `Ya existía un registro pendiente para este correo. Hemos reenviado un nuevo enlace de activación a ${usuarioExistente.email}.`,
-        email: usuarioExistente.email,
-        nombreCompleto: usuarioExistente.nombreCompleto,
-      };
-    }
-
-    // 3. Hashear la contraseña con bcrypt
     const passwordHash = await bcrypt.hash(dto.password, 10);
-
-    // 4. Generar token de confirmación criptográfico
     const token = crypto.randomBytes(32).toString("hex");
     const expiracion = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 horas
 
-    // 5. Crear usuario en estado INACTIVO (pendiente de confirmar correo)
-    const nuevoUsuario = await this.prisma.usuario.create({
-      data: {
-        nombreCompleto: dto.nombreCompleto.trim(),
-        email: emailNormalizado,
-        passwordHash,
-        rol: RolUsuario.FONOAUDIOLOGA,
-        registroRethus: dto.registroRethus?.trim() || null,
-        fotoPerfilUrl: dto.fotoPerfilUrl || null,
-        estado: "INACTIVO",
-        resetToken: token,
-        resetTokenExpira: expiracion,
-      },
+    // 2. Verificar existencia previa y crear dentro de una transacción para evitar TOCTOU
+    const resultadoTx = await this.prisma.$transaction(async (tx) => {
+      const totalAdmins = await tx.usuario.count({
+        where: { rol: RolUsuario.FONOAUDIOLOGA },
+      });
+
+      if (totalAdmins > 0) {
+        throw new ForbiddenException(
+          "El registro público de administradora clínica está deshabilitado porque ya existe una cuenta titular registrada.",
+        );
+      }
+
+      const usuarioExistente = await tx.usuario.findUnique({
+        where: { email: emailNormalizado },
+      });
+
+      if (usuarioExistente) {
+        if (usuarioExistente.estado === "ACTIVO") {
+          throw new BadRequestException(
+            "Ya existe una cuenta activa registrada con este correo electrónico. Por favor inicia sesión o utiliza la opción de recuperación de contraseña.",
+          );
+        }
+
+        const actualizado = await tx.usuario.update({
+          where: { id: usuarioExistente.id },
+          data: {
+            resetToken: this.hashearToken(token),
+            resetTokenExpira: expiracion,
+          },
+        });
+        return { reenvio: true, usuario: actualizado };
+      }
+
+      const creado = await tx.usuario.create({
+        data: {
+          nombreCompleto: dto.nombreCompleto.trim(),
+          email: emailNormalizado,
+          passwordHash,
+          rol: RolUsuario.FONOAUDIOLOGA,
+          registroRethus: dto.registroRethus?.trim() || null,
+          fotoPerfilUrl: dto.fotoPerfilUrl || null,
+          estado: "INACTIVO",
+          resetToken: this.hashearToken(token),
+          resetTokenExpira: expiracion,
+        },
+      });
+      return { reenvio: false, usuario: creado };
     });
 
-    // 6. Enlace seguro de confirmación
     const enlaceConfirmacion = `${frontendUrl}/confirmar-cuenta?token=${token}`;
 
-    // 7. Enviar correo de confirmación mediante MailService
     await this.mailService.enviarEmailConfirmacion(
-      nuevoUsuario.email,
-      nuevoUsuario.nombreCompleto,
+      resultadoTx.usuario.email,
+      resultadoTx.usuario.nombreCompleto,
       enlaceConfirmacion,
       RolUsuario.FONOAUDIOLOGA,
     );
 
+    if (resultadoTx.reenvio) {
+      return {
+        mensaje: `Ya existía un registro pendiente para este correo. Hemos reenviado un nuevo enlace de activación a ${resultadoTx.usuario.email}.`,
+        email: resultadoTx.usuario.email,
+      };
+    }
+
     this.logger.log(
-      `👩‍⚕️ Cuenta administradora registrada (pendiente confirmación): ${nuevoUsuario.email}`,
+      `👩‍⚕️ Cuenta administradora registrada (pendiente confirmación): ${resultadoTx.usuario.email}`,
     );
 
     return {
-      mensaje: `Hemos enviado un correo de confirmación a ${nuevoUsuario.email}. Por favor verifica tu bandeja de entrada o spam para activar tu cuenta.`,
-      email: nuevoUsuario.email,
-      nombreCompleto: nuevoUsuario.nombreCompleto,
+      mensaje: `Hemos enviado un correo de confirmación a ${resultadoTx.usuario.email}. Por favor verifica tu bandeja de entrada o spam para activar tu cuenta.`,
+      email: resultadoTx.usuario.email,
     };
   }
 
@@ -359,7 +406,7 @@ export class AuthService {
 
     const usuario = await this.prisma.usuario.findFirst({
       where: {
-        resetToken: dto.token,
+        resetToken: this.hashearToken(dto.token),
         resetTokenExpira: {
           gt: ahora,
         },

@@ -7,23 +7,46 @@
 } from "@nestjs/common";
 import * as nodemailer from "nodemailer";
 import * as dns from "dns";
-import * as net from "net";
+import { isIP } from "net";
 import { RolUsuario } from "@prisma/client";
 
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
+  private escaparHtml(valor: string): string {
+    return String(valor)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  private esHostPublicoValido(host: string): boolean {
+    const limpio = host.trim().toLowerCase().replace(/\.$/, "");
+    if (!limpio || limpio.length > 253) return false;
+    if (isIP(limpio) !== 0) return false;
+    if (
+      limpio === "localhost" ||
+      limpio.endsWith(".local") ||
+      limpio.endsWith(".internal") ||
+      limpio.endsWith(".arpa")
+    ) {
+      return false;
+    }
+    return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(limpio);
+  }
+
   /**
-   * Valida sintaxis, verifica que el dominio tenga registros MX y comprueba mediante
-   * protocolo SMTP (handshake RCPT TO) si la cuenta de correo realmente existe en el servidor destinatario.
+   * Valida sintaxis y verifica pasivamente por DNS que el dominio tenga registros MX públicos válidos.
    */
   async validarDominioEmail(email: string): Promise<void> {
     const emailLimpio = email.trim().toLowerCase();
     const partes = emailLimpio.split("@");
 
     if (partes.length !== 2 || !partes[0] || !partes[1]) {
-      throw new BadRequestException("El formato del correo electrÃ³nico ingresado no es vÃ¡lido.");
+      throw new BadRequestException("El formato del correo electrónico ingresado no es válido.");
     }
 
     const dominio = partes[1];
@@ -34,9 +57,13 @@ export class MailService {
       return;
     }
 
-    let mxRecords: dns.MxRecord[] = [];
+    if (!this.esHostPublicoValido(dominio)) {
+      throw new BadRequestException(
+        `El dominio del correo ("@${dominio}") no es válido para recibir mensajes.`,
+      );
+    }
 
-    // 1. Verificar registros MX en DNS
+    // Verificación DNS pasiva de registros MX (sin conexiones TCP activas para evitar SSRF)
     try {
       const records = await Promise.race([
         dns.promises.resolveMx(dominio),
@@ -45,12 +72,15 @@ export class MailService {
         ),
       ]);
 
-      if (!records || records.length === 0) {
+      const mxValidos = (records || []).filter((r) =>
+        this.esHostPublicoValido(r.exchange),
+      );
+
+      if (mxValidos.length === 0) {
         throw new BadRequestException(
-          `El dominio del correo ("@${dominio}") no cuenta con servidores de correo (registros MX) vÃ¡lidos para recibir mensajes.`,
+          `El dominio del correo ("@${dominio}") no cuenta con servidores de correo (registros MX) válidos para recibir mensajes.`,
         );
       }
-      mxRecords = records;
     } catch (error: any) {
       if (error instanceof BadRequestException) {
         throw error;
@@ -62,113 +92,12 @@ export class MailService {
         error.code === "SERVFAIL"
       ) {
         throw new BadRequestException(
-          `El correo ingresado no es vÃ¡lido: el dominio "@${dominio}" no existe en internet o no estÃ¡ habilitado para recibir correos.`,
+          `El correo ingresado no es válido: el dominio "@${dominio}" no existe en internet o no está habilitado para recibir correos.`,
         );
       }
 
       this.logger.warn(`Advertencia al verificar MX de ${dominio}: ${error.message}`);
-      return;
     }
-
-    // 2. VerificaciÃ³n directa de existencia del buzÃ³n vÃ­a SMTP (RCPT TO)
-    mxRecords.sort((a, b) => a.priority - b.priority);
-    const mxHost = mxRecords[0].exchange;
-
-    try {
-      await this.verificarBuzonDirectoSmtp(emailLimpio, dominio, mxHost);
-    } catch (error: any) {
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      this.logger.warn(`SMTP handshake no concluyente para ${emailLimpio}: ${error.message}`);
-    }
-  }
-
-  /**
-   * Conecta con el servidor MX en el puerto 25 y ejecuta handshake SMTP para validar la existencia de la casilla
-   */
-  private verificarBuzonDirectoSmtp(
-    email: string,
-    dominio: string,
-    mxHost: string,
-  ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const socket = net.createConnection(25, mxHost);
-      let paso = 0;
-      let finalizado = false;
-
-      socket.setEncoding("utf-8");
-      socket.setTimeout(4500);
-
-      const terminar = (err?: any) => {
-        if (!finalizado) {
-          finalizado = true;
-          try {
-            socket.write("QUIT\r\n");
-            socket.end();
-          } catch (_) {}
-          if (err) {
-            reject(err);
-          } else {
-            resolve();
-          }
-        }
-      };
-
-      socket.on("data", (data: string) => {
-        const respuesta = data.trim();
-        const codigo = respuesta.slice(0, 3);
-
-        if (paso === 0 && (codigo === "220" || respuesta.startsWith("220"))) {
-          paso = 1;
-          socket.write("HELO fonella.co\r\n");
-        } else if (paso === 1 && (codigo === "250" || respuesta.startsWith("250"))) {
-          paso = 2;
-          socket.write("MAIL FROM:<soporte@fonella.co>\r\n");
-        } else if (paso === 2 && (codigo === "250" || respuesta.startsWith("250"))) {
-          paso = 3;
-          socket.write(`RCPT TO:<${email}>\r\n`);
-        } else if (paso === 3) {
-          // Evaluar respuesta al destinatario (RCPT TO)
-          if (codigo === "250" || respuesta.startsWith("250")) {
-            this.logger.log(`âœ… Casilla validada con Ã©xito en ${mxHost}: ${email}`);
-            terminar();
-          } else {
-            // Cualquier respuesta distinta de 250 (550 inexistente, 452 buzÃ³n lleno, etc.) indica que no puede recibir correos
-            this.logger.warn(`âŒ Casilla no apta o rechazada por servidor ${mxHost}: ${respuesta}`);
-            let mensajeError = `El correo electrÃ³nico "${email}" no existe o no ha sido creado en el servidor de correo (${dominio}).`;
-
-            if (
-              respuesta.includes("452") ||
-              respuesta.toLowerCase().includes("storage space") ||
-              respuesta.toLowerCase().includes("quota")
-            ) {
-              mensajeError = `El correo electrÃ³nico "${email}" no puede recibir mensajes (su buzÃ³n de entrada no tiene espacio de almacenamiento disponible o no es vÃ¡lido).`;
-            } else if (
-              respuesta.includes("550") ||
-              respuesta.includes("NoSuchUser") ||
-              respuesta.toLowerCase().includes("does not exist") ||
-              respuesta.toLowerCase().includes("user unknown")
-            ) {
-              mensajeError = `El correo electrÃ³nico "${email}" no existe en ${dominio}. Por favor verifica que estÃ© bien escrito.`;
-            }
-
-            terminar(new BadRequestException(mensajeError));
-          }
-        }
-      });
-
-      socket.on("error", (err) => {
-        this.logger.warn(`Error de socket en verificaciÃ³n SMTP para ${email}: ${err.message}`);
-        terminar(); // Fallback silencioso si el puerto 25 estÃ¡ restringido
-      });
-
-      socket.on("timeout", () => {
-        this.logger.warn(`Timeout en verificaciÃ³n SMTP para ${email}`);
-        socket.destroy();
-        terminar();
-      });
-    });
   }
 
   /**
@@ -236,7 +165,7 @@ export class MailService {
           <p style="margin: 4px 0 0 0; font-size: 12px; color: #EAF5F6; opacity: 0.9;">Centro Integral de FonoaudiologÃ­a</p>
         </div>
         <div style="padding: 32px 28px; background-color: #FFFFFF;">
-          <p style="font-size: 15px; color: #1E293B; margin-top: 0;">Â¡Hola, <strong>${nombre}</strong>!</p>
+          <p style="font-size: 15px; color: #1E293B; margin-top: 0;">Â¡Hola, <strong>${this.escaparHtml(nombre)}</strong>!</p>
           <p style="font-size: 14px; color: #475569; line-height: 1.6;">
             Se ha creado una cuenta para ti en el <strong>Portal ClÃ­nico de FONELLA</strong> con el rol de <strong>${etiquetaRol}</strong>.
           </p>
@@ -244,7 +173,7 @@ export class MailService {
             Para verificar tu direcciÃ³n de correo electrÃ³nico y activar de forma segura tu acceso al sistema, por favor haz clic en el siguiente botÃ³n:
           </p>
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${enlace}" target="_blank" style="background: linear-gradient(to right, #136A7B, #0AA896); color: #FFFFFF; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 30px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 14px rgba(19, 106, 123, 0.3);">
+            <a href="${this.escaparHtml(enlace)}" target="_blank" style="background: linear-gradient(to right, #136A7B, #0AA896); color: #FFFFFF; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 30px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 14px rgba(19, 106, 123, 0.3);">
               Confirmar y Activar mi Cuenta
             </a>
           </div>
@@ -255,7 +184,7 @@ export class MailService {
           </div>
           <p style="font-size: 11px; color: #94A3B8; margin-top: 20px; line-height: 1.4;">
             Si el botÃ³n no funciona, copia y pega el siguiente enlace en tu navegador:<br />
-            <a href="${enlace}" style="color: #0AA896; word-break: break-all;">${enlace}</a>
+            <a href="${this.escaparHtml(enlace)}" style="color: #0AA896; word-break: break-all;">${this.escaparHtml(enlace)}</a>
           </p>
         </div>
         <div style="background-color: #F5ECDD; padding: 16px; text-align: center; font-size: 11px; color: #78716C; border-top: 1px solid #DF9B78;">
@@ -281,7 +210,7 @@ export class MailService {
         error.stack,
       );
       throw new HttpException(
-        `Error al enviar el correo de activaciÃ³n: ${error.message}`,
+        "No fue posible enviar el correo de activación en este momento. Intenta nuevamente más tarde.",
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -310,12 +239,12 @@ export class MailService {
           <p style="margin: 4px 0 0 0; font-size: 12px; color: #EAF5F6; opacity: 0.9;">Centro Integral de FonoaudiologÃ­a</p>
         </div>
         <div style="padding: 32px 28px; background-color: #FFFFFF;">
-          <p style="font-size: 15px; color: #1E293B; margin-top: 0;">Hola, <strong>${nombre}</strong></p>
+          <p style="font-size: 15px; color: #1E293B; margin-top: 0;">Hola, <strong>${this.escaparHtml(nombre)}</strong></p>
           <p style="font-size: 14px; color: #475569; line-height: 1.6;">
             Hemos recibido una solicitud para restablecer la contraseÃ±a de acceso a tu cuenta en el <strong>Portal ClÃ­nico de FONELLA</strong>.
           </p>
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${enlace}" target="_blank" style="background: linear-gradient(to right, #136A7B, #0AA896); color: #FFFFFF; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 30px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 14px rgba(19, 106, 123, 0.3);">
+            <a href="${this.escaparHtml(enlace)}" target="_blank" style="background: linear-gradient(to right, #136A7B, #0AA896); color: #FFFFFF; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 30px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 14px rgba(19, 106, 123, 0.3);">
               Restablecer mi ContraseÃ±a
             </a>
           </div>
@@ -348,7 +277,7 @@ export class MailService {
         error.stack,
       );
       throw new HttpException(
-        `Error al enviar el correo de recuperaciÃ³n: ${error.message}`,
+        "No fue posible enviar el correo de recuperación en este momento. Intenta nuevamente más tarde.",
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -391,16 +320,16 @@ export class MailService {
           <p style="margin: 4px 0 0; color: #D1FAE5; font-size: 12px;">Consultorio Especializado en Fonoaudiología Integral</p>
         </div>
         <div style="padding: 28px; color: #1F2937; line-height: 1.6; font-size: 14px;">
-          <p style="margin-top: 0;">Estimada familia de <strong>${params.nombrePaciente}</strong>,</p>
-          <p>Adjunto a este correo encontrará el <strong>${params.nombreTipoInforme}</strong> oficial emitido por Fonella.</p>
+          <p style="margin-top: 0;">Estimada familia de <strong>${this.escaparHtml(params.nombrePaciente)}</strong>,</p>
+          <p>Adjunto a este correo encontrará el <strong>${this.escaparHtml(params.nombreTipoInforme)}</strong> oficial emitido por Fonella.</p>
           <div style="background-color: #FBF8F2; border-left: 4px solid #19AF9C; padding: 14px 16px; border-radius: 8px; margin: 18px 0; font-size: 13px;">
-            <div><strong>Expediente Clínico:</strong> ${params.numeroExpediente}</div>
-            <div><strong>Diagnóstico CIE-10:</strong> ${params.diagnosticoCie10}</div>
-            <div><strong>Archivo Adjunto:</strong> ${params.pdfFilename}</div>
+            <div><strong>Expediente Clínico:</strong> ${this.escaparHtml(params.numeroExpediente)}</div>
+            <div><strong>Diagnóstico CIE-10:</strong> ${this.escaparHtml(params.diagnosticoCie10)}</div>
+            <div><strong>Archivo Adjunto:</strong> ${this.escaparHtml(params.pdfFilename)}</div>
           </div>
           <p style="font-size: 12.5px; color: #4B5563;">
             También puede descargarlo directamente mediante este enlace seguro (válido por 15 minutos):<br/>
-            <a href="${params.urlDescargaTemporal}" style="color: #136A7B; font-weight: bold;">Descargar Informe Oficial PDF</a>
+            <a href="${this.escaparHtml(params.urlDescargaTemporal)}" style="color: #136A7B; font-weight: bold;">Descargar Informe Oficial PDF</a>
           </p>
           <p style="margin-bottom: 0; margin-top: 22px;">
             Quedo atenta a cualquier inquietud.<br/>
@@ -430,7 +359,7 @@ export class MailService {
     });
 
     this.logger.log(
-      `✅ Informe PDF (${params.pdfFilename}) enviado por correo a ${params.destinatario}`,
+      `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
     );
     return { enviadoPorSmtp: true };
   }

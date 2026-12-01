@@ -61,6 +61,8 @@ export class InformesPdfService {
     string,
     { historiaId: string; tipo: TipoInformeClinico; expiraEn: number }
   >();
+  private readonly enlacesEnUso = new Set<string>();
+  private readonly MAX_ENLACES_TEMPORALES = 500;
 
   generarCodigoTemporalDescarga(
     historiaId: string,
@@ -71,7 +73,16 @@ export class InformesPdfService {
       if (val.expiraEn < ahora) this.enlacesTemporales.delete(key);
     }
 
-    const codigo = crypto.randomBytes(6).toString('hex');
+    // Evitar crecimiento sin cota en memoria
+    if (this.enlacesTemporales.size >= this.MAX_ENLACES_TEMPORALES) {
+      const claveMasAntigua = this.enlacesTemporales.keys().next().value;
+      if (claveMasAntigua) {
+        this.enlacesTemporales.delete(claveMasAntigua);
+      }
+    }
+
+    // Token criptográfico de 192 bits (base64url)
+    const codigo = crypto.randomBytes(24).toString('base64url');
     this.enlacesTemporales.set(codigo, {
       historiaId,
       tipo,
@@ -84,6 +95,18 @@ export class InformesPdfService {
     historiaId: string;
     tipo: TipoInformeClinico;
   } {
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(codigo)) {
+      throw new UnauthorizedException(
+        'El enlace temporal de descarga del informe no es válido.',
+      );
+    }
+
+    if (this.enlacesEnUso.has(codigo)) {
+      throw new UnauthorizedException(
+        'El enlace temporal de descarga ya está siendo utilizado.',
+      );
+    }
+
     const registro = this.enlacesTemporales.get(codigo);
     if (!registro || registro.expiraEn < Date.now()) {
       this.enlacesTemporales.delete(codigo);
@@ -91,10 +114,22 @@ export class InformesPdfService {
         'El enlace temporal de descarga del informe ha expirado o no es válido.',
       );
     }
+
+    this.enlacesEnUso.add(codigo);
+
     return {
       historiaId: registro.historiaId,
       tipo: registro.tipo,
     };
+  }
+
+  consumirCodigoTemporalDescarga(codigo: string): void {
+    this.enlacesEnUso.delete(codigo);
+    this.enlacesTemporales.delete(codigo);
+  }
+
+  liberarCodigoTemporalDescarga(codigo: string): void {
+    this.enlacesEnUso.delete(codigo);
   }
   async generarInformePdf(
     historiaId: string,

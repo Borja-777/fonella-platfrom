@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  esEntornoProduccion,
+  obtenerSecretoValidado,
+} from '../../common/utils/secretos.util';
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -42,10 +46,17 @@ export class ArchivosAdjuntosService {
   }
 
   private getSigningSecret(): string {
-    return (
-      this.configService.get<string>('JWT_SECRET') ||
-      'fonella-signed-url-secret-key'
-    );
+    const signedUrlSecret =
+      this.configService.get<string>('SIGNED_URL_SECRET');
+    if (esEntornoProduccion()) {
+      return obtenerSecretoValidado(signedUrlSecret, 'SIGNED_URL_SECRET');
+    }
+    return signedUrlSecret?.trim()
+      ? obtenerSecretoValidado(signedUrlSecret, 'SIGNED_URL_SECRET')
+      : obtenerSecretoValidado(
+          this.configService.get<string>('JWT_SECRET'),
+          'JWT_SECRET',
+        );
   }
 
   private validarFirmasBinarias(buffer: Buffer, mimeType: string): boolean {

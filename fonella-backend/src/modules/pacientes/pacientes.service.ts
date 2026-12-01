@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { EstadoRegistro, TipoDocumento, TipoRemision } from "@prisma/client";
+import {
+  EstadoRegistro,
+  RolUsuario,
+  TipoDocumento,
+  TipoRemision,
+} from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AuthService } from "../auth/auth.service";
 import {
@@ -61,8 +66,9 @@ export class PacientesService {
   /**
    * Búsqueda predictiva de pacientes activos por nombres, apellidos o número de documento.
    */
-  async buscar(q?: string) {
+  async buscar(q?: string, rol?: RolUsuario) {
     const termino = q?.trim();
+    const puedeVerClinica = rol === RolUsuario.FONOAUDIOLOGA;
 
     const pacientes = await this.prisma.paciente.findMany({
       where: {
@@ -84,15 +90,19 @@ export class PacientesService {
           },
           orderBy: { esPrincipal: "desc" },
         },
-        historiaClinica: {
-          select: {
-            id: true,
-            numeroExpediente: true,
-            estado: true,
-            diagnosticoCie10Codigo: true,
-            diagnosticoCie10Desc: true,
-          },
-        },
+        ...(puedeVerClinica
+          ? {
+              historiaClinica: {
+                select: {
+                  id: true,
+                  numeroExpediente: true,
+                  estado: true,
+                  diagnosticoCie10Codigo: true,
+                  diagnosticoCie10Desc: true,
+                },
+              },
+            }
+          : {}),
       },
       orderBy: [{ apellidos: "asc" }, { nombres: "asc" }],
       take: 20,
@@ -104,13 +114,17 @@ export class PacientesService {
     }));
   }
 
-  /** Consulta un paciente por su UUID incluyendo historia clínica y acudientes. */
-  async obtenerPorId(id: string) {
+  /** Consulta un paciente por su UUID (solo incluye historia clínica para FONOAUDIOLOGA). */
+  async obtenerPorId(id: string, rol?: RolUsuario) {
+    const puedeVerClinica = rol === RolUsuario.FONOAUDIOLOGA;
     const paciente = await this.prisma.paciente.findUnique({
       where: { id },
       include: {
-        historiaClinica: true,
-        acudientes: { include: { acudiente: true }, orderBy: { esPrincipal: "desc" } },
+        ...(puedeVerClinica ? { historiaClinica: true } : {}),
+        acudientes: {
+          include: { acudiente: true },
+          orderBy: { esPrincipal: "desc" },
+        },
       },
     });
     if (!paciente) {

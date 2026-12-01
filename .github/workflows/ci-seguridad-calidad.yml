@@ -49,6 +49,9 @@ jobs:
       - name: Instalar dependencias del Backend
         run: npm ci --no-audit --no-fund
 
+      - name: Auditar vulnerabilidades críticas/altas en producción
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Validar esquema Prisma
         run: npx prisma validate
 

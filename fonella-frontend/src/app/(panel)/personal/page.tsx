@@ -580,7 +580,7 @@ export default function PersonalPage() {
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             <span>ACTIVO</span>
                           </span>
-                        ) : u.resetToken ? (
+                        ) : u.pendienteActivacion ? (
                           <span
                             className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-xs"
                             title="Cuenta creada, pendiente de confirmación vía correo"
@@ -601,7 +601,7 @@ export default function PersonalPage() {
                         {esFonoaudiologa ? (
                           /* Rol Fonoaudióloga: Botón Editar y Reenviar si está pendiente */
                           <div className="flex items-center justify-start gap-1.5">
-                            {!activo && u.resetToken && (
+                            {!activo && u.pendienteActivacion && (
                               <button
                                 type="button"
                                 onClick={() => handleReenviarActivacion(u)}
@@ -705,7 +705,7 @@ export default function PersonalPage() {
               </div>
 
               {/* 2. Reenviar Activación (Solo si está pendiente) */}
-              {!activo && u.resetToken && (
+              {!activo && u.pendienteActivacion && (
                 <div className="py-0.5">
                   <button
                     type="button"
