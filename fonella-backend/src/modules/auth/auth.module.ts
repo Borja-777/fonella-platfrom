@@ -3,19 +3,26 @@ import { JwtModule } from "@nestjs/jwt";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
+import { obtenerSecretoValidado } from "../../common/utils/secretos.util";
 
 @Module({
   imports: [
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: async (configService: ConfigService) => ({
-        secret:
-          configService.get<string>("JWT_SECRET") || "fonella_secret_key_2026",
-        signOptions: {
-          expiresIn: "24h", // Vigencia del token
-        },
-      }),
+      useFactory: async (configService: ConfigService) => {
+        const secret = obtenerSecretoValidado(
+          configService.get<string>("JWT_SECRET"),
+          "JWT_SECRET",
+        );
+        return {
+          secret,
+          signOptions: {
+            expiresIn: (configService.get<string>("JWT_EXPIRES_IN") ||
+              "30m") as any,
+          },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

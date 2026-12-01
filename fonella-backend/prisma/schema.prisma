@@ -95,6 +95,7 @@ model Usuario {
   firmaDigitalUrl  String?        @map("firma_digital_url") @db.VarChar(500)
   intentosFallidos Int            @default(0) @map("intentos_fallidos")
   bloqueadoHasta   DateTime?      @map("bloqueado_hasta")
+  tokenVersion     Int            @default(0) @map("token_version")
   estado           EstadoRegistro @default(ACTIVO)
   createdAt        DateTime       @default(now()) @map("created_at")
   updatedAt        DateTime       @updatedAt @map("updated_at")

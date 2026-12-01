@@ -4,6 +4,7 @@ import {
   IsString,
   MinLength,
   Matches,
+  MaxLength,
   IsOptional,
 } from "class-validator";
 
@@ -33,5 +34,11 @@ export class RegistroAdministradorDto {
 
   @IsOptional()
   @IsString({ message: "La fotografía de perfil debe ser una URL o Base64 válido" })
+  @MaxLength(7_000_000, {
+    message: "La fotografía de perfil supera el tamaño máximo permitido.",
+  })
+  @Matches(/^(|https?:\/\/\S+|\/\S+|data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+)$/i, {
+    message: "La fotografía de perfil debe ser una URL HTTP/HTTPS o imagen PNG/JPG/WEBP válida.",
+  })
   fotoPerfilUrl?: string;
 }

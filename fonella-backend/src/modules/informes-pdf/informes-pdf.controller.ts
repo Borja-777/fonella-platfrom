@@ -10,6 +10,7 @@
   UseGuards,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { RolUsuario } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -25,21 +26,34 @@ export class InformesPdfController {
   constructor(private readonly informesPdfService: InformesPdfService) {}
 
   @Get('informes/pdf/:codigo')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async descargarConCodigoTemporal(
     @Param('codigo') codigo: string,
     @Res() res: Response,
   ) {
     const { historiaId, tipo } =
       this.informesPdfService.validarCodigoTemporalDescarga(codigo);
-    const { buffer, filename } = await this.informesPdfService.generarInformePdf(
-      historiaId,
-      tipo,
-    );
+    let buffer: Buffer;
+    let filename: string;
+    try {
+      const generado = await this.informesPdfService.generarInformePdf(
+        historiaId,
+        tipo,
+      );
+      buffer = generado.buffer;
+      filename = generado.filename;
+      // Revocar solo tras generar correctamente el PDF
+      this.informesPdfService.consumirCodigoTemporalDescarga(codigo);
+    } catch (err) {
+      this.informesPdfService.liberarCodigoTemporalDescarga(codigo);
+      throw err;
+    }
 
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Length': buffer.length,
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store, no-cache, must-revalidate',
     });
 

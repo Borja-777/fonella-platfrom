@@ -48,8 +48,11 @@ export class AuthController {
    */
   @Post("logout")
   @HttpCode(HttpStatus.OK)
-  async logout(@Res({ passthrough: false }) res: Response) {
-    return this.authService.logout(res);
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: false }) res: Response,
+  ) {
+    return this.authService.logout(req, res);
   }
 
   /**
@@ -68,6 +71,7 @@ export class AuthController {
    * Ruta: POST /api/v1/auth/restablecer-password
    */
   @Post("restablecer-password")
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   async restablecerPassword(@Body() dto: RestablecerPasswordDto) {
     return this.authService.restablecerPassword(dto);
@@ -78,6 +82,7 @@ export class AuthController {
    * Ruta: POST /api/v1/auth/registro-administrador
    */
   @Post("registro-administrador")
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
   async registroAdministrador(@Body() dto: RegistroAdministradorDto) {
     return this.authService.registroAdministrador(dto);
@@ -88,6 +93,7 @@ export class AuthController {
    * Ruta: POST /api/v1/auth/confirmar-cuenta
    */
   @Post("confirmar-cuenta")
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   async confirmarCuenta(@Body() dto: ConfirmarCuentaDto) {
     return this.authService.confirmarCuenta(dto);
@@ -98,6 +104,7 @@ export class AuthController {
    * Ruta: POST /api/v1/auth/validar-email
    */
   @Post("validar-email")
+  @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   async validarEmail(@Body() dto: ValidarEmailDto) {
     return this.authService.validarExistenciaEmail(dto.email);

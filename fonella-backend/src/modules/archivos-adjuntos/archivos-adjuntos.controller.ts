@@ -127,6 +127,7 @@ export class ArchivosAdjuntosController {
       'Content-Type': mimeType,
       'Content-Disposition': `${dispositionType}; filename="${encodeURIComponent(filename)}"`,
       'Content-Length': buffer.length.toString(),
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store, no-cache, must-revalidate, private',
       'Cross-Origin-Resource-Policy': 'cross-origin',
     });
