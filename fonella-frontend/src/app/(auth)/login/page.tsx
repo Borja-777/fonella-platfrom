@@ -404,32 +404,6 @@ export default function LoginPage() {
               <span>Iniciar Sesión</span>
             )}
           </button>
-
-          {/* Divisor Decorativo */}
-          <div className="relative my-3">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-[10.5px] uppercase">
-              <span className="bg-white/90 px-3 text-slate-400 font-semibold tracking-wider">
-                o
-              </span>
-            </div>
-          </div>
-
-          {/* Enlace para Crear Cuenta de Administrador */}
-          <div className="text-center pt-0.5">
-            <p className="text-xs text-slate-500">
-              ¿Primera vez en el sistema?{' '}
-              <button
-                type="button"
-                onClick={abrirModalRegistroAdmin}
-                className="font-bold text-[#136A7B] hover:text-[#0AA896] hover:underline transition-colors cursor-pointer"
-              >
-                Crear cuenta de Administrador
-              </button>
-            </p>
-          </div>
         </form>
       </div>
 
