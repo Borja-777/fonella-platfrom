@@ -236,7 +236,7 @@ export default function AgendaPage() {
     disponibilidad?.franjas.filter((f) => f.jornada === 'TARDE') || [];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Alerta de acceso denegado (redirigido por middleware RBAC) */}
       {alertaForbidden && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-4 shadow-sm">
@@ -275,18 +275,18 @@ export default function AgendaPage() {
       )}
 
       {/* Encabezado Principal */}
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,118,110,0.06)] border border-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 xl:gap-6">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap lg:flex-nowrap">
-            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 shrink-0">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <h1 className="text-lg xl:text-[21px] font-extrabold text-slate-800 tracking-tight whitespace-nowrap">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
+            <Calendar className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
               Agenda Clínica y Recepción Operativa
             </h1>
             {usuario && (
               <span
-                className={`text-[9.5px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${usuario.rol === 'FONOAUDIOLOGA'
+                className={`mt-1 inline-block text-[9.5px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${usuario.rol === 'FONOAUDIOLOGA'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-sky-50 text-sky-700 border-sky-200'
                   }`}
@@ -301,7 +301,7 @@ export default function AgendaPage() {
 
         {/* Controles de fecha y botón de nueva cita */}
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
-          <div className="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-1 shrink-0">
+          <div className="flex items-center bg-white border border-[#136A7B]/30 rounded-xl p-1 shrink-0 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.18),0_2px_6px_-1px_rgba(9,74,87,0.10)]">
             <button
               type="button"
               onClick={() =>
@@ -337,7 +337,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => setFechaSeleccionada(obtenerHoyColombia())}
-            className="px-3 py-2.5 rounded-xl bg-teal-50/70 hover:bg-teal-100/70 border border-teal-100 text-teal-800 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+            className="px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-[#136A7B]/35 text-teal-900 text-xs font-bold shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.28)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             Hoy
           </button>
@@ -345,7 +345,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => abrirModalConHora(undefined)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nueva Cita
@@ -359,7 +359,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => setResumenCitasVista('DIA')}
-            className="bg-white/95 hover:bg-white rounded-2xl p-5 border border-slate-100 hover:border-teal-300 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4 text-left group"
+            className="bg-white/95 hover:bg-white rounded-2xl p-5 border border-[#136A7B]/25 hover:border-[#0AA896] shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.18)] transition-all flex items-center justify-between gap-4 text-left group"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-extrabold text-xl shrink-0">
@@ -380,7 +380,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => setResumenCitasVista('SEMANA')}
-            className="bg-white/95 hover:bg-white rounded-2xl p-5 border border-slate-100 hover:border-indigo-300 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4 text-left group"
+            className="bg-white/95 hover:bg-white rounded-2xl p-5 border border-[#136A7B]/25 hover:border-indigo-400 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.18)] transition-all flex items-center justify-between gap-4 text-left group"
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-extrabold text-xl shrink-0">
@@ -521,7 +521,7 @@ export default function AgendaPage() {
       )}
 
       {/* Selector de Vista: Semana vs Día vs Lista Operativa (Escenario 5) */}
-      <div className="bg-white/95 rounded-3xl shadow-[0_10px_30px_rgba(15,118,110,0.06)] border border-slate-100 overflow-hidden">
+      <div className="bg-white/95 rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="inline-flex rounded-xl bg-slate-100 p-1 self-start">
             <button
@@ -568,7 +568,7 @@ export default function AgendaPage() {
                   placeholder="Filtrar por paciente, documento o teléfono..."
                   value={filtroBusqueda}
                   onChange={(e) => setFiltroBusqueda(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-100/90 border border-slate-300 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
                 />
               </div>
             )}
@@ -576,7 +576,7 @@ export default function AgendaPage() {
             <button
               type="button"
               onClick={() => setBandejaRecordatoriosAbierta(true)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-400/70 text-emerald-800 text-xs font-extrabold flex items-center gap-1.5 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.28)] transition-all cursor-pointer"
             >
               <Bell className="w-3.5 h-3.5 text-emerald-600" />
               Recordatorios 24h
@@ -913,7 +913,7 @@ export default function AgendaPage() {
 
       {/* Modal para consultar el motivo completo de una cita cancelada */}
       {citaMotivoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
             <div className="px-6 py-4 bg-gradient-to-r from-rose-600 to-rose-500 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">

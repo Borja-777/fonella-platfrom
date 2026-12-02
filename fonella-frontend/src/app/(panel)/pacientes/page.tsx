@@ -79,37 +79,36 @@ export default function PacientesPage() {
 
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] p-4 md:p-8">
+    <>
       <div className="mx-auto max-w-7xl space-y-6">
 
         {/* Encabezado */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[#0AA896]">
-              <Users size={18} />
-              Gestión clínica
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
+              <Users className="w-6 h-6" />
             </div>
-
-            <h1 className="text-2xl font-bold text-[#136A7B] md:text-3xl">
-              Directorio de Pacientes
-            </h1>
-
-            <p className="mt-2 text-sm text-gray-500 md:text-base">
-              Consulta y administra la información de los pacientes registrados.
-            </p>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
+                Directorio de Pacientes
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+                Consulta y administra la información de los pacientes registrados.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => setModalNuevoPaciente(true)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#136A7B] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0E5664]"
+              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all cursor-pointer"
             >
               <Plus size={19} />
               Nuevo paciente
             </button>
 
-            <div className="flex items-center gap-3 rounded-xl border border-[#DCEAE8] bg-white px-4 py-3 shadow-sm">
+            <div className="flex items-center gap-3 rounded-xl border border-[#136A7B]/20 bg-white px-4 py-3 shadow-[0_4px_12px_-3px_rgba(9,74,87,0.12)]">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E6F5F1] text-[#0AA896]">
                 <Users size={21} />
               </div>
@@ -126,7 +125,7 @@ export default function PacientesPage() {
 
 
         {/* Buscador */}
-        <div className="rounded-2xl border border-[#EAE5DC] bg-white p-4 shadow-sm md:p-6">
+        <div className="rounded-2xl border border-[#136A7B]/25 bg-white p-4 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] md:p-6">
           <form
             onSubmit={buscar}
             className="flex flex-col gap-3 sm:flex-row"
@@ -142,14 +141,14 @@ export default function PacientesPage() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar por nombre, apellido o documento..."
-                className="w-full rounded-xl border border-gray-200 bg-[#FAF6F0]/50 py-3 pl-12 pr-4 text-sm outline-none transition focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
+                className="w-full rounded-xl border border-slate-300 bg-slate-100/90 py-3 pl-12 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
               />
             </div>
 
             <button
               type="submit"
               disabled={buscando || cargando}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#136A7B] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0E5664] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#094A57]/45 bg-[#136A7B] px-6 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] transition hover:bg-[#0E5664] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
               {buscando ? (
                 <LoaderCircle size={18} className="animate-spin" />
@@ -167,7 +166,7 @@ export default function PacientesPage() {
               }}
               disabled={cargando || buscando}
               title="Actualizar directorio"
-              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[#136A7B]/35 bg-white px-4 py-3 text-sm font-semibold text-[#094A57] shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] transition hover:bg-[#F2F9F8] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw size={17} />
               Actualizar
@@ -188,7 +187,7 @@ export default function PacientesPage() {
         )}
 
         {/* Tabla */}
-        <div className="overflow-hidden rounded-2xl border border-[#EAE5DC] bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#136A7B]/25 bg-white shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
             <div>
               <h2 className="font-semibold text-[#136A7B]">
@@ -222,15 +221,47 @@ export default function PacientesPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[850px] text-left">
-                <thead className="bg-[#FAF6F0] text-xs uppercase tracking-wider text-gray-500">
-                  <tr>
-                    <th className="px-5 py-4 font-semibold">Paciente</th>
-                    <th className="px-5 py-4 font-semibold">Documento</th>
-                    <th className="px-5 py-4 font-semibold">Edad</th>
-                    <th className="px-5 py-4 font-semibold">Contacto</th>
-                    <th className="px-5 py-4 font-semibold">Acudiente</th>
-                    <th className="px-5 py-4 font-semibold">Remisión</th>
-                    <th className="px-5 py-4 font-semibold">Estado</th>
+                <thead>
+                  <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <span>Paciente</span>
+                    </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Documento</span>
+                      </div>
+                    </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Edad</span>
+                      </div>
+                    </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Contacto</span>
+                      </div>
+                    </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Acudiente</span>
+                      </div>
+                    </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Remisión</span>
+                      </div>
+                    </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Estado</span>
+                      </div>
+                    </th>
                   </tr>
                 </thead>
 
@@ -309,7 +340,7 @@ export default function PacientesPage() {
         </div>
 
 
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-slate-600 font-medium px-1">
           El directorio muestra los resultados disponibles según los permisos de tu cuenta.
         </p>
       </div>
@@ -322,6 +353,6 @@ export default function PacientesPage() {
           cargarPacientes(busqueda.trim() || undefined);
         }}
       />
-    </div>
+    </>
   );
 }

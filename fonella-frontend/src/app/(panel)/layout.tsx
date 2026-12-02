@@ -138,21 +138,6 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 )}
               </Link>
             )}
-              <Link
-              href="/pacientes"
-              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/pacientes')
-                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
-                : 'text-white hover:bg-white/15'
-                }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <ContactRound className="w-4 h-4 text-[#0AA896]" />
-                <span>Directorio de Pacientes</span>
-              </span>
-              {pathname.startsWith('/pacientes') && (
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
-              )}
-            </Link>
             <Link
               href="/agenda"
               className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/agenda')
@@ -165,6 +150,22 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 <span>Agenda Clínica</span>
               </span>
               {pathname.startsWith('/agenda') && (
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
+              )}
+            </Link>
+
+            <Link
+              href="/pacientes"
+              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/pacientes')
+                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                : 'text-white hover:bg-white/15'
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <ContactRound className="w-4 h-4 text-[#0AA896]" />
+                <span>Directorio de Pacientes</span>
+              </span>
+              {pathname.startsWith('/pacientes') && (
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
               )}
             </Link>
@@ -188,22 +189,6 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             )}
 
             <Link
-              href="/inventario"
-              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/inventario')
-                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
-                : 'text-white hover:bg-white/15'
-                }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Package className="w-4 h-4 text-[#0AA896]" />
-                <span>Inventario Juguetes</span>
-              </span>
-              {pathname.startsWith('/inventario') && (
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
-              )}
-            </Link>
-
-            <Link
               href="/servicios"
               className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/servicios')
                 ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
@@ -215,6 +200,22 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 <span>Servicios Portal</span>
               </span>
               {pathname.startsWith('/servicios') && (
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
+              )}
+            </Link>
+
+            <Link
+              href="/inventario"
+              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/inventario')
+                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                : 'text-white hover:bg-white/15'
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Package className="w-4 h-4 text-[#0AA896]" />
+                <span>Inventario Juguetes</span>
+              </span>
+              {pathname.startsWith('/inventario') && (
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
               )}
             </Link>

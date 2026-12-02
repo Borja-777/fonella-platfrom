@@ -47,7 +47,7 @@ export default function ModalDetalleCita({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+      className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 flex items-center justify-center p-5 sm:p-7 bg-slate-900/50 backdrop-blur-sm"
       onClick={onCerrar}
     >
       <div

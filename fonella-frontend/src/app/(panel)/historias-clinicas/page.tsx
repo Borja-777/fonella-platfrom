@@ -70,6 +70,33 @@ export default function HistoriasClinicasPage() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
+  const [menuAccionesId, setMenuAccionesId] = useState<string | null>(null);
+  const [menuPosicion, setMenuPosicion] = useState<{
+    top: number;
+    right: number;
+    abrirArriba: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    const handleClickFuera = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('.menu-acciones-hc')) {
+        setMenuAccionesId(null);
+        setMenuPosicion(null);
+      }
+    };
+    const handleScrollOrResize = () => {
+      setMenuAccionesId(null);
+      setMenuPosicion(null);
+    };
+    document.addEventListener('click', handleClickFuera);
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
+    return () => {
+      document.removeEventListener('click', handleClickFuera);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, []);
 
   // Estados y Handlers Archivos Médicos Adjuntos (HU-007 / #19)
   const [modalAdjuntosAbierto, setModalAdjuntosAbierto] = useState(false);
@@ -632,8 +659,8 @@ export default function HistoriasClinicasPage() {
   const soloLectura = historiaActiva?.estado === 'CERRADA';
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-lg border border-[#136A7B]/15 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
             <ClipboardList className="w-6 h-6" />
@@ -652,7 +679,7 @@ export default function HistoriasClinicasPage() {
           <button
             type="button"
             onClick={() => abrirNuevaHistoria()}
-            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white text-xs font-black flex items-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
+            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white text-xs font-black flex items-center gap-2 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4" />
             <span>Abrir Historia Clínica</span>
@@ -684,7 +711,7 @@ export default function HistoriasClinicasPage() {
         </div>
       )}
 
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-md border border-[#136A7B]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -695,7 +722,7 @@ export default function HistoriasClinicasPage() {
               cargarDatos(e.target.value);
             }}
             placeholder="Buscar por expediente (HC-2026...), documento, paciente o CIE-10..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-gray-200 bg-[#FAF6F0]/60 text-xs font-medium text-gray-800 focus:outline-none focus:border-[#0AA896]"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-300 bg-slate-100/90 text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
           />
         </div>
 
@@ -709,7 +736,7 @@ export default function HistoriasClinicasPage() {
         </div>
       </div>
 
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border border-[#136A7B]/15 overflow-hidden">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
         {cargando ? (
           <div className="p-12 text-center">
             <div className="w-8 h-8 border-4 border-[#0AA896] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
@@ -729,33 +756,33 @@ export default function HistoriasClinicasPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#094A57] text-white text-[11px] uppercase tracking-wider">
-                  <th className="py-3.5 px-4 font-extrabold whitespace-nowrap">Expediente</th>
-                  <th className="py-3.5 px-4 font-extrabold whitespace-nowrap">
+                <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                  <th className="py-3.5 px-4 whitespace-nowrap">Expediente</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Paciente</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4 font-extrabold whitespace-nowrap">
+                  <th className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Diagnóstico CIE-10</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4 font-extrabold whitespace-nowrap">
+                  <th className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Estado y Control Trimestral</span>
                     </div>
                   </th>
-                  <th className="py-3.5 px-4 font-extrabold text-left whitespace-nowrap">
+                  <th className="py-3.5 px-4 text-left whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Sesiones</span>
                     </div>
                   </th>
-                  <th className="w-[1%] py-3.5 pl-4 pr-6 font-extrabold text-left whitespace-nowrap">
+                  <th className="w-[1%] py-3.5 pl-4 pr-6 text-left whitespace-nowrap">
                     <div className="flex items-center justify-start gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Acciones Clínicas</span>
@@ -815,43 +842,36 @@ export default function HistoriasClinicasPage() {
                         {hc._count?.notasEvolucion ?? 0}
                       </span>
                     </td>
-                    <td className="py-3.5 pl-4 pr-6 text-left whitespace-nowrap space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => abrirEditarVerHistoria(hc)}
-                        className="px-3 py-1.5 rounded-xl border border-[#136A7B]/30 text-[#094A57] hover:bg-[#136A7B]/10 font-extrabold text-[11px] transition-all cursor-pointer"
-                      >
-                        {hc.estado === 'CERRADA' ? 'Anamnesis' : 'Continuar'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => abrirModalInformePdf(hc, hc.requiereReevaluacion ? 'PROGRESO_TRIMESTRAL' : 'VALORACION_INICIAL')}
-                        className="px-3 py-1.5 rounded-xl bg-[#DF9B78] hover:bg-[#cf8965] text-white font-extrabold text-[11px] inline-flex items-center gap-1 transition-all cursor-pointer"
-                        title="Previsualizar y descargar Informe PDF Membretado RETHUS"
-                      >
-                        <FileDown className="w-3.5 h-3.5" />
-                        <span>Informe PDF</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => abrirModalAdjuntos(hc, false)}
-                        className="px-3 py-1.5 rounded-xl bg-[#094A57] hover:bg-[#0d6273] text-white font-extrabold text-[11px] inline-flex items-center gap-1 transition-all cursor-pointer"
-                        title="Exámenes y Archivos Médicos Adjuntos"
-                      >
-                        <Paperclip className="w-3.5 h-3.5" />
-                        <span>Adjuntos ({hc._count?.archivosAnexos ?? 0})</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => abrirEvoluciones(hc, false)}
-                        className="px-3 py-1.5 rounded-xl bg-[#0AA896] hover:bg-[#099686] text-white font-extrabold text-[11px] inline-flex items-center gap-1 transition-all cursor-pointer"
-                      >
-                        <Activity className="w-3.5 h-3.5" />
-                        <span>Evoluciones</span>
-                      </button>
+                    <td className="py-3.5 pl-4 pr-6 text-left whitespace-nowrap">
+                      <div className="relative inline-block text-left menu-acciones-hc">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (menuAccionesId === hc.id) {
+                              setMenuAccionesId(null);
+                              setMenuPosicion(null);
+                            } else {
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const abrirArriba = window.innerHeight - rect.bottom < 190;
+                              setMenuAccionesId(hc.id);
+                              setMenuPosicion({
+                                top: abrirArriba ? rect.top - 6 : rect.bottom + 6,
+                                right: window.innerWidth - rect.right,
+                                abrirArriba,
+                              });
+                            }
+                          }}
+                          className="px-3.5 py-1.5 rounded-xl bg-white border border-[#136A7B]/40 text-[#094A57] hover:bg-[#F2F9F8] font-bold text-xs inline-flex items-center gap-1.5 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] transition-all cursor-pointer"
+                        >
+                          <span>Gestionar</span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform ${
+                              menuAccionesId === hc.id ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -863,7 +883,7 @@ export default function HistoriasClinicasPage() {
 
       {/* MODAL 1: FORMULARIO CLÍNICO EN ACORDEÓN + AUTOGUARDADO (HU - Clínica - 003) */}
       {modalHistoria && (
-        <div className="fixed inset-0 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 border border-[#136A7B]/20">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
               <div>
@@ -1284,7 +1304,7 @@ export default function HistoriasClinicasPage() {
 
       {/* MODAL 3: NOTAS DE EVOLUCIÓN Y CONTROL TRIMESTRAL (HU - Clínica - 004) */}
       {modalEvoluciones && historiaEvolucion && (
-        <div className="fixed inset-0 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 border border-[#136A7B]/20">
             <div className="flex items-start justify-between pb-4 border-b border-gray-100 gap-4">
               <div>
@@ -1593,7 +1613,7 @@ export default function HistoriasClinicasPage() {
       )}
       {/* MODAL PREVISUALIZACIÓN Y DESCARGA INFORME PDF MEMBRETADO (HU-005 / #17) */}
       {modalPdfAbierto && historiaPdf && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7">
           <div className="bg-white rounded-2xl shadow-2xl border border-[#136A7B]/20 w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden">
             {/* Cabecera Modal */}
             <div className="bg-[#136A7B] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -1700,7 +1720,7 @@ export default function HistoriasClinicasPage() {
       )}
       {/* MODAL 4: EXÁMENES Y ARCHIVOS MÉDICOS ADJUNTOS (HU - Clínica - 007 / #19) */}
       {modalAdjuntosAbierto && historiaAdjuntos && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-gray-100 my-6 max-h-[92vh] overflow-y-auto">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
               <div>
@@ -2008,6 +2028,87 @@ export default function HistoriasClinicasPage() {
           </div>
         </div>
       )}
+
+      {/* Menú flotante de Acciones Clínicas */}
+      {menuAccionesId &&
+        menuPosicion &&
+        (() => {
+          const hcSeleccionada = historias.find((h) => h.id === menuAccionesId);
+          if (!hcSeleccionada) return null;
+          return (
+            <div
+              className="menu-acciones-hc fixed z-50 w-52 rounded-2xl bg-white border border-[#136A7B]/25 shadow-[0_14px_32px_-6px_rgba(9,74,87,0.22)] py-1.5 text-xs"
+              style={{
+                top: menuPosicion.abrirArriba ? undefined : menuPosicion.top,
+                bottom: menuPosicion.abrirArriba
+                  ? window.innerHeight - menuPosicion.top
+                  : undefined,
+                right: menuPosicion.right,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuAccionesId(null);
+                  setMenuPosicion(null);
+                  abrirEditarVerHistoria(hcSeleccionada);
+                }}
+                className="w-full px-3.5 py-2 text-left font-bold text-[#094A57] hover:bg-[#F2F9F8] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-[#094A57]" />
+                <span>
+                  {hcSeleccionada.estado === 'CERRADA' ? 'Anamnesis' : 'Continuar'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuAccionesId(null);
+                  setMenuPosicion(null);
+                  abrirEvoluciones(hcSeleccionada, false);
+                }}
+                className="w-full px-3.5 py-2 text-left font-bold text-[#094A57] hover:bg-[#F2F9F8] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <Activity className="w-4 h-4 text-[#0AA896]" />
+                <span>Evoluciones</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuAccionesId(null);
+                  setMenuPosicion(null);
+                  abrirModalInformePdf(
+                    hcSeleccionada,
+                    hcSeleccionada.requiereReevaluacion
+                      ? 'PROGRESO_TRIMESTRAL'
+                      : 'VALORACION_INICIAL',
+                  );
+                }}
+                className="w-full px-3.5 py-2 text-left font-bold text-[#094A57] hover:bg-[#F2F9F8] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <FileDown className="w-4 h-4 text-[#DF9B78]" />
+                <span>Informe PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuAccionesId(null);
+                  setMenuPosicion(null);
+                  abrirModalAdjuntos(hcSeleccionada, false);
+                }}
+                className="w-full px-3.5 py-2 text-left font-bold text-[#094A57] hover:bg-[#F2F9F8] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <Paperclip className="w-4 h-4 text-[#136A7B]" />
+                <span>
+                  Adjuntos ({hcSeleccionada._count?.archivosAnexos ?? 0})
+                </span>
+              </button>
+            </div>
+          );
+        })()}
     </div>
   );
 }
