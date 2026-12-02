@@ -1,4 +1,4 @@
-# 🏥 Plataforma Web FONELLA — InnovaCode Solutions
+# Plataforma Web FONELLA — InnovaCode Solutions
 
 Sistema integral de gestión clínica fonoaudiológica, agendamiento de citas en bloques de 45 minutos, catálogo didáctico y control de inventario para el consultorio **FONELLA** (Dra. Bárbara Ccucho Delgado).
 
@@ -7,7 +7,7 @@ Sistema integral de gestión clínica fonoaudiológica, agendamiento de citas en
 
 ---
 
-## 🏗️ Arquitectura del Monorepo
+## Arquitectura del Monorepo
 
 ```text
 fonella-platform/
@@ -19,7 +19,7 @@ fonella-platform/
 
 ---
 
-## 🔒 Mecanismos de Seguridad Implementados
+## Mecanismos de Seguridad Implementados
 1. **Autenticación en Cookies `HttpOnly`, `Secure`, `SameSite=Strict` (`ADR-03`):** Inmunidad frente a robo de sesión por XSS y revocación mediante `tokenVersion`.
 2. **Control de Acceso Basado en Roles (`RBAC`):** Guardia `RolesGuard` y decorador `@Roles('FONOAUDIOLOGA', 'ASISTENTE')` en NestJS + UX de rutas en `middleware.ts` (`HU-01`, `HU-02`, `HU-03`).
 3. **Expiración por Inactividad (`HU-04`):** Tiempo de vida del token configurado a 30 minutos (`JWT_EXPIRES_IN="30m"`) con renovación deslizante en sesión activa.
@@ -27,7 +27,7 @@ fonella-platform/
 
 ---
 
-## 🌿 Estructura de Ramas (Git Flow)
+## Estructura de Ramas (Git Flow)
 * **`main`:** Rama protegida de producción (solo recibe PRs desde `develop`).
 * **`develop`:** Rama protegida de integración del Sprint.
 * **Ramas de trabajo del Sprint 1:**
@@ -37,7 +37,7 @@ fonella-platform/
 
 ---
 
-## 🚀 Inicio Rápido para Desarrolladores
+## Inicio Rápido para Desarrolladores
 
 ```bash
 # 1. Levantar Base de Datos PostgreSQL 16 (solo localhost)
