@@ -217,18 +217,18 @@ export default function ServiciosPortalPage() {
   ).length;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Encabezado */}
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,118,110,0.06)] border border-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 shrink-0">
-            <BriefcaseMedical className="w-5 h-5" />
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
+            <BriefcaseMedical className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
               Servicios del Portal Web
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
               Crea, edita y publica los servicios visibles en el portal público (sin mostrar precios).
             </p>
           </div>
@@ -237,7 +237,7 @@ export default function ServiciosPortalPage() {
         <button
           type="button"
           onClick={abrirModalCrear}
-          className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+          className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center gap-2 shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Crear Servicio
@@ -277,7 +277,7 @@ export default function ServiciosPortalPage() {
       )}
 
       {/* Barra de búsqueda y resumen */}
-      <div className="bg-white/95 rounded-2xl p-4 border border-slate-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white/95 rounded-2xl p-4 border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -285,7 +285,7 @@ export default function ServiciosPortalPage() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar servicio por nombre o descripción..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-100/90 border border-slate-300 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
           />
         </div>
         <div className="flex items-center gap-2 text-xs font-bold">
@@ -300,12 +300,12 @@ export default function ServiciosPortalPage() {
 
       {/* Cuadrícula de Servicios */}
       {cargando ? (
-        <div className="bg-white/95 rounded-3xl p-12 text-center text-slate-500 flex flex-col items-center gap-2 border border-slate-100">
+        <div className="bg-white/95 rounded-3xl p-12 text-center text-slate-500 flex flex-col items-center gap-2 border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
           <Loader2 className="w-7 h-7 animate-spin text-teal-600" />
           <span className="text-xs font-semibold">Cargando servicios...</span>
         </div>
       ) : serviciosFiltrados.length === 0 ? (
-        <div className="bg-white/95 rounded-3xl p-12 text-center text-slate-500 border border-slate-100">
+        <div className="bg-white/95 rounded-3xl p-12 text-center text-slate-500 border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
           <BriefcaseMedical className="w-9 h-9 text-teal-500 mx-auto mb-2 opacity-70" />
           <p className="text-sm font-bold text-slate-700">
             No se encontraron servicios con ese criterio.
@@ -318,8 +318,8 @@ export default function ServiciosPortalPage() {
             return (
               <div
                 key={servicio.id}
-                className={`bg-white/95 rounded-3xl border shadow-sm overflow-hidden flex flex-col justify-between transition-all ${
-                  visible ? 'border-slate-100' : 'border-amber-200/80 opacity-90'
+                className={`bg-white/95 rounded-3xl border shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] overflow-hidden flex flex-col justify-between transition-all ${
+                  visible ? 'border-[#136A7B]/25' : 'border-amber-400/80 opacity-95'
                 }`}
               >
                 <div>
@@ -373,10 +373,10 @@ export default function ServiciosPortalPage() {
                     type="button"
                     disabled={procesandoId === servicio.id}
                     onClick={() => handleTogglePortal(servicio)}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border flex items-center gap-1.5 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] transition-all cursor-pointer disabled:opacity-50 ${
                       visible
-                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-400/80'
+                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-400/80'
                     }`}
                   >
                     {visible ? (
@@ -397,7 +397,7 @@ export default function ServiciosPortalPage() {
                       type="button"
                       disabled={procesandoId === servicio.id}
                       onClick={() => abrirModalEditar(servicio)}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-sky-700 text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       Editar
@@ -406,7 +406,7 @@ export default function ServiciosPortalPage() {
                       type="button"
                       disabled={procesandoId === servicio.id}
                       onClick={() => setServicioAEliminar(servicio)}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-300 text-rose-700 text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Eliminar

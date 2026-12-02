@@ -166,7 +166,7 @@ export default function ModalAccionCita({
           : 'bg-gradient-to-r from-[#0F766E] to-[#14B8A6]';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 flex items-center justify-center p-5 sm:p-7 bg-slate-900/50 backdrop-blur-sm">
       <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden">
         <div className={`p-5 text-white flex items-center justify-between ${claseCabecera}`}>
           <div>

@@ -380,18 +380,18 @@ export default function PersonalPage() {
   const passEspecialOk = /[^a-zA-Z0-9]/.test(password);
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* 1. Header Card Principal Responsivo */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 bg-white/95 backdrop-blur-md p-4 sm:p-5 lg:p-6 rounded-2xl border border-white/70 shadow-xl">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-[#F5ECDD] text-[#136A7B] rounded-2xl border border-[#DF9B78]/30 shadow-xs shrink-0">
-            <Users className="w-5 h-5 sm:w-6 sm:h-6 text-[#136A7B]" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 bg-white/95 backdrop-blur-md p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
+            <Users className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-[#136A7B] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
               Gestión de Cuentas de Personal del Consultorio
             </h1>
-            <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5">
+            <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
               Crea, edita o revoca de inmediato el acceso operativo de tu Secretaria / Asistente.
             </p>
           </div>
@@ -401,10 +401,10 @@ export default function PersonalPage() {
           {/* Botón de Cuentas Archivadas / Ocultas */}
           <button
             onClick={() => setModalArchivadosAbierto(true)}
-            className={`px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs shadow-xs hover:shadow-md transition-all flex items-center gap-1.5 cursor-pointer border ${
+            className={`px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs shadow-[0_6px_16px_-3px_rgba(9,74,87,0.22),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.30)] transition-all flex items-center gap-1.5 cursor-pointer border ${
               personalArchivado.length > 0
-                ? 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'bg-amber-50/90 border-amber-400 text-amber-900 hover:bg-amber-100'
+                : 'bg-white border-[#136A7B]/35 text-[#094A57] hover:bg-[#F2F9F8]'
             }`}
             title="Ver cuentas inactivas archivadas u ocultas"
           >
@@ -415,7 +415,7 @@ export default function PersonalPage() {
           {/* Botón de Registrar Nueva Secretaria */}
           <button
             onClick={abrirModalCrear}
-            className="bg-[#0AA896] hover:bg-[#136A7B] text-white px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            className="bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Registrar Nueva Secretaria</span>
@@ -460,7 +460,7 @@ export default function PersonalPage() {
       )}
 
       {/* 3. Tabla de Personal con Ajuste Dinámico de Altura (Responsive a los datos) */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-white/70 overflow-hidden w-full">
+      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden w-full">
         {loading ? (
           <div className="p-16 text-center text-gray-500">
             <div className="w-8 h-8 border-4 border-[#0AA896] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -605,7 +605,7 @@ export default function PersonalPage() {
                               <button
                                 type="button"
                                 onClick={() => handleReenviarActivacion(u)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors text-xs font-semibold shadow-xs cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all text-xs font-semibold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] cursor-pointer"
                                 title="Reenviar enlace de activación por correo"
                               >
                                 <Mail className="w-3.5 h-3.5 text-amber-600" />
@@ -615,7 +615,7 @@ export default function PersonalPage() {
                             <button
                               type="button"
                               onClick={() => abrirModalEditar(u)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0084FF] text-[#0084FF] hover:bg-sky-50 transition-colors text-xs font-semibold shadow-xs cursor-pointer bg-white"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0084FF] text-[#0084FF] hover:bg-sky-50 transition-all text-xs font-semibold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] cursor-pointer bg-white"
                               title="Editar información"
                             >
                               <Pencil className="w-3.5 h-3.5 text-[#0084FF]" />
@@ -625,7 +625,7 @@ export default function PersonalPage() {
                         ) : (
                           /* Rol Asistente: Botón Split Editar con Menú Apilado */
                           <div className="relative inline-block text-left menu-acciones-container">
-                            <div className="inline-flex items-stretch rounded-lg border border-[#0084FF] bg-white shadow-xs overflow-hidden">
+                            <div className="inline-flex items-stretch rounded-lg border border-[#0084FF] bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] transition-all overflow-hidden">
                               <span className="px-3 py-1.5 text-xs font-semibold text-[#0084FF] flex items-center select-none">
                                 Editar
                               </span>
@@ -777,7 +777,7 @@ export default function PersonalPage() {
 
       {/* 4. Modal para Añadir o Editar Cuenta de Personal */}
       {modalAbierto && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-white/60">
             {/* Cabecera Naranja Terracota con Título Dinámico y Botón Rojo de Cerrar */}
             <div className="bg-gradient-to-r from-[#C26B43] via-[#DF9B78] to-[#E5A885] px-6 py-4 flex items-center justify-between text-white shadow-sm">
@@ -1040,7 +1040,7 @@ export default function PersonalPage() {
 
       {/* 5. Modal para Cuentas Archivadas / Ocultas */}
       {modalArchivadosAbierto && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-white/60">
             {/* Cabecera Naranja Terracota con Botón Rojo Cerrar */}
             <div className="bg-gradient-to-r from-[#C26B43] via-[#DF9B78] to-[#E5A885] px-6 py-4 flex items-center justify-between text-white shadow-sm">

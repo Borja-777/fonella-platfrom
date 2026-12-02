@@ -659,7 +659,7 @@ export default function ModalAgendarCita({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 flex items-center justify-center p-5 sm:p-7 bg-slate-900/50 backdrop-blur-sm">
       <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
         {/* Cabecera del modal */}
         <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-center justify-between shrink-0">
@@ -785,7 +785,7 @@ export default function ModalAgendarCita({
                         value={busqueda}
                         onChange={(e) => setBusqueda(e.target.value)}
                         placeholder="Buscar por nombre, apellido o documento..."
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100/90 border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
                       />
                     </div>
 
