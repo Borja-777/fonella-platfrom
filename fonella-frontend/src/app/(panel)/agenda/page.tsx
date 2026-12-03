@@ -236,7 +236,7 @@ export default function AgendaPage() {
     disponibilidad?.franjas.filter((f) => f.jornada === 'TARDE') || [];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full max-w-[1240px] mx-auto space-y-6">
       {/* Alerta de acceso denegado (redirigido por middleware RBAC) */}
       {alertaForbidden && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-4 shadow-sm">

@@ -851,247 +851,259 @@ export default function ModalAgendarCita({
               /* Formulario inline para crear paciente respetando RN-06 */
               <form
                 onSubmit={handleCrearPaciente}
-                className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
+                className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4"
               >
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Tipo Doc *
-                    </label>
-                    <select
-                      value={tipoDoc}
-                      onChange={(e) => {
-                        const nuevoTipo = e.target.value as TipoDocumento;
-                        setTipoDoc(nuevoTipo);
-                        setNumDoc((prev) => limpiarEntradaDocumento(prev, nuevoTipo));
-                      }}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
-                    >
-                      <option value="RC">RC (Reg. Civil)</option>
-                      <option value="TI">TI (Tarjeta Id.)</option>
-                      {!requiereAcudiente && (
-                        <>
-                          <option value="CC">CC (Cédula)</option>
-                          <option value="CE">CE (Extranjería)</option>
-                        </>
-                      )}
-                      <option value="PA">PA (Pasaporte)</option>
-                    </select>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Número de Documento *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].max}
-                      placeholder={
-                        REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].soloNumeros
-                          ? `Solo números (${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].min}–${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].max} dígitos)`
-                          : `Alfanumérico (${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].min}–${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].max} caracteres)`
-                      }
-                      value={numDoc}
-                      onChange={(e) =>
-                        setNumDoc(limpiarEntradaDocumento(e.target.value, tipoDoc))
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    />
-                  </div>
-                </div>
+                <div className="space-y-2.5">
+                  <h4 className="border-b border-slate-200/80 pb-1.5 text-xs font-extrabold text-[#136A7B]">
+                    Datos personales
+                  </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Nombres *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={nombres}
-                      onChange={(e) => setNombres(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Apellidos *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={apellidos}
-                      onChange={(e) => setApellidos(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Fecha Nacimiento *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      max={hoyColombia}
-                      value={fechaNacimiento}
-                      onChange={(e) => {
-                        const valor = e.target.value;
-                        if (valor && valor > hoyColombia) {
-                          setErrorMsg(
-                            'La fecha de nacimiento no puede ser mayor a la fecha actual.',
-                          );
-                          return;
-                        }
-                        setFechaNacimiento(valor);
-                      }}
-                      className="input-fecha-animado w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      {requiereAcudiente
-                        ? 'Teléfono de contacto (Opcional)'
-                        : 'Teléfono de contacto *'}
-                    </label>
-                    <input
-                      type="tel"
-                      required={!requiereAcudiente}
-                      maxLength={10}
-                      placeholder={
-                        requiereAcudiente ? 'Opcional (10 dígitos)' : 'Ej. 3001234567'
-                      }
-                      value={telefonoContacto}
-                      onChange={(e) =>
-                        setTelefonoContacto(limpiarEntradaTelefono(e.target.value))
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Correo (Opcional)
-                    </label>
-                    <input
-                      type="email"
-                      value={emailPaciente}
-                      onChange={(e) => {
-                        setEmailPaciente(e.target.value);
-                        setEstadoEmailPaciente({ estado: 'IDLE' });
-                      }}
-                      onBlur={(e) =>
-                        validarCorreoEnLinea(e.target.value, setEstadoEmailPaciente)
-                      }
-                      className={`w-full px-3 py-2 rounded-xl bg-white border text-xs ${estadoEmailPaciente.estado === 'ERROR'
-                        ? 'border-rose-400'
-                        : estadoEmailPaciente.estado === 'VALIDO'
-                          ? 'border-emerald-400'
-                          : 'border-slate-200'
-                        }`}
-                    />
-                    {estadoEmailPaciente.estado !== 'IDLE' && (
-                      <p
-                        className={`text-[10px] font-semibold mt-1 ${estadoEmailPaciente.estado === 'ERROR'
-                          ? 'text-rose-600'
-                          : estadoEmailPaciente.estado === 'VALIDO'
-                            ? 'text-emerald-700'
-                            : 'text-slate-500'
-                          }`}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Tipo Doc *
+                      </label>
+                      <select
+                        value={tipoDoc}
+                        onChange={(e) => {
+                          const nuevoTipo = e.target.value as TipoDocumento;
+                          setTipoDoc(nuevoTipo);
+                          setNumDoc((prev) => limpiarEntradaDocumento(prev, nuevoTipo));
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
                       >
-                        {estadoEmailPaciente.mensaje}
-                      </p>
+                        <option value="RC">RC (Reg. Civil)</option>
+                        <option value="TI">TI (Tarjeta Id.)</option>
+                        {!requiereAcudiente && (
+                          <>
+                            <option value="CC">CC (Cédula)</option>
+                            <option value="CE">CE (Extranjería)</option>
+                          </>
+                        )}
+                        <option value="PA">PA (Pasaporte)</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Número de Documento *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].max}
+                        placeholder={
+                          REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].soloNumeros
+                            ? `Solo números (${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].min}–${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].max} dígitos)`
+                            : `Alfanumérico (${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].min}–${REGLAS_DOCUMENTO_COLOMBIA[tipoDoc].max} caracteres)`
+                        }
+                        value={numDoc}
+                        onChange={(e) =>
+                          setNumDoc(limpiarEntradaDocumento(e.target.value, tipoDoc))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Nombres *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={nombres}
+                        onChange={(e) => setNombres(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Apellidos *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={apellidos}
+                        onChange={(e) => setApellidos(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Fecha Nacimiento *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        max={hoyColombia}
+                        value={fechaNacimiento}
+                        onChange={(e) => {
+                          const valor = e.target.value;
+                          if (valor && valor > hoyColombia) {
+                            setErrorMsg(
+                              'La fecha de nacimiento no puede ser mayor a la fecha actual.',
+                            );
+                            return;
+                          }
+                          setFechaNacimiento(valor);
+                        }}
+                        className="input-fecha-animado w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                      {edadCalculada !== null && (
+                        <p className="mt-1 text-[10px] text-slate-500">
+                          Edad: {edadCalculada} años
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Género *
+                      </label>
+                      <select
+                        required
+                        value={genero}
+                        onChange={(e) => setGenero(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      >
+                        <option value="">Seleccionar género</option>
+                        <option value="Femenino">Femenino</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Otro">Otro</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {requiereAcudiente
+                          ? 'Teléfono de contacto (Opcional)'
+                          : 'Teléfono de contacto *'}
+                      </label>
+                      <input
+                        type="tel"
+                        required={!requiereAcudiente}
+                        maxLength={10}
+                        placeholder={
+                          requiereAcudiente ? 'Opcional (10 dígitos)' : 'Ej. 3001234567'
+                        }
+                        value={telefonoContacto}
+                        onChange={(e) =>
+                          setTelefonoContacto(limpiarEntradaTelefono(e.target.value))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Correo (Opcional)
+                      </label>
+                      <input
+                        type="email"
+                        value={emailPaciente}
+                        onChange={(e) => {
+                          setEmailPaciente(e.target.value);
+                          setEstadoEmailPaciente({ estado: 'IDLE' });
+                        }}
+                        onBlur={(e) =>
+                          validarCorreoEnLinea(e.target.value, setEstadoEmailPaciente)
+                        }
+                        className={`w-full px-3 py-2 rounded-xl bg-white border text-xs ${estadoEmailPaciente.estado === 'ERROR'
+                          ? 'border-rose-400'
+                          : estadoEmailPaciente.estado === 'VALIDO'
+                            ? 'border-emerald-400'
+                            : 'border-slate-200'
+                          }`}
+                      />
+                      {estadoEmailPaciente.estado !== 'IDLE' && (
+                        <p
+                          className={`text-[10px] font-semibold mt-1 ${estadoEmailPaciente.estado === 'ERROR'
+                            ? 'text-rose-600'
+                            : estadoEmailPaciente.estado === 'VALIDO'
+                              ? 'text-emerald-700'
+                              : 'text-slate-500'
+                            }`}
+                        >
+                          {estadoEmailPaciente.mensaje}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Ciudad *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={100}
+                        value={ciudad}
+                        onChange={(e) => setCiudad(e.target.value)}
+                        placeholder="Ej. Palmira"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <h4 className="border-b border-slate-200/80 pb-1.5 text-xs font-extrabold text-[#136A7B]">
+                    Información de remisión
+                  </h4>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Tipo de Remisión
+                      </label>
+                      <select
+                        value={tipoRemision}
+                        onChange={(e) => setTipoRemision(e.target.value as TipoRemision)}
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+                      >
+                        <option value="PARTICULAR">Particular</option>
+                        <option value="REMISION_EXTERNA">Remisión médica</option>
+                        <option value="ESCOLAR">Remisión escolar</option>
+                      </select>
+                    </div>
+                    {tipoRemision !== 'PARTICULAR' && (
+                      <>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                            {tipoRemision === 'ESCOLAR'
+                              ? 'Institución educativa'
+                              : 'Institución remitente'}
+                          </label>
+                          <input
+                            type="text"
+                            value={institucionRemitente}
+                            onChange={(e) => setInstitucionRemitente(e.target.value)}
+                            placeholder={
+                              tipoRemision === 'ESCOLAR'
+                                ? 'Ej. Colegio San José'
+                                : 'Ej. Clínica Palma Real'
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                            Profesional que remite
+                          </label>
+                          <input
+                            type="text"
+                            value={profesionalRemitente}
+                            onChange={(e) => setProfesionalRemitente(e.target.value)}
+                            placeholder={
+                              tipoRemision === 'ESCOLAR'
+                                ? 'Ej. Docente o psicólogo escolar'
+                                : 'Ej. Médico tratante'
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                          />
+                        </div>
+                      </>
                     )}
                   </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Género *
-                    </label>
-                    <select
-                      required
-                      value={genero}
-                      onChange={(e) => setGenero(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    >
-                      <option value="">Seleccionar género</option>
-                      <option value="Femenino">Femenino</option>
-                      <option value="Masculino">Masculino</option>
-                      <option value="Otro">Otro</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Ciudad *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={100}
-                      value={ciudad}
-                      onChange={(e) => setCiudad(e.target.value)}
-                      placeholder="Ej. Palmira"
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Tipo de Remisión
-                    </label>
-                    <select
-                      value={tipoRemision}
-                      onChange={(e) => setTipoRemision(e.target.value as TipoRemision)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
-                    >
-                      <option value="PARTICULAR">Particular</option>
-                      <option value="REMISION_EXTERNA">Remisión médica</option>
-                      <option value="ESCOLAR">Remisión escolar</option>
-                    </select>
-                  </div>
-                  {tipoRemision !== 'PARTICULAR' && (
-                  <>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          {tipoRemision === 'ESCOLAR'
-                            ? 'Institución educativa'
-                            : 'Institución remitente'}
-                        </label>
-                        <input
-                          type="text"
-                          value={institucionRemitente}
-                          onChange={(e) => setInstitucionRemitente(e.target.value)}
-                          placeholder={
-                            tipoRemision === 'ESCOLAR'
-                              ? 'Ej. Colegio San José'
-                              : 'Ej. Clínica Palma Real'
-                          }
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Profesional que remite
-                        </label>
-                        <input
-                          type="text"
-                          value={profesionalRemitente}
-                          onChange={(e) => setProfesionalRemitente(e.target.value)}
-                          placeholder={
-                            tipoRemision === 'ESCOLAR'
-                              ? 'Ej. Docente o psicólogo escolar'
-                              : 'Ej. Médico tratante'
-                          }
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
-                        />
-                      </div>
-                    </>
-                  )}
                 </div>
 
                 {/* Sección dinámica RN-06: Acudiente obligatorio si edad < 18 */}

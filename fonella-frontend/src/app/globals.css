@@ -8,6 +8,10 @@
   --background-end-rgb: 245, 236, 221;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   color: #1a202c;
   background-color: #FAF6F0;
