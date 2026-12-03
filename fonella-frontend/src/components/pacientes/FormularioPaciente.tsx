@@ -16,8 +16,11 @@ import {
   REGLAS_DOCUMENTO_COLOMBIA,
   limpiarEntradaDocumento,
   limpiarEntradaTelefono,
+  validarCorreoElectronico,
   validarDocumentoColombia,
+  validarFechaNacimientoColombia,
   validarTelefonoColombia,
+  validarTextoPersonaColombia,
 } from '@/utils/validaciones-colombia';
 
 interface FormularioPacienteProps {
@@ -167,12 +170,23 @@ export default function FormularioPaciente({
     }
   };
 
+  const mostrarErrorYSubir = (mensaje: string) => {
+    setError(mensaje);
+    const contenedor = document.getElementById('modal-formulario-paciente-scroll');
+    if (contenedor) contenedor.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const guardarPaciente = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
 
-    if (!datos.fechaNacimiento || datos.fechaNacimiento > hoyColombia) {
-      setError('La fecha de nacimiento no puede ser mayor a la fecha actual.');
+    const errorFecha = validarFechaNacimientoColombia(
+      datos.fechaNacimiento,
+      hoyColombia,
+      'La fecha de nacimiento',
+    );
+    if (errorFecha) {
+      mostrarErrorYSubir(errorFecha);
       return;
     }
 
@@ -180,7 +194,15 @@ export default function FormularioPaciente({
       requiereAcudiente &&
       !DOCUMENTOS_MENOR_COLOMBIA.includes(datos.tipoDoc)
     ) {
-      setError('El documento de un menor debe ser RC, TI o PA.');
+      mostrarErrorYSubir('El documento de un menor debe ser RC, TI o PA.');
+      return;
+    }
+
+    if (
+      !requiereAcudiente &&
+      (datos.tipoDoc === 'RC' || datos.tipoDoc === 'TI')
+    ) {
+      mostrarErrorYSubir('Un paciente mayor de 18 años no puede tener RC ni TI; usa CC, CE o PA.');
       return;
     }
 
@@ -189,19 +211,31 @@ export default function FormularioPaciente({
       datos.tipoDoc,
       'El documento del paciente',
     );
-
     if (errorDocumento) {
-      setError(errorDocumento);
+      mostrarErrorYSubir(errorDocumento);
       return;
     }
 
-    if (!datos.nombres.trim() || !datos.apellidos.trim()) {
-      setError('Los nombres y apellidos del paciente son obligatorios.');
+    const errorNombres = validarTextoPersonaColombia(datos.nombres, 'Los nombres del paciente');
+    if (errorNombres) {
+      mostrarErrorYSubir(errorNombres);
       return;
     }
 
-    if (!datos.genero || !datos.ciudad.trim()) {
-      setError('El género y la ciudad del paciente son obligatorios.');
+    const errorApellidos = validarTextoPersonaColombia(datos.apellidos, 'Los apellidos del paciente');
+    if (errorApellidos) {
+      mostrarErrorYSubir(errorApellidos);
+      return;
+    }
+
+    if (!datos.genero) {
+      mostrarErrorYSubir('El género del paciente es obligatorio.');
+      return;
+    }
+
+    const errorCiudad = validarTextoPersonaColombia(datos.ciudad, 'La ciudad del paciente');
+    if (errorCiudad) {
+      mostrarErrorYSubir(errorCiudad);
       return;
     }
 
@@ -209,9 +243,14 @@ export default function FormularioPaciente({
       datos.telefonoContacto,
       'El teléfono de contacto',
     );
-
     if (errorTelefono) {
-      setError(errorTelefono);
+      mostrarErrorYSubir(errorTelefono);
+      return;
+    }
+
+    const errorEmailPac = validarCorreoElectronico(datos.email, 'El correo electrónico del paciente');
+    if (errorEmailPac) {
+      mostrarErrorYSubir(errorEmailPac);
       return;
     }
 
@@ -221,25 +260,35 @@ export default function FormularioPaciente({
         : datos.acudParentesco;
 
     if (requiereAcudiente) {
-      if (
-        !datos.acudNumDoc.trim() ||
-        !datos.acudNombres.trim() ||
-        !datos.acudApellidos.trim() ||
-        !datos.acudTelefono.trim() ||
-        !parentesco
-      ) {
-        setError('El paciente menor de edad debe tener los datos completos de su acudiente (RN-06).');
-        return;
-      }
-
       const errorDocAcudiente = validarDocumentoColombia(
         datos.acudNumDoc,
         datos.acudTipoDoc,
         'El documento del acudiente',
       );
-
       if (errorDocAcudiente) {
-        setError(errorDocAcudiente);
+        mostrarErrorYSubir(errorDocAcudiente);
+        return;
+      }
+
+      if (datos.acudNumDoc.trim() === datos.numDoc.trim()) {
+        mostrarErrorYSubir('El documento del acudiente no puede ser igual al del paciente.');
+        return;
+      }
+
+      const errorNomAcu = validarTextoPersonaColombia(datos.acudNombres, 'Los nombres del acudiente');
+      if (errorNomAcu) {
+        mostrarErrorYSubir(errorNomAcu);
+        return;
+      }
+
+      const errorApeAcu = validarTextoPersonaColombia(datos.acudApellidos, 'Los apellidos del acudiente');
+      if (errorApeAcu) {
+        mostrarErrorYSubir(errorApeAcu);
+        return;
+      }
+
+      if (!parentesco) {
+        mostrarErrorYSubir('Selecciona o indica el parentesco del acudiente.');
         return;
       }
 
@@ -247,9 +296,14 @@ export default function FormularioPaciente({
         datos.acudTelefono,
         'El teléfono principal del acudiente',
       );
-
       if (errorTelAcudiente) {
-        setError(errorTelAcudiente);
+        mostrarErrorYSubir(errorTelAcudiente);
+        return;
+      }
+
+      const errorEmailAcu = validarCorreoElectronico(datos.acudEmail, 'El correo electrónico del acudiente');
+      if (errorEmailAcu) {
+        mostrarErrorYSubir(errorEmailAcu);
         return;
       }
     }
@@ -361,6 +415,7 @@ export default function FormularioPaciente({
 
         <form
           onSubmit={guardarPaciente}
+          id="modal-formulario-paciente-scroll"
           className="space-y-5 overflow-y-auto p-5"
         >
           <section className="space-y-3">

@@ -27,8 +27,11 @@ import { calcularEdadDesdeFecha, obtenerHoyColombia } from '@/app/(panel)/agenda
 import {
   limpiarEntradaDocumento,
   limpiarEntradaTelefono,
+  validarCorreoElectronico,
   validarDocumentoColombia,
+  validarFechaNacimientoColombia,
   validarTelefonoColombia,
+  validarTextoPersonaColombia,
 } from '@/utils/validaciones-colombia';
 
 function formatearHora12h(hora24: string): string {
@@ -157,8 +160,14 @@ export default function SolicitarCitaPage() {
     setErrorFormulario(null);
 
     if (pasoActual === 1) {
-      if (!formData.nombres.trim() || !formData.apellidos.trim()) {
-        setErrorFormulario('Ingresa los nombres y apellidos del paciente.');
+      const errNom = validarTextoPersonaColombia(formData.nombres, 'Los nombres del paciente');
+      if (errNom) {
+        setErrorFormulario(errNom);
+        return false;
+      }
+      const errApe = validarTextoPersonaColombia(formData.apellidos, 'Los apellidos del paciente');
+      if (errApe) {
+        setErrorFormulario(errApe);
         return false;
       }
       const errorDocPac = validarDocumentoColombia(
@@ -170,8 +179,19 @@ export default function SolicitarCitaPage() {
         setErrorFormulario(errorDocPac);
         return false;
       }
-      if (!formData.fechaNacimiento || formData.fechaNacimiento > hoyColombia) {
-        setErrorFormulario('Selecciona una fecha de nacimiento válida.');
+      const errFechaNac = validarFechaNacimientoColombia(formData.fechaNacimiento, hoyColombia, 'La fecha de nacimiento');
+      if (errFechaNac) {
+        setErrorFormulario(errFechaNac);
+        return false;
+      }
+      const errCiudad = validarTextoPersonaColombia(formData.ciudad, 'La ciudad');
+      if (errCiudad) {
+        setErrorFormulario(errCiudad);
+        return false;
+      }
+      const errCorreo = validarCorreoElectronico(formData.email, 'El correo electrónico');
+      if (errCorreo) {
+        setErrorFormulario(errCorreo);
         return false;
       }
       if (
@@ -208,11 +228,18 @@ export default function SolicitarCitaPage() {
     }
 
     if (formData.esMenorEdad && pasoActual === 2) {
-      if (
-        !formData.acudienteNombres.trim() ||
-        !formData.acudienteApellidos.trim()
-      ) {
-        setErrorFormulario('Ingresa los nombres y apellidos del acudiente.');
+      const errNomAcu = validarTextoPersonaColombia(formData.acudienteNombres, 'Los nombres del acudiente');
+      if (errNomAcu) {
+        setErrorFormulario(errNomAcu);
+        return false;
+      }
+      const errApeAcu = validarTextoPersonaColombia(formData.acudienteApellidos, 'Los apellidos del acudiente');
+      if (errApeAcu) {
+        setErrorFormulario(errApeAcu);
+        return false;
+      }
+      if (formData.acudienteNumeroDocumento.trim() === formData.numeroDocumento.trim()) {
+        setErrorFormulario('El documento del acudiente no puede ser igual al del paciente.');
         return false;
       }
       const errorDocAcu = validarDocumentoColombia(

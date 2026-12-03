@@ -29,7 +29,9 @@ import {
   limpiarEntradaDocumento,
   limpiarEntradaTelefono,
   validarDocumentoColombia,
+  validarFechaNacimientoColombia,
   validarTelefonoColombia,
+  validarTextoPersonaColombia,
 } from '@/utils/validaciones-colombia';
 import FormularioPaciente from '@/components/pacientes/FormularioPaciente';
 
@@ -151,6 +153,28 @@ export default function PacientesPage() {
     );
     if (errDoc) {
       setErrorModalSolicitud(errDoc);
+      return;
+    }
+
+    const errNomSol = validarTextoPersonaColombia(solicitudEditando.nombres, 'Los nombres del paciente');
+    if (errNomSol) {
+      setErrorModalSolicitud(errNomSol);
+      return;
+    }
+
+    const errApeSol = validarTextoPersonaColombia(solicitudEditando.apellidos, 'Los apellidos del paciente');
+    if (errApeSol) {
+      setErrorModalSolicitud(errApeSol);
+      return;
+    }
+
+    const errFechaSol = validarFechaNacimientoColombia(
+      solicitudEditando.fechaNacimiento.slice(0, 10),
+      obtenerHoyColombia(),
+      'La fecha de nacimiento',
+    );
+    if (errFechaSol) {
+      setErrorModalSolicitud(errFechaSol);
       return;
     }
 
