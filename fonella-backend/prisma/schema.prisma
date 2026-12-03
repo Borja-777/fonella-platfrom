@@ -377,3 +377,51 @@ model VentaJuguete {
   @@index([fechaVenta])
   @@map("ventas_juguetes")
 }
+
+
+// ----------------------------------------------------------------------------
+// SOLICITUDES DE CITA ASISTIDA DESDE PORTAL PUBLICO
+// ----------------------------------------------------------------------------
+
+enum EstadoSolicitudCita {
+  PENDIENTE
+  APROBADA
+  DESCARTADA
+}
+
+model SolicitudCita {
+  id                       String              @id @default(uuid()) @db.Uuid
+  esMenorEdad              Boolean             @default(true) @map("es_menor_edad")
+  tipoDocumento            TipoDocumento       @map("tipo_documento")
+  numeroDocumento          String              @map("numero_documento") @db.VarChar(25)
+  nombres                  String              @db.VarChar(100)
+  apellidos                String              @db.VarChar(100)
+  fechaNacimiento          DateTime            @map("fecha_nacimiento") @db.Date
+  genero                   String?             @db.VarChar(30)
+  telefonoContacto         String?             @map("telefono_contacto") @db.VarChar(20)
+  email                    String?             @db.VarChar(150)
+  ciudad                   String              @default("Palmira") @db.VarChar(100)
+  direccion                String?             @db.VarChar(200)
+  tipoRemision             TipoRemision        @default(PARTICULAR) @map("tipo_remision")
+  institucionRemitente     String?             @map("institucion_remitente") @db.VarChar(150)
+  acudienteTipoDocumento   TipoDocumento?      @map("acudiente_tipo_documento")
+  acudienteNumeroDocumento String?             @map("acudiente_numero_documento") @db.VarChar(25)
+  acudienteNombres         String?             @map("acudiente_nombres") @db.VarChar(100)
+  acudienteApellidos       String?             @map("acudiente_apellidos") @db.VarChar(100)
+  acudienteParentesco      String?             @map("acudiente_parentesco") @db.VarChar(50)
+  acudienteTelefono        String?             @map("acudiente_telefono") @db.VarChar(20)
+  acudienteEmail           String?             @map("acudiente_email") @db.VarChar(150)
+  servicioInteres          String              @map("servicio_interes") @db.VarChar(180)
+  jornadaPreferida         String              @map("jornada_preferida") @db.VarChar(80)
+  horaSugerida             String              @map("hora_sugerida") @db.VarChar(30)
+  fechaAcordada            DateTime?           @map("fecha_acordada") @db.Date
+  horaAcordada             String?             @map("hora_acordada") @db.VarChar(10)
+  motivoConsulta           String              @map("motivo_consulta") @db.Text
+  estado                   EstadoSolicitudCita @default(PENDIENTE)
+  pacienteCreadoId         String?             @map("paciente_creado_id") @db.Uuid
+  createdAt                DateTime            @default(now()) @map("created_at")
+  updatedAt                DateTime            @updatedAt @map("updated_at")
+
+  @@index([estado, createdAt])
+  @@map("solicitudes_cita")
+}

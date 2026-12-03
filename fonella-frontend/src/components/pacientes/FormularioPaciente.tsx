@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
-import { LoaderCircle, Search, UserPlus, X } from 'lucide-react';
+import { LoaderCircle, Pencil, Search, UserPlus, X } from 'lucide-react';
 import {
   apiService,
   CrearPacienteData,
@@ -17,14 +16,18 @@ import {
   REGLAS_DOCUMENTO_COLOMBIA,
   limpiarEntradaDocumento,
   limpiarEntradaTelefono,
+  validarCorreoElectronico,
   validarDocumentoColombia,
+  validarFechaNacimientoColombia,
   validarTelefonoColombia,
+  validarTextoPersonaColombia,
 } from '@/utils/validaciones-colombia';
 
 interface FormularioPacienteProps {
   abierto: boolean;
   onCerrar: () => void;
   onPacienteCreado: (paciente: Paciente) => void;
+  pacienteEditar?: Paciente | null;
 }
 
 const formularioInicial = {
@@ -37,6 +40,7 @@ const formularioInicial = {
   telefonoContacto: '',
   email: '',
   ciudad: '',
+  direccion: '',
   tipoRemision: 'PARTICULAR' as TipoRemision,
   institucionRemitente: '',
   profesionalRemitente: '',
@@ -56,6 +60,7 @@ export default function FormularioPaciente({
   abierto,
   onCerrar,
   onPacienteCreado,
+  pacienteEditar = null,
 }: FormularioPacienteProps) {
   const [datos, setDatos] = useState<DatosFormulario>(formularioInicial);
   const [error, setError] = useState('');
@@ -71,6 +76,7 @@ export default function FormularioPaciente({
     mensaje?: string;
   }>({ estado: 'IDLE' });
 
+  const esEdicion = Boolean(pacienteEditar);
   const hoyColombia = obtenerHoyColombia();
   const edad = calcularEdadDesdeFecha(datos.fechaNacimiento);
   const requiereAcudiente = edad !== null && edad < 18;
@@ -103,14 +109,51 @@ export default function FormularioPaciente({
   };
 
   useEffect(() => {
-    if (abierto) {
+    if (!abierto) return;
+
+    setError('');
+    setMensajeAcudiente('');
+
+    if (pacienteEditar) {
+      const relAcud =
+        pacienteEditar.acudientes?.find((a) => a.esPrincipal) ||
+        pacienteEditar.acudientes?.[0];
+      const parentescoOriginal = relAcud?.parentesco || 'Madre';
+      const esParentescoEstandar = (PARENTESCOS_ACUDIENTE as readonly string[]).includes(parentescoOriginal);
+
+      setDatos({
+        tipoDoc: pacienteEditar.tipoDocumento,
+        numDoc: pacienteEditar.numeroDocumento || '',
+        nombres: pacienteEditar.nombres || '',
+        apellidos: pacienteEditar.apellidos || '',
+        fechaNacimiento: pacienteEditar.fechaNacimiento
+          ? pacienteEditar.fechaNacimiento.slice(0, 10)
+          : '',
+        genero: pacienteEditar.genero || '',
+        telefonoContacto: pacienteEditar.telefonoContacto || '',
+        email: pacienteEditar.email || '',
+        ciudad: pacienteEditar.ciudad || '',
+        direccion: pacienteEditar.direccion || '',
+        tipoRemision: pacienteEditar.tipoRemision || 'PARTICULAR',
+        institucionRemitente: pacienteEditar.institucionRemitente || '',
+        profesionalRemitente: pacienteEditar.profesionalRemitente || '',
+        acudTipoDoc: relAcud?.acudiente.tipoDocumento || 'CC',
+        acudNumDoc: relAcud?.acudiente.numeroDocumento || '',
+        acudNombres: relAcud?.acudiente.nombres || '',
+        acudApellidos: relAcud?.acudiente.apellidos || '',
+        acudParentesco: esParentescoEstandar ? parentescoOriginal : 'Otro',
+        acudParentescoOtro: esParentescoEstandar ? '' : parentescoOriginal,
+        acudTelefono: relAcud?.acudiente.telefonoPrincipal || '',
+        acudEmail: relAcud?.acudiente.email || '',
+      });
+    } else {
       setDatos(formularioInicial);
       setError('');
       setMensajeAcudiente('');
       setEstadoEmailPaciente({ estado: 'IDLE' });
       setEstadoEmailAcudiente({ estado: 'IDLE' });
     }
-  }, [abierto]);
+  }, [abierto, pacienteEditar]);
 
   useEffect(() => {
     if (
@@ -166,12 +209,23 @@ export default function FormularioPaciente({
     }
   };
 
+  const mostrarErrorYSubir = (mensaje: string) => {
+    setError(mensaje);
+    const contenedor = document.getElementById('modal-formulario-paciente-scroll');
+    if (contenedor) contenedor.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const guardarPaciente = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
 
-    if (!datos.fechaNacimiento || datos.fechaNacimiento > hoyColombia) {
-      setError('La fecha de nacimiento no puede ser mayor a la fecha actual.');
+    const errorFecha = validarFechaNacimientoColombia(
+      datos.fechaNacimiento,
+      hoyColombia,
+      'La fecha de nacimiento',
+    );
+    if (errorFecha) {
+      mostrarErrorYSubir(errorFecha);
       return;
     }
 
@@ -179,7 +233,15 @@ export default function FormularioPaciente({
       requiereAcudiente &&
       !DOCUMENTOS_MENOR_COLOMBIA.includes(datos.tipoDoc)
     ) {
-      setError('El documento de un menor debe ser RC, TI o PA.');
+      mostrarErrorYSubir('El documento de un menor debe ser RC, TI o PA.');
+      return;
+    }
+
+    if (
+      !requiereAcudiente &&
+      (datos.tipoDoc === 'RC' || datos.tipoDoc === 'TI')
+    ) {
+      mostrarErrorYSubir('Un paciente mayor de 18 años no puede tener RC ni TI; usa CC, CE o PA.');
       return;
     }
 
@@ -188,24 +250,36 @@ export default function FormularioPaciente({
       datos.tipoDoc,
       'El documento del paciente',
     );
-
     if (errorDocumento) {
-      setError(errorDocumento);
+      mostrarErrorYSubir(errorDocumento);
       return;
     }
 
-    if (!datos.nombres.trim() || !datos.apellidos.trim()) {
-      setError('Los nombres y apellidos del paciente son obligatorios.');
+    const errorNombres = validarTextoPersonaColombia(datos.nombres, 'Los nombres del paciente');
+    if (errorNombres) {
+      mostrarErrorYSubir(errorNombres);
       return;
     }
 
-    if (!datos.genero || !datos.ciudad.trim()) {
-      setError('El género y la ciudad del paciente son obligatorios.');
+    const errorApellidos = validarTextoPersonaColombia(datos.apellidos, 'Los apellidos del paciente');
+    if (errorApellidos) {
+      mostrarErrorYSubir(errorApellidos);
+      return;
+    }
+
+    if (!datos.genero) {
+      mostrarErrorYSubir('El género del paciente es obligatorio.');
+      return;
+    }
+
+    const errorCiudad = validarTextoPersonaColombia(datos.ciudad, 'La ciudad del paciente');
+    if (errorCiudad) {
+      mostrarErrorYSubir(errorCiudad);
       return;
     }
 
     if (!requiereAcudiente && !datos.telefonoContacto.trim()) {
-      setError('El teléfono de contacto del paciente es obligatorio.');
+      mostrarErrorYSubir('El teléfono de contacto del paciente es obligatorio.');
       return;
     }
 
@@ -214,11 +288,19 @@ export default function FormularioPaciente({
         datos.telefonoContacto,
         'El teléfono de contacto',
       );
-
       if (errorTelefono) {
-        setError(errorTelefono);
+        mostrarErrorYSubir(errorTelefono);
         return;
       }
+    }
+
+    const errorEmailPac = validarCorreoElectronico(
+      datos.email,
+      'El correo electrónico del paciente',
+    );
+    if (errorEmailPac) {
+      mostrarErrorYSubir(errorEmailPac);
+      return;
     }
 
     const parentesco =
@@ -227,25 +309,35 @@ export default function FormularioPaciente({
         : datos.acudParentesco;
 
     if (requiereAcudiente) {
-      if (
-        !datos.acudNumDoc.trim() ||
-        !datos.acudNombres.trim() ||
-        !datos.acudApellidos.trim() ||
-        !datos.acudTelefono.trim() ||
-        !parentesco
-      ) {
-        setError('El paciente menor de edad debe tener los datos completos de su acudiente (RN-06).');
-        return;
-      }
-
       const errorDocAcudiente = validarDocumentoColombia(
         datos.acudNumDoc,
         datos.acudTipoDoc,
         'El documento del acudiente',
       );
-
       if (errorDocAcudiente) {
-        setError(errorDocAcudiente);
+        mostrarErrorYSubir(errorDocAcudiente);
+        return;
+      }
+
+      if (datos.acudNumDoc.trim() === datos.numDoc.trim()) {
+        mostrarErrorYSubir('El documento del acudiente no puede ser igual al del paciente.');
+        return;
+      }
+
+      const errorNomAcu = validarTextoPersonaColombia(datos.acudNombres, 'Los nombres del acudiente');
+      if (errorNomAcu) {
+        mostrarErrorYSubir(errorNomAcu);
+        return;
+      }
+
+      const errorApeAcu = validarTextoPersonaColombia(datos.acudApellidos, 'Los apellidos del acudiente');
+      if (errorApeAcu) {
+        mostrarErrorYSubir(errorApeAcu);
+        return;
+      }
+
+      if (!parentesco) {
+        mostrarErrorYSubir('Selecciona o indica el parentesco del acudiente.');
         return;
       }
 
@@ -253,9 +345,14 @@ export default function FormularioPaciente({
         datos.acudTelefono,
         'El teléfono principal del acudiente',
       );
-
       if (errorTelAcudiente) {
-        setError(errorTelAcudiente);
+        mostrarErrorYSubir(errorTelAcudiente);
+        return;
+      }
+
+      const errorEmailAcu = validarCorreoElectronico(datos.acudEmail, 'El correo electrónico del acudiente');
+      if (errorEmailAcu) {
+        mostrarErrorYSubir(errorEmailAcu);
         return;
       }
     }
@@ -295,6 +392,7 @@ export default function FormularioPaciente({
         telefonoContacto: datos.telefonoContacto.trim(),
         email: datos.email.trim() || undefined,
         ciudad: datos.ciudad.trim(),
+        direccion: datos.direccion.trim() || undefined,
         tipoRemision: datos.tipoRemision,
         institucionRemitente:
           datos.tipoRemision !== 'PARTICULAR'
@@ -317,15 +415,19 @@ export default function FormularioPaciente({
           : undefined,
       };
 
-      const pacienteCreado = await apiService.crearPaciente(payload);
+      const pacienteGuardado = pacienteEditar
+        ? await apiService.actualizarPaciente(pacienteEditar.id, payload)
+        : await apiService.crearPaciente(payload);
 
-      onPacienteCreado(pacienteCreado);
+      onPacienteCreado(pacienteGuardado);
       onCerrar();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'No fue posible registrar el paciente.',
+          : esEdicion
+            ? 'No fue posible actualizar el paciente.'
+            : 'No fue posible registrar el paciente.',
       );
     } finally {
       setGuardando(false);
@@ -335,7 +437,7 @@ export default function FormularioPaciente({
   if (!abierto) return null;
 
   const campo =
-    'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/15';
+    'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/15';
 
   const etiqueta = 'mb-1 block text-xs font-semibold text-slate-600';
 
@@ -351,12 +453,16 @@ export default function FormularioPaciente({
         <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-5 py-4 text-white">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-white/15 p-2">
-              <UserPlus size={22} />
+              {esEdicion ? <Pencil size={21} /> : <UserPlus size={22} />}
             </div>
             <div>
-              <h2 className="font-bold">Registrar nuevo paciente</h2>
+              <h2 className="font-bold">
+                {esEdicion ? 'Editar ficha del paciente' : 'Registrar nuevo paciente'}
+              </h2>
               <p className="text-xs text-white/75">
-                Completa la información del paciente
+                {esEdicion
+                  ? 'Actualiza los datos personales, remisión o acudiente'
+                  : 'Completa la información del paciente'}
               </p>
             </div>
           </div>
@@ -372,6 +478,7 @@ export default function FormularioPaciente({
 
         <form
           onSubmit={guardarPaciente}
+          id="modal-formulario-paciente-scroll"
           className="space-y-5 overflow-y-auto p-5"
         >
           <section className="space-y-3">
@@ -549,6 +656,17 @@ export default function FormularioPaciente({
                   placeholder="Ej. Palmira"
                   value={datos.ciudad}
                   onChange={(e) => actualizar('ciudad', e.target.value)}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className={etiqueta}>Dirección de residencia</label>
+                <input
+                  maxLength={200}
+                  className={campo}
+                  placeholder="Ej. Cra 28 # 30-15"
+                  value={datos.direccion}
+                  onChange={(e) => actualizar('direccion', e.target.value)}
                 />
               </div>
             </div>
@@ -785,12 +903,12 @@ export default function FormularioPaciente({
               {guardando ? (
                 <>
                   <LoaderCircle size={18} className="animate-spin" />
-                  Guardando...
+                  {esEdicion ? 'Actualizando...' : 'Guardando...'}
                 </>
               ) : (
                 <>
-                  <UserPlus size={18} />
-                  Guardar paciente
+                  {esEdicion ? <Pencil size={17} /> : <UserPlus size={18} />}
+                  {esEdicion ? 'Guardar cambios' : 'Guardar paciente'}
                 </>
               )}
             </button>
