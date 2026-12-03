@@ -80,7 +80,7 @@ export default function PacientesPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="w-full max-w-[1240px] mx-auto space-y-6">
 
         {/* Encabezado */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">

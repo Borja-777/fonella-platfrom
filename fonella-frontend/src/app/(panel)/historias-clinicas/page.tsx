@@ -659,7 +659,7 @@ export default function HistoriasClinicasPage() {
   const soloLectura = historiaActiva?.estado === 'CERRADA';
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full max-w-[1240px] mx-auto space-y-6">
       <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">

@@ -62,16 +62,53 @@ export default function FormularioPaciente({
   const [guardando, setGuardando] = useState(false);
   const [buscandoAcudiente, setBuscandoAcudiente] = useState(false);
   const [mensajeAcudiente, setMensajeAcudiente] = useState('');
+  const [estadoEmailPaciente, setEstadoEmailPaciente] = useState<{
+    estado: 'IDLE' | 'VALIDANDO' | 'VALIDO' | 'ERROR';
+    mensaje?: string;
+  }>({ estado: 'IDLE' });
+  const [estadoEmailAcudiente, setEstadoEmailAcudiente] = useState<{
+    estado: 'IDLE' | 'VALIDANDO' | 'VALIDO' | 'ERROR';
+    mensaje?: string;
+  }>({ estado: 'IDLE' });
 
   const hoyColombia = obtenerHoyColombia();
   const edad = calcularEdadDesdeFecha(datos.fechaNacimiento);
   const requiereAcudiente = edad !== null && edad < 18;
+
+  const validarCorreoEnLinea = async (
+    valor: string,
+    setEstado: React.Dispatch<
+      React.SetStateAction<{
+        estado: 'IDLE' | 'VALIDANDO' | 'VALIDO' | 'ERROR';
+        mensaje?: string;
+      }>
+    >,
+  ) => {
+    const limpio = valor.trim();
+    if (!limpio) {
+      setEstado({ estado: 'IDLE' });
+      return;
+    }
+    setEstado({ estado: 'VALIDANDO', mensaje: 'Verificando correo...' });
+    try {
+      await apiService.validarEmail(limpio);
+      setEstado({ estado: 'VALIDO', mensaje: 'Correo verificado' });
+    } catch (err) {
+      setEstado({
+        estado: 'ERROR',
+        mensaje:
+          err instanceof Error ? err.message : 'El correo no es válido o no existe.',
+      });
+    }
+  };
 
   useEffect(() => {
     if (abierto) {
       setDatos(formularioInicial);
       setError('');
       setMensajeAcudiente('');
+      setEstadoEmailPaciente({ estado: 'IDLE' });
+      setEstadoEmailAcudiente({ estado: 'IDLE' });
     }
   }, [abierto]);
 
@@ -167,14 +204,21 @@ export default function FormularioPaciente({
       return;
     }
 
-    const errorTelefono = validarTelefonoColombia(
-      datos.telefonoContacto,
-      'El teléfono de contacto',
-    );
-
-    if (errorTelefono) {
-      setError(errorTelefono);
+    if (!requiereAcudiente && !datos.telefonoContacto.trim()) {
+      setError('El teléfono de contacto del paciente es obligatorio.');
       return;
+    }
+
+    if (!requiereAcudiente || datos.telefonoContacto.trim()) {
+      const errorTelefono = validarTelefonoColombia(
+        datos.telefonoContacto,
+        'El teléfono de contacto',
+      );
+
+      if (errorTelefono) {
+        setError(errorTelefono);
+        return;
+      }
     }
 
     const parentesco =
@@ -220,11 +264,25 @@ export default function FormularioPaciente({
 
     try {
       if (datos.email.trim()) {
-        await apiService.validarEmail(datos.email);
+        try {
+          await apiService.validarEmail(datos.email);
+        } catch (err) {
+          throw new Error(
+            `Correo del paciente: ${err instanceof Error ? err.message : 'no es válido o no existe.'}`,
+            { cause: err },
+          );
+        }
       }
 
       if (requiereAcudiente && datos.acudEmail.trim()) {
-        await apiService.validarEmail(datos.acudEmail);
+        try {
+          await apiService.validarEmail(datos.acudEmail);
+        } catch (err) {
+          throw new Error(
+            `Correo del acudiente: ${err instanceof Error ? err.message : 'no es válido o no existe.'}`,
+            { cause: err },
+          );
+        }
       }
 
       const payload: CrearPacienteData = {
@@ -290,7 +348,7 @@ export default function FormularioPaciente({
         className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-[#136A7B] px-5 py-4 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-5 py-4 text-white">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-white/15 p-2">
               <UserPlus size={22} />
@@ -391,9 +449,17 @@ export default function FormularioPaciente({
                   required
                   type="date"
                   max={hoyColombia}
-                  className={campo}
+                  className={`${campo} input-fecha-animado`}
                   value={datos.fechaNacimiento}
-                  onChange={(e) => actualizar('fechaNacimiento', e.target.value)}
+                  onChange={(e) => {
+                    const valor = e.target.value;
+                    if (valor && valor > hoyColombia) {
+                      setError('La fecha de nacimiento no puede ser mayor a la fecha actual.');
+                      return;
+                    }
+                    setError('');
+                    actualizar('fechaNacimiento', valor);
+                  }}
                 />
                 {edad !== null && (
                   <p className="mt-1 text-xs text-slate-500">
@@ -418,13 +484,17 @@ export default function FormularioPaciente({
               </div>
 
               <div>
-                <label className={etiqueta}>Teléfono de contacto *</label>
+                <label className={etiqueta}>
+                  {requiereAcudiente
+                    ? 'Teléfono de contacto (Opcional)'
+                    : 'Teléfono de contacto *'}
+                </label>
                 <input
-                  required
+                  required={!requiereAcudiente}
                   type="tel"
                   maxLength={10}
                   className={campo}
-                  placeholder="3001234567"
+                  placeholder={requiereAcudiente ? 'Opcional (10 dígitos)' : '3001234567'}
                   value={datos.telefonoContacto}
                   onChange={(e) =>
                     actualizar(
@@ -439,10 +509,35 @@ export default function FormularioPaciente({
                 <label className={etiqueta}>Correo electrónico</label>
                 <input
                   type="email"
-                  className={campo}
+                  className={`${campo} ${
+                    estadoEmailPaciente.estado === 'ERROR'
+                      ? '!border-rose-400'
+                      : estadoEmailPaciente.estado === 'VALIDO'
+                        ? '!border-emerald-400'
+                        : ''
+                  }`}
                   value={datos.email}
-                  onChange={(e) => actualizar('email', e.target.value)}
+                  onChange={(e) => {
+                    actualizar('email', e.target.value);
+                    setEstadoEmailPaciente({ estado: 'IDLE' });
+                  }}
+                  onBlur={(e) =>
+                    validarCorreoEnLinea(e.target.value, setEstadoEmailPaciente)
+                  }
                 />
+                {estadoEmailPaciente.estado !== 'IDLE' && (
+                  <p
+                    className={`mt-1 text-[11px] font-semibold ${
+                      estadoEmailPaciente.estado === 'ERROR'
+                        ? 'text-rose-600'
+                        : estadoEmailPaciente.estado === 'VALIDO'
+                          ? 'text-emerald-700'
+                          : 'text-slate-500'
+                    }`}
+                  >
+                    {estadoEmailPaciente.mensaje}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -508,150 +603,161 @@ export default function FormularioPaciente({
           </section>
 
           {requiereAcudiente && (
-            <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-              <div>
-                <h3 className="text-sm font-bold text-amber-900">
-                  Datos del acudiente *
-                </h3>
-                <p className="mt-1 text-xs text-amber-800">
-                  Es obligatorio registrar un acudiente para pacientes menores de 18 años (RN-06).
-                </p>
+            <section className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-extrabold text-amber-800 uppercase">
+                  Acudiente Obligatorio
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className={etiqueta}>Tipo de documento</label>
-                  <select
-                    className={campo}
-                    value={datos.acudTipoDoc}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select
+                  value={datos.acudTipoDoc}
+                  onChange={(e) => {
+                    const tipo = e.target.value as TipoDocumento;
+                    setDatos((prev) => ({
+                      ...prev,
+                      acudTipoDoc: tipo,
+                      acudNumDoc: limpiarEntradaDocumento(prev.acudNumDoc, tipo),
+                    }));
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-semibold outline-none focus:border-[#0AA896]"
+                >
+                  <option value="CC">CC</option>
+                  <option value="CE">CE</option>
+                  <option value="PA">PA</option>
+                </select>
+                <div className="sm:col-span-2 flex gap-1.5">
+                  <input
+                    type="text"
+                    required
+                    maxLength={REGLAS_DOCUMENTO_COLOMBIA[datos.acudTipoDoc].max}
+                    placeholder={`Documento acudiente (${REGLAS_DOCUMENTO_COLOMBIA[datos.acudTipoDoc].min}–${REGLAS_DOCUMENTO_COLOMBIA[datos.acudTipoDoc].max}) *`}
+                    value={datos.acudNumDoc}
                     onChange={(e) => {
-                      const tipo = e.target.value as TipoDocumento;
-                      setDatos((prev) => ({
-                        ...prev,
-                        acudTipoDoc: tipo,
-                        acudNumDoc: limpiarEntradaDocumento(prev.acudNumDoc, tipo),
-                      }));
+                      actualizar(
+                        'acudNumDoc',
+                        limpiarEntradaDocumento(e.target.value, datos.acudTipoDoc),
+                      );
+                      setMensajeAcudiente('');
                     }}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs outline-none focus:border-[#0AA896]"
+                  />
+                  <button
+                    type="button"
+                    onClick={buscarAcudiente}
+                    disabled={buscandoAcudiente}
+                    className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-50"
                   >
-                    <option value="CC">CC</option>
-                    <option value="CE">CE</option>
-                    <option value="PA">PA</option>
-                  </select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className={etiqueta}>Documento del acudiente *</label>
-                  <div className="flex gap-2">
-                    <input
-                      required
-                      className={campo}
-                      value={datos.acudNumDoc}
-                      maxLength={REGLAS_DOCUMENTO_COLOMBIA[datos.acudTipoDoc].max}
-                      onChange={(e) => {
-                        actualizar(
-                          'acudNumDoc',
-                          limpiarEntradaDocumento(e.target.value, datos.acudTipoDoc),
-                        );
-                        setMensajeAcudiente('');
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={buscarAcudiente}
-                      disabled={buscandoAcudiente}
-                      className="flex items-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
-                    >
-                      {buscandoAcudiente ? (
-                        <LoaderCircle size={16} className="animate-spin" />
-                      ) : (
-                        <Search size={16} />
-                      )}
-                      Buscar
-                    </button>
-                  </div>
+                    {buscandoAcudiente ? '...' : 'Buscar'}
+                  </button>
                 </div>
               </div>
 
               {mensajeAcudiente && (
-                <p className="text-xs font-medium text-amber-900">
+                <p className="text-[11px] font-semibold text-amber-800">
                   {mensajeAcudiente}
                 </p>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className={etiqueta}>Nombres *</label>
-                  <input
-                    required
-                    className={campo}
-                    value={datos.acudNombres}
-                    onChange={(e) => actualizar('acudNombres', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className={etiqueta}>Apellidos *</label>
-                  <input
-                    required
-                    className={campo}
-                    value={datos.acudApellidos}
-                    onChange={(e) => actualizar('acudApellidos', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className={etiqueta}>Parentesco *</label>
-                  <select
-                    className={campo}
-                    value={datos.acudParentesco}
-                    onChange={(e) => actualizar('acudParentesco', e.target.value)}
-                  >
-                    {PARENTESCOS_ACUDIENTE.map((parentesco) => (
-                      <option key={parentesco} value={parentesco}>
-                        {parentesco}
-                      </option>
-                    ))}
-                    <option value="Otro">Otro</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={etiqueta}>Teléfono principal *</label>
-                  <input
-                    required
-                    type="tel"
-                    maxLength={10}
-                    className={campo}
-                    value={datos.acudTelefono}
-                    onChange={(e) =>
-                      actualizar(
-                        'acudTelefono',
-                        limpiarEntradaTelefono(e.target.value),
-                      )
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Nombres acudiente *"
+                  value={datos.acudNombres}
+                  onChange={(e) => actualizar('acudNombres', e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs outline-none focus:border-[#0AA896]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Apellidos acudiente *"
+                  value={datos.acudApellidos}
+                  onChange={(e) => actualizar('acudApellidos', e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs outline-none focus:border-[#0AA896]"
+                />
+                <select
+                  value={datos.acudParentesco}
+                  onChange={(e) => {
+                    actualizar('acudParentesco', e.target.value);
+                    if (e.target.value !== 'Otro') {
+                      actualizar('acudParentescoOtro', '');
                     }
-                  />
-                </div>
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-semibold outline-none focus:border-[#0AA896]"
+                >
+                  {PARENTESCOS_ACUDIENTE.map((parentesco) => (
+                    <option key={parentesco} value={parentesco}>
+                      {parentesco}
+                    </option>
+                  ))}
+                  <option value="Otro">Otro</option>
+                </select>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  placeholder="Teléfono principal (3XX...) *"
+                  value={datos.acudTelefono}
+                  onChange={(e) =>
+                    actualizar(
+                      'acudTelefono',
+                      limpiarEntradaTelefono(e.target.value),
+                    )
+                  }
+                  className="px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs outline-none focus:border-[#0AA896]"
+                />
+              </div>
 
-                {datos.acudParentesco === 'Otro' && (
-                  <div>
-                    <label className={etiqueta}>Especificar parentesco *</label>
-                    <input
-                      required
-                      className={campo}
-                      value={datos.acudParentescoOtro}
-                      onChange={(e) =>
-                        actualizar('acudParentescoOtro', e.target.value)
-                      }
-                    />
-                  </div>
-                )}
-
+              {datos.acudParentesco === 'Otro' && (
                 <div>
-                  <label className={etiqueta}>Correo del acudiente</label>
                   <input
-                    type="email"
-                    className={campo}
-                    value={datos.acudEmail}
-                    onChange={(e) => actualizar('acudEmail', e.target.value)}
+                    type="text"
+                    required
+                    placeholder="Especifica el parentesco *"
+                    value={datos.acudParentescoOtro}
+                    onChange={(e) =>
+                      actualizar('acudParentescoOtro', e.target.value)
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs outline-none focus:border-[#0AA896]"
                   />
                 </div>
+              )}
+
+              <div>
+                <input
+                  type="email"
+                  placeholder="Correo acudiente (opcional)"
+                  value={datos.acudEmail}
+                  onChange={(e) => {
+                    actualizar('acudEmail', e.target.value);
+                    setEstadoEmailAcudiente({ estado: 'IDLE' });
+                  }}
+                  onBlur={(e) =>
+                    validarCorreoEnLinea(e.target.value, setEstadoEmailAcudiente)
+                  }
+                  className={`w-full px-3 py-2 rounded-xl bg-white border text-xs outline-none focus:border-[#0AA896] ${
+                    estadoEmailAcudiente.estado === 'ERROR'
+                      ? 'border-rose-400'
+                      : estadoEmailAcudiente.estado === 'VALIDO'
+                        ? 'border-emerald-400'
+                        : 'border-amber-200'
+                  }`}
+                />
+                {estadoEmailAcudiente.estado !== 'IDLE' && (
+                  <p
+                    className={`text-[10px] font-semibold mt-1 ${
+                      estadoEmailAcudiente.estado === 'ERROR'
+                        ? 'text-rose-600'
+                        : estadoEmailAcudiente.estado === 'VALIDO'
+                          ? 'text-emerald-700'
+                          : 'text-amber-800'
+                    }`}
+                  >
+                    {estadoEmailAcudiente.mensaje}
+                  </p>
+                )}
               </div>
             </section>
           )}

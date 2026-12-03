@@ -525,7 +525,7 @@ export default function InventarioPage() {
   }, [ventas, filtroVenta]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 animate-fade-in">
+    <div className="w-full max-w-[1240px] mx-auto space-y-5 animate-fade-in">
       {/* 1. Feedback Global Toast */}
       {feedback && (
         <div

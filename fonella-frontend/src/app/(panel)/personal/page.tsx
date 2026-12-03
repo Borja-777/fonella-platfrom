@@ -380,7 +380,7 @@ export default function PersonalPage() {
   const passEspecialOk = /[^a-zA-Z0-9]/.test(password);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full max-w-[1240px] mx-auto space-y-6">
       {/* 1. Header Card Principal Responsivo */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 bg-white/95 backdrop-blur-md p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
         <div className="flex items-center gap-4">
