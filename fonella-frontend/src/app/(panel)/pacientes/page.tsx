@@ -589,17 +589,15 @@ export default function PacientesPage() {
         }}
       />
 
-      {pacienteEditar && (
-        <FormularioPaciente
-          modo="editar"
-          pacienteInicial={pacienteEditar}
-          onGuardado={() => {
-            setPacienteEditar(null);
-            cargarPacientes(busqueda.trim() || undefined);
-          }}
-          onCancelar={() => setPacienteEditar(null)}
-        />
-      )}
+      <FormularioPaciente
+        abierto={!!pacienteEditar}
+        pacienteEditar={pacienteEditar}
+        onPacienteCreado={() => {
+          setPacienteEditar(null);
+          cargarPacientes(busqueda.trim() || undefined);
+        }}
+        onCerrar={() => setPacienteEditar(null)}
+      />
 
       {modalSolicitudesAbierto && (
         <div
