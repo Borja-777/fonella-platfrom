@@ -84,7 +84,7 @@ export default function FormularioPaciente({
         pacienteEditar.acudientes?.find((a) => a.esPrincipal) ||
         pacienteEditar.acudientes?.[0];
       const parentescoOriginal = relAcud?.parentesco || 'Madre';
-      const esParentescoEstandar = PARENTESCOS_ACUDIENTE.includes(parentescoOriginal);
+      const esParentescoEstandar = (PARENTESCOS_ACUDIENTE as readonly string[]).includes(parentescoOriginal);
 
       setDatos({
         tipoDoc: pacienteEditar.tipoDocumento,
