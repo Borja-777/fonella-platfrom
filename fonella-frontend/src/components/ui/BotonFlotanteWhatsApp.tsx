@@ -225,9 +225,7 @@ export default function BotonFlotanteWhatsApp({
 
       <a
         ref={fabRef}
-        href={urlWhatsApp}
-        target="_blank"
-        rel="noopener noreferrer"
+        href="/solicitar-cita"
         style={{
           position: 'fixed',
           bottom: '24px',
