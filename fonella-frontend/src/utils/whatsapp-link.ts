@@ -8,6 +8,7 @@ const WHATSAPP_FONELLA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '57300000000
 export interface DatosSolicitudCita {
   esMenorEdad: boolean;
   nombrePaciente: string;
+  documentoPaciente?: string;
   edadPaciente: string;
   telefono: string;
   email?: string;
@@ -16,44 +17,36 @@ export interface DatosSolicitudCita {
   servicioInteres: string;
   duracionMinutos: number;
   motivoBreve: string;
-  jornadaPreferida:
-    | 'Mañana (8:00 a.m. - 12:00 m.)'
-    | 'Tarde (2:00 p.m. - 6:00 p.m.)';
+  jornadaPreferida: string;
+  fechaPreferida?: string;
+  horaSugerida?: string;
 }
 
-/**
- * HU-08: Enlace para el Botón Flotante Permanente
- */
 export function generarLinkContactoGeneral(): string {
   const mensaje = 'Hola Fonella, deseo recibir orientación general sobre sus servicios de fonoaudiología.';
   return `https://wa.me/${WHATSAPP_FONELLA}?text=${encodeURIComponent(mensaje)}`;
 }
 
-/**
- * HU-06: Enlace para consultar un Servicio Clínico específico
- */
 export function generarLinkConsultaServicio(nombreServicio: string): string {
   const mensaje = `Hola Fonella, estoy interesado(a) en recibir información y tarifas sobre el servicio: *${nombreServicio}*.`;
   return `https://wa.me/${WHATSAPP_FONELLA}?text=${encodeURIComponent(mensaje)}`;
 }
 
-/**
- * HU-07: Enlace para consultar disponibilidad de un Juguete Didáctico
- */
 export function generarLinkConsultaJuguete(nombreJuguete: string, codigoSku: string): string {
   const mensaje = `Hola Fonella, me interesa adquirir el juguete didáctico *${nombreJuguete}* (Ref: ${codigoSku}). ¿Tienen unidades disponibles?`;
   return `https://wa.me/${WHATSAPP_FONELLA}?text=${encodeURIComponent(mensaje)}`;
 }
 
-/**
- * HU-09: Generador estructurado del Formulario Dinámico Asistido para Cita
- */
 export function generarLinkSolicitudCitaAsistida(
   datos: DatosSolicitudCita
 ): string {
   const tipoPaciente = datos.esMenorEdad
     ? 'Paciente Pediátrico'
     : 'Paciente Adulto';
+
+  const lineaDocumento = datos.documentoPaciente
+    ? `• *Documento:* ${datos.documentoPaciente}\n`
+    : '';
 
   const lineaCorreo = datos.email
     ? datos.esMenorEdad
@@ -76,16 +69,27 @@ export function generarLinkSolicitudCitaAsistida(
       : `${datos.edadPaciente} años`
     : '';
 
+  const lineaFecha = datos.fechaPreferida
+    ? `• *Fecha preferida:* ${datos.fechaPreferida}\n`
+    : '';
+
+  const lineaHora = datos.horaSugerida
+    ? `• *Hora disponible:* ${datos.horaSugerida}\n`
+    : '';
+
   const mensaje =
     `Hola Consultorio FONELLA 👋.\n` +
     `Deseo agendar una cita fonoaudiológica:\n\n` +
     `• *Tipo:* ${tipoPaciente}\n` +
+    `• *Paciente:* ${datos.nombrePaciente}${edadTexto ? ` (${edadTexto})` : ''}\n` +
+    lineaDocumento +
     `• *Teléfono de contacto:* ${datos.telefono}\n` +
     lineaCorreo +
     lineaAcudiente +
-    `• *Paciente:* ${datos.nombrePaciente}${edadTexto ? ` (${edadTexto})` : ''}\n` +
     `• *Servicio:* ${datos.servicioInteres} (${datos.duracionMinutos} min)\n` +
     `• *Jornada preferida:* ${datos.jornadaPreferida}\n` +
+    lineaFecha +
+    lineaHora +
     `• *Motivo:* ${datos.motivoBreve}\n\n` +
     `Quedo atento(a) a la disponibilidad en agenda. ¡Gracias!`;
 

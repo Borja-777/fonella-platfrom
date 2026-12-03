@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -15,6 +15,8 @@ import {
   ShieldAlert,
   User,
   BriefcaseMedical,
+  BellRing,
+  X,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 import { useInactividad } from '@/hooks/useInactividad';
@@ -25,6 +27,15 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalConfirmarLogout, setModalConfirmarLogout] = useState(false);
+  const [solicitudesPendientesCount, setSolicitudesPendientesCount] = useState(0);
+  const [alertaNuevaSolicitud, setAlertaNuevaSolicitud] = useState<{
+    id: string;
+    paciente: string;
+    servicio: string;
+    fechaHora: string;
+  } | null>(null);
+  const idsNotificadosRef = useRef<Set<string>>(new Set());
+  const cargaInicialRef = useRef(true);
 
   useEffect(() => {
     async function cargarSesion() {
@@ -39,6 +50,48 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     }
     cargarSesion();
   }, [router]);
+
+
+  useEffect(() => {
+    if (!usuario) return;
+    let activo = true;
+
+    const revisarSolicitudes = async () => {
+      try {
+        const lista = await apiService.listarSolicitudesCita();
+        if (!activo) return;
+        const pendientes = lista.filter((s) => s.estado === 'PENDIENTE');
+        setSolicitudesPendientesCount(pendientes.length);
+
+        if (cargaInicialRef.current) {
+          pendientes.forEach((s) => idsNotificadosRef.current.add(s.id));
+          cargaInicialRef.current = false;
+          return;
+        }
+
+        const nueva = pendientes.find((s) => !idsNotificadosRef.current.has(s.id));
+        if (nueva) {
+          pendientes.forEach((s) => idsNotificadosRef.current.add(s.id));
+          const fechaTxt = nueva.fechaAcordada ? nueva.fechaAcordada.slice(0, 10) : '';
+          setAlertaNuevaSolicitud({
+            id: nueva.id,
+            paciente: `${nueva.nombres} ${nueva.apellidos}`,
+            servicio: nueva.servicioInteres,
+            fechaHora: [fechaTxt, nueva.horaSugerida].filter(Boolean).join(' · '),
+          });
+        }
+      } catch {
+        // Ignorar errores transitorios de red en polling
+      }
+    };
+
+    revisarSolicitudes();
+    const intervalo = setInterval(revisarSolicitudes, 15000);
+    return () => {
+      activo = false;
+      clearInterval(intervalo);
+    };
+  }, [usuario]);
 
   const handleLogout = async (porInactividad = false) => {
     try {
@@ -165,9 +218,19 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 <ContactRound className="w-4 h-4 text-[#0AA896]" />
                 <span>Directorio de Pacientes</span>
               </span>
-              {pathname.startsWith('/pacientes') && (
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
-              )}
+              <span className="flex items-center gap-1.5">
+                {solicitudesPendientesCount > 0 && (
+                  <span
+                    title="Solicitudes web pendientes"
+                    className="rounded-full bg-[#0AA896] px-2 py-0.5 text-[10px] font-black text-white shadow-xs"
+                  >
+                    {solicitudesPendientesCount}
+                  </span>
+                )}
+                {pathname.startsWith('/pacientes') && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
+                )}
+              </span>
             </Link>
 
             {esFonoaudiologa && (
@@ -320,6 +383,51 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               >
                 Seguir trabajando
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {alertaNuevaSolicitud && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full rounded-2xl border border-[#0AA896]/40 bg-white p-4 shadow-2xl">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0AA896]">
+              <BellRing className="h-5 w-5 animate-bounce" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-[#0AA896]">
+                  Nueva solicitud web de cita
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAlertaNuevaSolicitud(null)}
+                  className="text-slate-400 hover:text-slate-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-0.5 text-sm font-bold text-[#094A57] truncate">
+                {alertaNuevaSolicitud.paciente}
+              </p>
+              <p className="text-xs text-slate-600 truncate">
+                {alertaNuevaSolicitud.servicio}
+              </p>
+              {alertaNuevaSolicitud.fechaHora && (
+                <p className="mt-0.5 text-[11px] font-semibold text-[#136A7B]">
+                  {alertaNuevaSolicitud.fechaHora}
+                </p>
+              )}
+              <div className="mt-2.5 flex items-center gap-2">
+                <Link
+                  href="/pacientes"
+                  onClick={() => setAlertaNuevaSolicitud(null)}
+                  className="rounded-xl bg-[#136A7B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0E5664]"
+                >
+                  Revisar en bandeja
+                </Link>
+              </div>
             </div>
           </div>
         </div>
