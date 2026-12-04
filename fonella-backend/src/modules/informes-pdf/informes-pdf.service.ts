@@ -73,7 +73,6 @@ export class InformesPdfService {
       if (val.expiraEn < ahora) this.enlacesTemporales.delete(key);
     }
 
-    // Evitar crecimiento sin cota en memoria
     if (this.enlacesTemporales.size >= this.MAX_ENLACES_TEMPORALES) {
       const claveMasAntigua = this.enlacesTemporales.keys().next().value;
       if (claveMasAntigua) {
@@ -81,12 +80,11 @@ export class InformesPdfService {
       }
     }
 
-    // Token criptográfico de 192 bits (base64url)
     const codigo = crypto.randomBytes(24).toString('base64url');
     this.enlacesTemporales.set(codigo, {
       historiaId,
       tipo,
-      expiraEn: ahora + 15 * 60 * 1000, // 15 minutos
+      expiraEn: ahora + 15 * 60 * 1000,
     });
     return codigo;
   }
@@ -131,6 +129,7 @@ export class InformesPdfService {
   liberarCodigoTemporalDescarga(codigo: string): void {
     this.enlacesEnUso.delete(codigo);
   }
+
   async generarInformePdf(
     historiaId: string,
     tipo: TipoInformeClinico = 'VALORACION_INICIAL',
@@ -173,9 +172,11 @@ export class InformesPdfService {
     }
 
     const tituloTipoMap: Record<TipoInformeClinico, string> = {
-      VALORACION_INICIAL: 'INFORME DE VALORACIÓN FONOAUDIOLÓGICA INICIAL',
-      PROGRESO_TRIMESTRAL: 'INFORME DE PROGRESO TERAPÉUTICO TRIMESTRAL (RN-05)',
-      ALTA: 'INFORME CLÍNICO DE ALTA FONOAUDIOLÓGICA',
+      VALORACION_INICIAL:
+        'INFORME DE VALORACIÓN FONOAUDIOLÓGICA CON ENFOQUE EN NEURODESARROLLO',
+      PROGRESO_TRIMESTRAL:
+        'INFORME DE PROGRESO TERAPÉUTICO DE FONOAUDIOLOGÍA (CORTE TRIMESTRAL)',
+      ALTA: 'INFORME CLÍNICO DE ALTA TERAPÉUTICA EN FONOAUDIOLOGÍA',
     };
     const tituloInforme =
       tituloTipoMap[tipo] || tituloTipoMap.VALORACION_INICIAL;
@@ -194,7 +195,7 @@ export class InformesPdfService {
         margins: { top: 45, bottom: 55, left: 50, right: 50 },
         info: {
           Title: `${tituloInforme} - ${historia.paciente.nombres} ${historia.paciente.apellidos}`,
-          Author: 'Dra. Bárbara Ccucho Delgado - Fonella',
+          Author: 'Fonoaudióloga Bárbara Ccucho Delgado - Fonella',
           Subject: 'Informe Clínico Fonoaudiológico Oficial',
         },
       });
@@ -230,51 +231,55 @@ export class InformesPdfService {
         .fillColor('#FFFFFF')
         .font('Helvetica-Bold')
         .fontSize(20)
-        .text('FONELLA', 108, 26);
+        .text('FONELLA', 108, 24);
 
       doc
         .fillColor('#D1FAE5')
         .font('Helvetica')
         .fontSize(9.5)
-        .text('Consultorio Especializado en Fonoaudiología Integral', 108, 50);
+        .text(
+          'Consultorio Especializado en Fonoaudiología Integral • Palmira, Valle del Cauca',
+          108,
+          48,
+        );
 
       doc
         .fillColor('#F3F4F6')
         .fontSize(8.5)
         .text(
-          `Expediente: ${historia.numeroExpediente}  •  Emisión: ${fechaHoy.toLocaleDateString('es-CO')}`,
+          `Expediente: ${historia.numeroExpediente}  •  Fecha de informe: ${fechaHoy.toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}`,
           108,
-          65,
+          64,
         );
 
-      doc.y = 114;
+      doc.y = 112;
 
-      doc.roundedRect(50, doc.y, contentWidth, 28, 5).fill(CREMA);
+      doc.roundedRect(50, doc.y, contentWidth, 32, 5).fill(CREMA);
       doc
-        .roundedRect(50, doc.y, contentWidth, 28, 5)
+        .roundedRect(50, doc.y, contentWidth, 32, 5)
         .lineWidth(1)
         .stroke(TERRACOTA);
 
       doc
         .fillColor(PETROLEO)
         .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(tituloInforme, 50, doc.y + 8, {
-          width: contentWidth,
+        .fontSize(10.5)
+        .text(tituloInforme, 58, doc.y + 10, {
+          width: contentWidth - 16,
           align: 'center',
         });
 
-      doc.y += 40;
+      doc.y += 42;
 
       const dibujarEncabezadoSeccion = (titulo: string) => {
-        if (doc.y > 670) doc.addPage();
-        doc.moveDown(0.3);
+        if (doc.y > 665) doc.addPage();
+        doc.moveDown(0.35);
         const yActual = doc.y;
         doc.rect(50, yActual, 4, 15).fill(TURQUESA);
         doc
           .fillColor(PETROLEO)
           .font('Helvetica-Bold')
-          .fontSize(11)
+          .fontSize(10.5)
           .text(titulo, 60, yActual + 1);
         doc
           .moveTo(50, yActual + 18)
@@ -284,8 +289,8 @@ export class InformesPdfService {
         doc.y = yActual + 24;
       };
 
-      // 2. IDENTIFICACIÓN DEL PACIENTE Y ACUDIENTE
-      dibujarEncabezadoSeccion('1. IDENTIFICACIÓN DEL PACIENTE Y ACUDIENTE');
+      // 2. DATOS PERSONALES COMPLETOS DEL USUARIO(A) Y ACUDIENTE
+      dibujarEncabezadoSeccion('1. DATOS PERSONALES DEL USUARIO(A) Y CONTEXTO CLÍNICO');
 
       const edadTexto = this.calcularEdadTexto(
         new Date(historia.paciente.fechaNacimiento),
@@ -303,21 +308,21 @@ export class InformesPdfService {
           (1000 * 60 * 60 * 24 * 365.25) <
         18;
       const mostrarBloqueAcudiente = Boolean(acudiente || esMenorEdad);
-      const altoCajaDatos = mostrarBloqueAcudiente ? 126 : 90;
+      const altoCajaDatos = mostrarBloqueAcudiente ? 148 : 112;
 
       const yDatos = doc.y;
       doc.roundedRect(50, yDatos, contentWidth, altoCajaDatos, 4).fill(CREMA);
 
-      doc.fillColor(TEXTO).fontSize(9.5);
+      doc.fillColor(TEXTO).fontSize(9.2);
       doc
         .font('Helvetica-Bold')
-        .text('Paciente: ', 62, yDatos + 10, { continued: true })
+        .text('Nombre del usuario(a): ', 62, yDatos + 10, { continued: true })
         .font('Helvetica')
         .text(`${historia.paciente.nombres} ${historia.paciente.apellidos}`);
 
       doc
         .font('Helvetica-Bold')
-        .text('Documento: ', 62, yDatos + 26, { continued: true })
+        .text('Documento de identidad: ', 62, yDatos + 25, { continued: true })
         .font('Helvetica')
         .text(
           `${historia.paciente.tipoDocumento} ${historia.paciente.numeroDocumento}`,
@@ -325,58 +330,75 @@ export class InformesPdfService {
 
       doc
         .font('Helvetica-Bold')
-        .text('Fecha Nacimiento / Edad: ', 62, yDatos + 42, { continued: true })
+        .text('Fecha de nacimiento / Edad: ', 62, yDatos + 40, { continued: true })
         .font('Helvetica')
         .text(`${fechaNacStr} (${edadTexto})`);
 
       doc
         .font('Helvetica-Bold')
-        .text('Contacto / Ciudad: ', 62, yDatos + 58, { continued: true })
+        .text('Género / Ciudad: ', 62, yDatos + 55, { continued: true })
         .font('Helvetica')
         .text(
-          `${historia.paciente.telefonoContacto}${historia.paciente.ciudad ? ' • ' + historia.paciente.ciudad : ''}`,
+          `${historia.paciente.genero || 'No especificado'}${historia.paciente.ciudad ? ' • ' + historia.paciente.ciudad : ''}`,
         );
 
       doc
         .font('Helvetica-Bold')
-        .text('Correo Electrónico: ', 62, yDatos + 74, { continued: true })
+        .text('Teléfono de contacto: ', 62, yDatos + 70, { continued: true })
         .font('Helvetica')
-        .text(historia.paciente.email || 'No registrado');
+        .text(historia.paciente.telefonoContacto || 'No registrado');
 
       doc
         .font('Helvetica-Bold')
-        .text('Remisión: ', 330, yDatos + 10, { continued: true })
+        .text('Correo / Dirección: ', 62, yDatos + 85, { continued: true })
+        .font('Helvetica')
+        .text(
+          `${historia.paciente.email || 'Sin correo'}${historia.paciente.direccion ? ' • ' + historia.paciente.direccion : ''}`,
+        );
+
+      // Columna derecha
+      doc
+        .font('Helvetica-Bold')
+        .text('Diagnóstico CIE-10: ', 330, yDatos + 10, { continued: true })
+        .font('Helvetica')
+        .text(historia.diagnosticoCie10Codigo);
+
+      doc
+        .font('Helvetica-Bold')
+        .text('Remisión: ', 330, yDatos + 25, { continued: true })
         .font('Helvetica')
         .text(historia.paciente.tipoRemision.replace('_', ' '));
 
-      if (historia.paciente.institucionRemitente) {
-        doc
-          .font('Helvetica-Bold')
-          .text('Entidad Remitente: ', 330, yDatos + 26, { continued: true })
-          .font('Helvetica')
-          .text(historia.paciente.institucionRemitente);
-      }
+      doc
+        .font('Helvetica-Bold')
+        .text('Entidad / Institución: ', 330, yDatos + 40, { continued: true })
+        .font('Helvetica')
+        .text(historia.paciente.institucionRemitente || 'Consulta directa');
 
       doc
         .font('Helvetica-Bold')
-        .text('Fecha Valoración Inicial: ', 330, yDatos + 42, {
-          continued: true,
-        })
+        .text('Inicio del proceso: ', 330, yDatos + 55, { continued: true })
         .font('Helvetica')
         .text(new Date(historia.fechaApertura).toLocaleDateString('es-CO'));
 
       doc
         .font('Helvetica-Bold')
-        .text('Sesiones Registradas: ', 330, yDatos + 58, { continued: true })
+        .text('Sesiones documentadas: ', 330, yDatos + 70, { continued: true })
         .font('Helvetica')
         .text(
           `${historia.notasEvolucion.length} ${historia.notasEvolucion.length === 1 ? 'sesión' : 'sesiones'}`,
         );
 
+      doc
+        .font('Helvetica-Bold')
+        .text('Estado del expediente: ', 330, yDatos + 85, { continued: true })
+        .font('Helvetica')
+        .text(historia.estado === 'CERRADA' ? 'FINALIZADO / ALTA' : 'EN PROCESO');
+
       if (mostrarBloqueAcudiente) {
         doc
-          .moveTo(62, yDatos + 91)
-          .lineTo(50 + contentWidth - 12, yDatos + 91)
+          .moveTo(62, yDatos + 104)
+          .lineTo(50 + contentWidth - 12, yDatos + 104)
           .strokeColor('#E2D9C8')
           .lineWidth(0.8)
           .stroke();
@@ -385,7 +407,7 @@ export class InformesPdfService {
           doc
             .fillColor(TEXTO)
             .font('Helvetica-Bold')
-            .text('Acudiente / Responsable: ', 62, yDatos + 97, {
+            .text('Acudiente / Responsable: ', 62, yDatos + 111, {
               continued: true,
             })
             .font('Helvetica')
@@ -395,7 +417,7 @@ export class InformesPdfService {
 
           doc
             .font('Helvetica-Bold')
-            .text('Contacto Acudiente: ', 62, yDatos + 112, {
+            .text('Contacto Acudiente: ', 62, yDatos + 127, {
               continued: true,
             })
             .font('Helvetica')
@@ -406,7 +428,7 @@ export class InformesPdfService {
           doc
             .fillColor('#92400E')
             .font('Helvetica-Bold')
-            .text('Acudiente / Responsable Legal: ', 62, yDatos + 102, {
+            .text('Acudiente / Responsable Legal: ', 62, yDatos + 116, {
               continued: true,
             })
             .font('Helvetica')
@@ -418,36 +440,90 @@ export class InformesPdfService {
 
       doc.y = yDatos + altoCajaDatos + 10;
 
-      // 3. MOTIVO DE CONSULTA Y VALORACIÓN CLÍNICA
-      dibujarEncabezadoSeccion('2. MOTIVO DE CONSULTA Y VALORACIÓN CLÍNICA');
+      // 3. DIAGNÓSTICO Y CONTEXTO CLÍNICO INICIAL
+      dibujarEncabezadoSeccion('2. DIAGNÓSTICO CLÍNICO Y ANTECEDENTES DEL PROCESO');
+
+      const yDiag = doc.y;
+      doc.roundedRect(50, yDiag, contentWidth, 32, 4).fill('#ECFDF5');
+      doc
+        .fillColor(PETROLEO)
+        .font('Helvetica-Bold')
+        .fontSize(9.8)
+        .text(
+          `Diagnóstico (CIE-10): ${historia.diagnosticoCie10Codigo} — ${historia.diagnosticoCie10Desc}`,
+          62,
+          yDiag + 10,
+          { width: contentWidth - 24 },
+        );
+      doc.y = yDiag + 40;
 
       doc
         .fillColor(TEXTO)
         .font('Helvetica-Bold')
         .fontSize(9.5)
-        .text('Motivo de consulta:');
+        .text('Motivo de consulta y remisión:');
       doc
         .font('Helvetica')
         .fillColor(GRIS)
         .text(historia.motivoConsulta, { align: 'justify' });
-      doc.moveDown(0.5);
+      doc.moveDown(0.45);
 
       if (historia.antecedentesPerinatales) {
         doc
           .fillColor(TEXTO)
           .font('Helvetica-Bold')
-          .text('Antecedentes relevantes:');
+          .text('Antecedentes perinatales, auditivos y del desarrollo:');
         doc
           .font('Helvetica')
           .fillColor(GRIS)
           .text(historia.antecedentesPerinatales, { align: 'justify' });
-        doc.moveDown(0.5);
+        doc.moveDown(0.45);
       }
+
+      // 4. OBJETIVOS ESPECÍFICOS DE INTERVENCIÓN
+      dibujarEncabezadoSeccion('3. OBJETIVOS ESPECÍFICOS DE INTERVENCIÓN TERAPÉUTICA');
+
+      doc
+        .fillColor(GRIS)
+        .font('Helvetica')
+        .fontSize(9.2)
+        .text(
+          'A continuación se presentan los objetivos terapéuticos planteados con respecto a la valoración fonoaudiológica y las sesiones realizadas con el usuario(a):',
+          { align: 'justify' },
+        );
+      doc.moveDown(0.35);
+
+      const objetivosPlan = historia.planTratamiento
+        .split(/\n|•|-\s+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 2);
+
+      if (objetivosPlan.length > 1) {
+        objetivosPlan.forEach((obj) => {
+          doc
+            .fillColor(TEXTO)
+            .font('Helvetica')
+            .fontSize(9.2)
+            .text(`• ${obj}`, { indent: 8, align: 'justify' });
+        });
+      } else {
+        doc
+          .fillColor(TEXTO)
+          .font('Helvetica')
+          .fontSize(9.2)
+          .text(historia.planTratamiento, { align: 'justify' });
+      }
+      doc.moveDown(0.45);
+
+      // 5. VALORACIÓN POR COMPONENTES FONOAUDIOLÓGICOS Y ÓRGANOS FONOARTICULATORIOS
+      dibujarEncabezadoSeccion(
+        '4. VALORACIÓN FONOAUDIOLÓGICA POR COMPONENTES Y ESTRUCTURAS OROFACIALES',
+      );
 
       const ofa = (historia.evaluacionOfa as Record<string, string>) || {};
       const resumenOfa = [
         ofa.labios ? `Labios: ${ofa.labios}` : null,
-        ofa.lengua ? `Lengua: ${ofa.lengua}` : null,
+        ofa.lengua ? `Lengua y frenillo: ${ofa.lengua}` : null,
         ofa.paladar ? `Paladar: ${ofa.paladar}` : null,
         ofa.dientesOclusion ? `Oclusión: ${ofa.dientesOclusion}` : null,
         ofa.respiracion ? `Respiración: ${ofa.respiracion}` : null,
@@ -460,120 +536,170 @@ export class InformesPdfService {
         doc
           .fillColor(TEXTO)
           .font('Helvetica-Bold')
-          .text('Evaluación de Órganos Fonoarticulatorios (OFA):');
+          .fontSize(9.5)
+          .text('Estructuras Orofaciales y Órganos Fonoarticulatorios (OFA):');
         doc
           .font('Helvetica')
           .fillColor(GRIS)
+          .fontSize(9.2)
           .text(resumenOfa, { align: 'justify' });
-        doc.moveDown(0.5);
+        doc.moveDown(0.4);
       }
 
-      const procesos = [
-        historia.evaluacionHabla ? `Habla: ${historia.evaluacionHabla}` : null,
-        historia.evaluacionLenguaje
-          ? `Lenguaje: ${historia.evaluacionLenguaje}`
-          : null,
-        historia.evaluacionVoz ? `Voz: ${historia.evaluacionVoz}` : null,
-      ].filter(Boolean);
-
-      if (procesos.length > 0) {
+      if (historia.evaluacionHabla) {
         doc
           .fillColor(TEXTO)
           .font('Helvetica-Bold')
-          .text('Procesos Comunicativos Evaluados:');
-        procesos.forEach((p) => {
-          doc.font('Helvetica').fillColor(GRIS).text(`• ${p}`);
-        });
-        doc.moveDown(0.5);
+          .fontSize(9.5)
+          .text('Componente Fonológico, Articulatorio y del Habla:');
+        doc
+          .font('Helvetica')
+          .fillColor(GRIS)
+          .fontSize(9.2)
+          .text(historia.evaluacionHabla, { align: 'justify' });
+        doc.moveDown(0.4);
       }
 
-      // 4. SÍNTESIS DIAGNÓSTICA (CIE-10)
-      dibujarEncabezadoSeccion('3. SÍNTESIS DIAGNÓSTICA FONOAUDIOLÓGICA (CIE-10)');
+      if (historia.evaluacionLenguaje) {
+        doc
+          .fillColor(TEXTO)
+          .font('Helvetica-Bold')
+          .fontSize(9.5)
+          .text('Componentes Pragmático, Semántico y Morfosintáctico del Lenguaje:');
+        doc
+          .font('Helvetica')
+          .fillColor(GRIS)
+          .fontSize(9.2)
+          .text(historia.evaluacionLenguaje, { align: 'justify' });
+        doc.moveDown(0.4);
+      }
 
-      const yDiag = doc.y;
-      doc.roundedRect(50, yDiag, contentWidth, 34, 4).fill('#ECFDF5');
-      doc
-        .fillColor(PETROLEO)
-        .font('Helvetica-Bold')
-        .fontSize(10)
-        .text(
-          `Código CIE-10: ${historia.diagnosticoCie10Codigo} — ${historia.diagnosticoCie10Desc}`,
-          62,
-          yDiag + 11,
-          { width: contentWidth - 24 },
+      if (historia.evaluacionVoz) {
+        doc
+          .fillColor(TEXTO)
+          .font('Helvetica-Bold')
+          .fontSize(9.5)
+          .text('Función Vocal, Respiración y Prosodia:');
+        doc
+          .font('Helvetica')
+          .fillColor(GRIS)
+          .fontSize(9.2)
+          .text(historia.evaluacionVoz, { align: 'justify' });
+        doc.moveDown(0.4);
+      }
+
+      // 6. SÍNTESIS DE EVOLUCIÓN TERAPÉUTICA POR SESIONES
+      const notaAlta = [...historia.notasEvolucion]
+        .reverse()
+        .find((n) => n.objetivoSesion.startsWith('[ALTA_TERAPEUTICA]'));
+      const notasRegulares = historia.notasEvolucion.filter(
+        (n) => !n.objetivoSesion.startsWith('[ALTA_TERAPEUTICA]'),
+      );
+
+      let numeroSeccionActual = 5;
+
+      if (notasRegulares.length > 0) {
+        dibujarEncabezadoSeccion(
+          `${numeroSeccionActual}. EVOLUCIÓN Y AVANCES EN INTERVENCIÓN TERAPÉUTICA`,
         );
-      doc.y = yDiag + 44;
+        numeroSeccionActual++;
 
-      // 5. EVOLUCIÓN TERAPÉUTICA
-      if (historia.notasEvolucion.length > 0) {
-        dibujarEncabezadoSeccion('4. SÍNTESIS DE EVOLUCIÓN TERAPÉUTICA');
-
-        const notasMostrar = historia.notasEvolucion.slice(-5);
+        const notasMostrar = notasRegulares.slice(-6);
         notasMostrar.forEach((nota) => {
-          if (doc.y > 660) doc.addPage();
+          if (doc.y > 655) doc.addPage();
           const fechaNota = new Date(nota.fechaHoraSesion).toLocaleDateString(
             'es-CO',
           );
           doc
             .fillColor(PETROLEO)
             .font('Helvetica-Bold')
-            .fontSize(9.5)
-            .text(`Sesión #${nota.numeroSesion} (${fechaNota}): `, {
+            .fontSize(9.3)
+            .text(`Sesión #${nota.numeroSesion} (${fechaNota}) — `, {
               continued: true,
             })
             .fillColor(TEXTO)
-            .font('Helvetica')
+            .font('Helvetica-Bold')
             .text(nota.objetivoSesion);
 
           doc
             .fillColor(GRIS)
+            .font('Helvetica')
             .fontSize(9)
-            .text(`Respuesta y logros: ${nota.desempenoObservado}`, {
-              indent: 12,
+            .text(`Desempeño y logros alcanzados: ${nota.desempenoObservado}`, {
+              indent: 10,
               align: 'justify',
             });
           doc.moveDown(0.35);
         });
       }
 
-      // 6. PLAN DE INTERVENCIÓN Y RECOMENDACIONES
-      dibujarEncabezadoSeccion(
-        historia.notasEvolucion.length > 0
-          ? '5. CONCLUSIONES, PLAN DE INTERVENCIÓN Y RECOMENDACIONES'
-          : '4. CONCLUSIONES, PLAN DE INTERVENCIÓN Y RECOMENDACIONES',
-      );
+      // 7. ACTA DE ALTA TERAPÉUTICA (SI APLICA)
+      if (tipo === 'ALTA' || notaAlta) {
+        dibujarEncabezadoSeccion(
+          `${numeroSeccionActual}. RESUMEN DE EGRESO Y ALTA TERAPÉUTICA`,
+        );
+        numeroSeccionActual++;
 
-      doc
-        .fillColor(TEXTO)
-        .font('Helvetica-Bold')
-        .fontSize(9.5)
-        .text('Plan de Intervención Terapéutica:');
-      doc
-        .font('Helvetica')
-        .fillColor(GRIS)
-        .text(historia.planTratamiento, { align: 'justify' });
-      doc.moveDown(0.5);
+        const motivoAltaTexto = notaAlta
+          ? notaAlta.objetivoSesion.replace('[ALTA_TERAPEUTICA]', '').trim()
+          : 'Cumplimiento satisfactorio de los objetivos terapéuticos planteados para el proceso fonoaudiológico.';
+        const logrosAltaTexto =
+          notaAlta?.desempenoObservado ||
+          'El usuario(a) consolida habilidades comunicativas, articulatorias y lingüísticas acordes a sus necesidades funcionales y etapa de desarrollo.';
+
+        const yAlta = doc.y;
+        doc.roundedRect(50, yAlta, contentWidth, 62, 4).fill('#ECFDF5');
+        doc
+          .fillColor(PETROLEO)
+          .font('Helvetica-Bold')
+          .fontSize(9.3)
+          .text(`Motivo de egreso clínico: ${motivoAltaTexto}`, 62, yAlta + 8, {
+            width: contentWidth - 24,
+          });
+        doc
+          .fillColor(TEXTO)
+          .font('Helvetica')
+          .fontSize(9)
+          .text(`Estado comunicativo al alta: ${logrosAltaTexto}`, 62, yAlta + 26, {
+            width: contentWidth - 24,
+          });
+        doc.y = yAlta + 70;
+      }
+
+      // 8. RECOMENDACIONES PARA EL ACUDIENTE Y ENTORNO EDUCATIVO
+      dibujarEncabezadoSeccion(
+        `${numeroSeccionActual}. CONCLUSIONES Y RECOMENDACIONES PARA FAMILIA E INSTITUCIÓN EDUCATIVA`,
+      );
 
       const ultimaNotaConPlan = [...historia.notasEvolucion]
         .reverse()
         .find((n) => n.planCaseroTareas?.trim());
 
-      doc
-        .fillColor(TEXTO)
-        .font('Helvetica-Bold')
-        .text('Recomendaciones para la Familia y el Entorno Escolar:');
+      const textoRecomendaciones =
+        notaAlta?.planCaseroTareas ||
+        ultimaNotaConPlan?.planCaseroTareas ||
+        (tipo === 'ALTA'
+          ? 'Se otorga alta terapéutica por cumplimiento de objetivos. Se recomienda al acudiente e institución educativa mantener el modelamiento comunicativo positivo en casa y aula, fomentar la lectura compartida y realizar control fonoaudiológico preventivo ante cualquier cambio.'
+          : 'Se recomienda al acudiente continuar de manera constante con el proceso de terapia de fonoaudiología con el fin de seguir favoreciendo su lenguaje expresivo y articulación, y a la institución educativa mantener el acompañamiento pedagógico articulado.');
+
       doc
         .font('Helvetica')
         .fillColor(GRIS)
+        .fontSize(9.2)
+        .text(textoRecomendaciones, { align: 'justify' });
+
+      doc.moveDown(0.5);
+      doc
+        .fillColor(TEXTO)
+        .font('Helvetica')
+        .fontSize(9.2)
         .text(
-          ultimaNotaConPlan?.planCaseroTareas ||
-            'Continuar con el acompañamiento terapéutico periódico, reforzar en casa las estrategias comunicativas indicadas en sesión y mantener articulación con el entorno escolar.',
-          { align: 'justify' },
+          'Agradezco la atención prestada y quedo atenta a cualquier solicitud o inquietud.',
         );
 
-      // 7. PIE DE FIRMA PROFESIONAL
-      if (doc.y > 630) doc.addPage();
-      doc.moveDown(1.8);
+      // 9. PIE DE FIRMA PROFESIONAL COMPLETO (ESTILO FONELLA)
+      if (doc.y > 610) doc.addPage();
+      doc.moveDown(1.4);
       const yFirma = doc.y;
 
       doc
@@ -587,26 +713,26 @@ export class InformesPdfService {
 
       doc
         .moveTo(50, yFirma + 26)
-        .lineTo(265, yFirma + 26)
+        .lineTo(285, yFirma + 26)
         .lineWidth(1)
         .stroke(PETROLEO);
 
       const nombreProfesional =
-        historia.creadoPor?.nombreCompleto || 'Dra. Bárbara Ccucho Delgado';
-      const rethus = historia.creadoPor?.registroRethus || '760014829';
+        historia.creadoPor?.nombreCompleto || 'Fonoaudióloga Bárbara Ccucho Delgado';
+      const tpNumero = historia.creadoPor?.registroRethus || '1113688962';
 
       doc
         .fillColor(PETROLEO)
         .font('Helvetica-Bold')
         .fontSize(10)
-        .text(nombreProfesional, 50, yFirma + 32);
+        .text(`Atentamente, ${nombreProfesional}`, 50, yFirma + 32);
 
       doc
         .fillColor(TEXTO)
         .font('Helvetica')
-        .fontSize(9)
+        .fontSize(8.8)
         .text(
-          'Fonoaudióloga Especialista • Directora Clínica Fonella',
+          'Fonoaudióloga • Universidad Santiago de Cali',
           50,
           yFirma + 45,
         );
@@ -614,28 +740,38 @@ export class InformesPdfService {
       doc
         .fillColor(TURQUESA)
         .font('Helvetica-Bold')
-        .fontSize(9)
-        .text(`Registro Nacional: ${rethus}`, 50, yFirma + 58);
+        .fontSize(8.8)
+        .text(
+          `T.P. ${tpNumero} • TEL. 3104686733 • barbarafono20@gmail.com`,
+          50,
+          yFirma + 57,
+        );
 
-      doc.roundedRect(330, yFirma + 10, 230, 56, 5).fill(CREMA);
       doc
-        .roundedRect(330, yFirma + 10, 230, 56, 5)
+        .fillColor(GRIS)
+        .font('Helvetica')
+        .fontSize(8.5)
+        .text('Palmira - Valle del Cauca - Colombia', 50, yFirma + 69);
+
+      doc.roundedRect(335, yFirma + 12, 225, 64, 5).fill(CREMA);
+      doc
+        .roundedRect(335, yFirma + 12, 225, 64, 5)
         .lineWidth(0.8)
         .stroke(TERRACOTA);
       doc
         .fillColor(PETROLEO)
         .font('Helvetica-Bold')
         .fontSize(8.5)
-        .text('DOCUMENTO CLÍNICO OFICIAL', 342, yFirma + 18);
+        .text('DOCUMENTO CLÍNICO OFICIAL', 347, yFirma + 20);
       doc
         .fillColor(GRIS)
         .font('Helvetica')
-        .fontSize(8)
+        .fontSize(7.8)
         .text(
           'Emitido conforme a la Resolución 1995 de 1999 y Ley 1581 de 2012 de Protección de Datos Personales.',
-          342,
-          yFirma + 31,
-          { width: 206 },
+          347,
+          yFirma + 33,
+          { width: 201 },
         );
 
       doc.end();
@@ -681,8 +817,8 @@ export class InformesPdfService {
 
     const nombreTipoMap: Record<TipoInformeClinico, string> = {
       VALORACION_INICIAL: 'Informe de Valoración Inicial',
-      PROGRESO_TRIMESTRAL: 'Informe de Progreso Trimestral',
-      ALTA: 'Informe de Alta Fonoaudiológica',
+      PROGRESO_TRIMESTRAL: 'Informe de Progreso Terapéutico',
+      ALTA: 'Informe Clínico de Alta Fonoaudiológica',
     };
     const nombreTipo = nombreTipoMap[tipo] || 'Informe Fonoaudiológico';
 
@@ -708,24 +844,24 @@ export class InformesPdfService {
 
       const nombreLimpio = nombrePaciente.replace(/\s+/g, ' ').trim();
       const mensajeWhatsApp = [
-        '*FONELLA* | Portal Cl\u00ednico Fonoaudiol\u00f3gico',
+        '*FONELLA* | Portal Clínico Fonoaudiológico',
         '',
         'Cordial saludo, estimada familia de *' + nombreLimpio + '*.',
         '',
-        'Desde *Fonella - Consultorio de Fonoaudiolog\u00eda*, compartimos el *' + nombreTipo + '* emitido hoy:',
+        'Desde *Fonella - Consultorio de Fonoaudiología*, compartimos el *' + nombreTipo + '* emitido hoy:',
         '',
-        '\u2022 *Expediente:* ' + historia.numeroExpediente,
-        '\u2022 *Diagn\u00f3stico CIE-10:* ' + (historia.diagnosticoCie10Codigo || 'N/A'),
+        '• *Expediente:* ' + historia.numeroExpediente,
+        '• *Diagnóstico CIE-10:* ' + (historia.diagnosticoCie10Codigo || 'N/A'),
         '',
-        '\u2022 *Descargar Informe PDF (v\u00e1lido por 15 min):*',
+        '• *Descargar Informe PDF (válido por 15 min):*',
         urlDescargaTemporal,
         '',
-        '_(Tambi\u00e9n se adjunta el documento PDF en este chat para su archivo personal)._',
+        '_(También se adjunta el documento PDF en este chat para su archivo personal)._',
         '',
         'Quedo muy atenta a sus inquietudes.',
         'Cordialmente,',
-        '*Dra. B\u00e1rbara Ccucho Delgado*',
-        'Fonoaudi\u00f3loga Especialista \u2022 RETHUS 760014829',
+        '*Fonoaudióloga Bárbara Ccucho Delgado*',
+        'Universidad Santiago de Cali • T.P. 1113688962',
       ].join('\n');
 
       const whatsappUrl = `https://wa.me/${telefonoNormalizado}?text=${encodeURIComponent(mensajeWhatsApp)}`;
@@ -742,7 +878,7 @@ export class InformesPdfService {
             actividadesDesarrolladas: `Canal: WHATSAPP | Destinatario: +${telefonoNormalizado} | Tipo: ${tipo}`,
             desempenoObservado: mensajeBitacora,
             planCaseroTareas: 'Entrega documental registrada automáticamente por el sistema.',
-            firmaProfesionalSnapshot: 'Dra. Bárbara Ccucho Delgado - RETHUS 760014829',
+            firmaProfesionalSnapshot: 'Fonoaudióloga Bárbara Ccucho Delgado - T.P. 1113688962',
           },
         }),
         this.prisma.paciente.update({
@@ -782,8 +918,8 @@ export class InformesPdfService {
       ``,
       `Quedo muy atenta a cualquier inquietud.`,
       `Cordialmente,`,
-      `Dra. Bárbara Ccucho Delgado`,
-      `Fonoaudióloga Especialista • RETHUS 760014829`,
+      `Fonoaudióloga Bárbara Ccucho Delgado`,
+      `Universidad Santiago de Cali • T.P. 1113688962 • Palmira - Valle del Cauca`,
     ].join('\n');
 
     const { buffer: pdfBuffer, filename: pdfFilename } =
@@ -819,7 +955,7 @@ export class InformesPdfService {
           actividadesDesarrolladas: `Canal: CORREO | Destinatario: ${correoDestino} | Tipo: ${tipo}`,
           desempenoObservado: mensajeBitacora,
           planCaseroTareas: 'Entrega documental registrada automáticamente por el sistema.',
-          firmaProfesionalSnapshot: 'Dra. Bárbara Ccucho Delgado - RETHUS 760014829',
+          firmaProfesionalSnapshot: 'Fonoaudióloga Bárbara Ccucho Delgado - T.P. 1113688962',
         },
       }),
       this.prisma.paciente.update({
@@ -856,7 +992,3 @@ export class InformesPdfService {
     }));
   }
 }
-
-
-
-

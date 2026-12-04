@@ -17,30 +17,10 @@ export const DOCUMENTOS_MENOR_COLOMBIA: TipoDocumento[] = ['RC', 'TI', 'PA'];
 
 /** Prefijos válidos para líneas móviles en territorio colombiano. */
 export const PREFIJOS_TELEFONO_COLOMBIA = new Set([
-  '300',
-  '301',
-  '302',
-  '303',
-  '304',
-  '305',
-  '310',
-  '311',
-  '312',
-  '313',
-  '314',
-  '315',
-  '316',
-  '317',
-  '318',
-  '319',
-  '320',
-  '321',
-  '322',
-  '323',
-  '324',
-  '333',
-  '350',
-  '351',
+  '300', '301', '302', '303', '304', '305',
+  '310', '311', '312', '313', '314', '315', '316', '317', '318', '319',
+  '320', '321', '322', '323', '324',
+  '333', '350', '351',
 ]);
 
 /** Opciones predefinidas de parentesco para el acudiente. */
@@ -90,7 +70,27 @@ export function validarDocumentoColombia(
       regla.min === regla.max
         ? `${regla.min} caracteres`
         : `entre ${regla.min} y ${regla.max} ${regla.soloNumeros ? 'dígitos' : 'caracteres'}`;
-    return `${etiqueta} (${regla.nombre}) debe tener ${rango}.`;
+    return `${etiqueta} (${regla.nombre}) debe tener ${rango} (actual: ${limpio.length}).`;
+  }
+
+  if (/^([A-Za-z0-9])\1+$/.test(limpio)) {
+    return `${etiqueta} no puede tener todos sus caracteres iguales.`;
+  }
+
+  if (tipo === 'PA' && !/\d/.test(limpio)) {
+    return `${etiqueta} (${regla.nombre}) debe incluir al menos un número.`;
+  }
+
+  if (
+    (tipo === 'CC' || tipo === 'TI' || tipo === 'RC') &&
+    limpio.length === 10 &&
+    !/^1[0-3]\d{8}$/.test(limpio)
+  ) {
+    return `${etiqueta} de 10 dígitos no corresponde a un rango NUIP válido en Colombia (debe iniciar por 10, 11, 12 o 13).`;
+  }
+
+  if ('0123456789'.includes(limpio) || '9876543210'.includes(limpio)) {
+    return `${etiqueta} no puede ser una secuencia numérica consecutiva.`;
   }
 
   return null;
@@ -108,11 +108,67 @@ export function validarTelefonoColombia(
 ): string | null {
   const limpio = telefono.trim();
   if (!/^\d{10}$/.test(limpio)) {
-    return `${etiqueta} debe tener exactamente 10 dígitos numéricos.`;
+    return `${etiqueta} debe tener exactamente 10 dígitos numéricos (actual: ${limpio.length}).`;
   }
   const prefijo = limpio.slice(0, 3);
   if (!PREFIJOS_TELEFONO_COLOMBIA.has(prefijo)) {
     return `${etiqueta} debe iniciar con un prefijo móvil válido en Colombia (ej. 300–305, 310–324, 333, 350, 351).`;
+  }
+  const resto = limpio.slice(3);
+  if (/^(\d)\1{6,}$/.test(resto)) {
+    return `${etiqueta} contiene una secuencia repetida inválida.`;
+  }
+  if ('0123456789012345'.includes(resto) || '9876543210987654'.includes(resto)) {
+    return `${etiqueta} contiene una secuencia consecutiva inválida.`;
+  }
+  return null;
+}
+
+/** Valida que nombres, apellidos o ciudad contengan solo letras y espacios reales. */
+export function validarTextoPersonaColombia(
+  valor: string,
+  etiqueta = 'El campo',
+  minimo = 2,
+): string | null {
+  const limpio = valor.trim();
+  if (limpio.length < minimo) {
+    return `${etiqueta} debe tener al menos ${minimo} letras.`;
+  }
+  if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s'-]+$/.test(limpio)) {
+    return `${etiqueta} solo puede contener letras y espacios (sin números ni símbolos).`;
+  }
+  return null;
+}
+
+/** Valida formato estándar de correo electrónico. */
+export function validarCorreoElectronico(
+  correo: string,
+  etiqueta = 'El correo electrónico',
+): string | null {
+  const limpio = correo.trim();
+  if (!limpio) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(limpio)) {
+    return `${etiqueta} no tiene un formato válido (ej. nombre@dominio.com).`;
+  }
+  return null;
+}
+
+/** Valida fecha de nacimiento coherente (ni futura ni >120 años). */
+export function validarFechaNacimientoColombia(
+  fechaISO: string,
+  hoyISO: string,
+  etiqueta = 'La fecha de nacimiento',
+): string | null {
+  if (!fechaISO) {
+    return `${etiqueta} es obligatoria.`;
+  }
+  if (fechaISO > hoyISO) {
+    return `${etiqueta} no puede ser posterior a hoy.`;
+  }
+  const anio = parseInt(fechaISO.slice(0, 4), 10);
+  const anioActual = parseInt(hoyISO.slice(0, 4), 10);
+  if (Number.isNaN(anio) || anioActual - anio > 120) {
+    return `${etiqueta} no es válida.`;
   }
   return null;
 }

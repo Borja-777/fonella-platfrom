@@ -10,8 +10,29 @@ import {
   UserRound,
   RefreshCw,
   Plus,
+  Pencil,
+  Inbox,
+  CheckCircle2,
+  Trash2,
+  X,
+  CalendarClock,
 } from 'lucide-react';
-import { apiService, Paciente } from '@/services/api';
+import {
+  apiService,
+  DisponibilidadDia,
+  Paciente,
+  ServicioTerapeutico,
+  SolicitudCita,
+} from '@/services/api';
+import { obtenerHoyColombia } from '@/app/(panel)/agenda/components/agendaUtils';
+import {
+  limpiarEntradaDocumento,
+  limpiarEntradaTelefono,
+  validarDocumentoColombia,
+  validarFechaNacimientoColombia,
+  validarTelefonoColombia,
+  validarTextoPersonaColombia,
+} from '@/utils/validaciones-colombia';
 import FormularioPaciente from '@/components/pacientes/FormularioPaciente';
 
 export default function PacientesPage() {
@@ -21,6 +42,20 @@ export default function PacientesPage() {
   const [buscando, setBuscando] = useState(false);
   const [error, setError] = useState('');
   const [modalNuevoPaciente, setModalNuevoPaciente] = useState(false);
+  const [pacienteEditar, setPacienteEditar] = useState<Paciente | null>(null);
+  const [solicitudesWeb, setSolicitudesWeb] = useState<SolicitudCita[]>([]);
+  const [serviciosCatalogo, setServiciosCatalogo] = useState<ServicioTerapeutico[]>([]);
+  const [modalSolicitudesAbierto, setModalSolicitudesAbierto] = useState(false);
+  const [solicitudEditando, setSolicitudEditando] = useState<SolicitudCita | null>(null);
+  const [solicitudAprobando, setSolicitudAprobando] = useState<SolicitudCita | null>(null);
+  const [aprobacionServicioId, setAprobacionServicioId] = useState('');
+  const [aprobacionFecha, setAprobacionFecha] = useState('');
+  const [aprobacionHora, setAprobacionHora] = useState('09:00');
+  const [disponibilidadAprobacion, setDisponibilidadAprobacion] = useState<DisponibilidadDia | null>(null);
+  const [cargandoFranjas, setCargandoFranjas] = useState(false);
+  const [procesandoSolicitudId, setProcesandoSolicitudId] = useState<string | null>(null);
+  const [mensajeBandeja, setMensajeBandeja] = useState('');
+  const [errorModalSolicitud, setErrorModalSolicitud] = useState('');
 
   const cargarPacientes = async (termino?: string) => {
     try {
@@ -45,9 +80,206 @@ export default function PacientesPage() {
     }
   };
 
+
+  const FRANJAS_CONSULTORIO = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'];
+
+  const cargarSolicitudesWeb = async () => {
+    try {
+      const [listaSol, listaServ] = await Promise.all([
+        apiService.listarSolicitudesCita(),
+        apiService.listarServiciosCitas().catch(() => []),
+      ]);
+      setSolicitudesWeb(listaSol);
+      setServiciosCatalogo(listaServ);
+    } catch (err) {
+      console.error('Error al cargar solicitudes web:', err);
+    }
+  };
+
   useEffect(() => {
     cargarPacientes();
+    cargarSolicitudesWeb();
   }, []);
+
+  const solicitudesPendientes = solicitudesWeb.filter((s) => s.estado === 'PENDIENTE');
+
+  const cargarFranjasParaFecha = async (fechaStr: string) => {
+    if (!fechaStr) return;
+    setCargandoFranjas(true);
+    try {
+      const disp = await apiService.obtenerDisponibilidadAgenda(fechaStr);
+      setDisponibilidadAprobacion(disp);
+      const primeraLibre = disp.franjas?.find((f) => f.disponible)?.horaInicio;
+      if (primeraLibre) {
+        setAprobacionHora(primeraLibre);
+      }
+    } catch {
+      setDisponibilidadAprobacion(null);
+    } finally {
+      setCargandoFranjas(false);
+    }
+  };
+
+  const abrirModalConfirmarCita = (sol: SolicitudCita) => {
+    setErrorModalSolicitud('');
+    setSolicitudEditando(null);
+    setSolicitudAprobando(sol);
+
+    const servMatch =
+      serviciosCatalogo.find(
+        (sv) => sv.nombre.toLowerCase() === sol.servicioInteres.toLowerCase(),
+      ) || serviciosCatalogo[0];
+    setAprobacionServicioId(servMatch?.id || '');
+
+    const hoy = obtenerHoyColombia();
+    const fechaInicial =
+      sol.fechaAcordada && sol.fechaAcordada.slice(0, 10) >= hoy
+        ? sol.fechaAcordada.slice(0, 10)
+        : hoy;
+    setAprobacionFecha(fechaInicial);
+    setAprobacionHora(sol.horaAcordada || '09:00');
+    cargarFranjasParaFecha(fechaInicial);
+  };
+
+  const guardarEdicionSolicitud = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!solicitudEditando) return;
+    setErrorModalSolicitud('');
+
+    const errDoc = validarDocumentoColombia(
+      solicitudEditando.numeroDocumento,
+      solicitudEditando.tipoDocumento,
+      'El documento del paciente',
+    );
+    if (errDoc) {
+      setErrorModalSolicitud(errDoc);
+      return;
+    }
+
+    const errNomSol = validarTextoPersonaColombia(solicitudEditando.nombres, 'Los nombres del paciente');
+    if (errNomSol) {
+      setErrorModalSolicitud(errNomSol);
+      return;
+    }
+
+    const errApeSol = validarTextoPersonaColombia(solicitudEditando.apellidos, 'Los apellidos del paciente');
+    if (errApeSol) {
+      setErrorModalSolicitud(errApeSol);
+      return;
+    }
+
+    const errFechaSol = validarFechaNacimientoColombia(
+      solicitudEditando.fechaNacimiento.slice(0, 10),
+      obtenerHoyColombia(),
+      'La fecha de nacimiento',
+    );
+    if (errFechaSol) {
+      setErrorModalSolicitud(errFechaSol);
+      return;
+    }
+
+    if (solicitudEditando.telefonoContacto) {
+      const errTel = validarTelefonoColombia(
+        solicitudEditando.telefonoContacto,
+        'El teléfono de contacto',
+      );
+      if (errTel) {
+        setErrorModalSolicitud(errTel);
+        return;
+      }
+    }
+
+    if (solicitudEditando.esMenorEdad && solicitudEditando.acudienteTelefono) {
+      const errTelAcu = validarTelefonoColombia(
+        solicitudEditando.acudienteTelefono,
+        'El teléfono del acudiente',
+      );
+      if (errTelAcu) {
+        setErrorModalSolicitud(errTelAcu);
+        return;
+      }
+    }
+
+    setProcesandoSolicitudId(solicitudEditando.id);
+    setMensajeBandeja('');
+    try {
+      await apiService.actualizarSolicitudCita(solicitudEditando.id, {
+        tipoDocumento: solicitudEditando.tipoDocumento,
+        numeroDocumento: solicitudEditando.numeroDocumento,
+        nombres: solicitudEditando.nombres,
+        apellidos: solicitudEditando.apellidos,
+        fechaNacimiento: solicitudEditando.fechaNacimiento.slice(0, 10),
+        telefonoContacto: solicitudEditando.telefonoContacto || undefined,
+        email: solicitudEditando.email || undefined,
+        ciudad: solicitudEditando.ciudad,
+        acudienteNombres: solicitudEditando.acudienteNombres || undefined,
+        acudienteApellidos: solicitudEditando.acudienteApellidos || undefined,
+        acudienteNumeroDocumento: solicitudEditando.acudienteNumeroDocumento || undefined,
+        acudienteTelefono: solicitudEditando.acudienteTelefono || undefined,
+        fechaAcordada: solicitudEditando.fechaAcordada
+          ? solicitudEditando.fechaAcordada.slice(0, 10)
+          : undefined,
+        motivoConsulta: solicitudEditando.motivoConsulta,
+      });
+      setSolicitudEditando(null);
+      setMensajeBandeja('Pre-registro actualizado correctamente.');
+      await cargarSolicitudesWeb();
+    } catch (err) {
+      setErrorModalSolicitud(
+        err instanceof Error ? err.message : 'No se pudo actualizar la solicitud.',
+      );
+    } finally {
+      setProcesandoSolicitudId(null);
+    }
+  };
+
+  const confirmarAprobacionYCita = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!solicitudAprobando) return;
+    if (!aprobacionServicioId || !aprobacionFecha || !aprobacionHora) {
+      setErrorModalSolicitud('Selecciona servicio, fecha y franja horaria.');
+      return;
+    }
+    setProcesandoSolicitudId(solicitudAprobando.id);
+    setMensajeBandeja('');
+    setErrorModalSolicitud('');
+    try {
+      const resp = await apiService.aprobarSolicitudCita(solicitudAprobando.id, {
+        servicioId: aprobacionServicioId,
+        fechaAcordada: aprobacionFecha,
+        horaAcordada: aprobacionHora,
+      });
+      setMensajeBandeja(resp.mensaje);
+      setSolicitudAprobando(null);
+      await Promise.all([
+        cargarSolicitudesWeb(),
+        cargarPacientes(busqueda.trim() || undefined),
+      ]);
+    } catch (err) {
+      setErrorModalSolicitud(
+        err instanceof Error ? err.message : 'No se pudo aprobar y agendar la cita.',
+      );
+    } finally {
+      setProcesandoSolicitudId(null);
+    }
+  };
+
+  const eliminarSolicitud = async (id: string) => {
+    setProcesandoSolicitudId(id);
+    setMensajeBandeja('');
+    try {
+      await apiService.eliminarSolicitudCita(id);
+      setMensajeBandeja('Solicitud web descartada y eliminada.');
+      await cargarSolicitudesWeb();
+    } catch (err) {
+      setErrorModalSolicitud(
+        err instanceof Error ? err.message : 'No se pudo eliminar la solicitud.',
+      );
+    } finally {
+      setProcesandoSolicitudId(null);
+    }
+  };
+
 
   const buscar = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -99,6 +331,23 @@ export default function PacientesPage() {
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={() => {
+                setMensajeBandeja('');
+                setErrorModalSolicitud('');
+                cargarSolicitudesWeb();
+                setModalSolicitudesAbierto(true);
+              }}
+              className="relative flex items-center justify-center gap-2 rounded-xl border border-[#136A7B]/30 bg-white hover:bg-[#F2F9F8] px-4 py-3 text-sm font-semibold text-[#094A57] shadow-xs transition cursor-pointer"
+            >
+              <Inbox size={18} className="text-[#0AA896]" />
+              <span>Solicitudes web</span>
+              <span className="rounded-full bg-[#0AA896] px-2 py-0.5 text-xs font-black text-white">
+                {solicitudesPendientes.length}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => setModalNuevoPaciente(true)}
@@ -262,6 +511,12 @@ export default function PacientesPage() {
                         <span>Estado</span>
                       </div>
                     </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Acciones</span>
+                      </div>
+                    </th>
                   </tr>
                 </thead>
 
@@ -330,6 +585,16 @@ export default function PacientesPage() {
                             {paciente.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}
                           </span>
                         </td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => setPacienteEditar(paciente)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#094A57] hover:border-[#0AA896] hover:text-[#0AA896] transition cursor-pointer"
+                      >
+                        <Pencil size={13} />
+                        Editar
+                      </button>
+                    </td>
                       </tr>
                     );
                   })}
@@ -353,6 +618,493 @@ export default function PacientesPage() {
           cargarPacientes(busqueda.trim() || undefined);
         }}
       />
+
+      <FormularioPaciente
+        abierto={!!pacienteEditar}
+        pacienteEditar={pacienteEditar}
+        onPacienteCreado={() => {
+          setPacienteEditar(null);
+          cargarPacientes(busqueda.trim() || undefined);
+        }}
+        onCerrar={() => setPacienteEditar(null)}
+      />
+
+      {modalSolicitudesAbierto && (
+        <div
+          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-[70] flex items-center justify-center bg-slate-900/50 p-5 sm:p-7 backdrop-blur-sm"
+          onClick={() => {
+            setModalSolicitudesAbierto(false);
+            setSolicitudEditando(null);
+            setSolicitudAprobando(null);
+          }}
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-6 py-4 text-white">
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl bg-white/15 p-2">
+                  <Inbox size={21} />
+                </div>
+                <div>
+                  <h2 className="font-bold">
+                    Solicitudes web de cita ({solicitudesPendientes.length} pendientes)
+                  </h2>
+                  <p className="text-xs text-white/75">
+                    Revisa, edita o aprueba los pre-registros enviados desde el portal público
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalSolicitudesAbierto(false);
+                  setSolicitudEditando(null);
+                  setSolicitudAprobando(null);
+                }}
+                className="rounded-lg p-2 transition hover:bg-white/15"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-6 space-y-4">
+              {mensajeBandeja && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                  {mensajeBandeja}
+                </div>
+              )}
+
+              {errorModalSolicitud && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+                  {errorModalSolicitud}
+                </div>
+              )}
+
+              {solicitudAprobando ? (
+                <form
+                  onSubmit={confirmarAprobacionYCita}
+                  className="space-y-4 rounded-2xl border border-[#0AA896]/35 bg-[#F2F9F8]/70 p-5"
+                >
+                  <div className="flex items-center justify-between border-b border-[#136A7B]/15 pb-3">
+                    <div>
+                      <h3 className="text-sm font-black text-[#094A57]">
+                        Confirmar paciente y agendar cita en consultorio
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Paciente:{' '}
+                        <strong>
+                          {solicitudAprobando.nombres} {solicitudAprobando.apellidos}
+                        </strong>{' '}
+                        ({solicitudAprobando.tipoDocumento} {solicitudAprobando.numeroDocumento})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSolicitudAprobando(null)}
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    >
+                      Volver a la lista
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900">
+                    <strong>Disponibilidad enviada por el paciente:</strong>{' '}
+                    {solicitudAprobando.fechaAcordada
+                      ? solicitudAprobando.fechaAcordada.slice(0, 10)
+                      : 'Sin fecha'}{' '}
+                    · <strong>{solicitudAprobando.horaSugerida}</strong> (
+                    {solicitudAprobando.jornadaPreferida})
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-[#094A57]">
+                        Servicio Terapéutico *
+                      </label>
+                      <select
+                        required
+                        value={aprobacionServicioId}
+                        onChange={(e) => setAprobacionServicioId(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800"
+                      >
+                        {serviciosCatalogo.map((srv) => (
+                          <option key={srv.id} value={srv.id}>
+                            {srv.nombre} ({srv.duracionMinutos} min)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-[#094A57]">
+                        Fecha de la Cita *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        min={obtenerHoyColombia()}
+                        value={aprobacionFecha}
+                        onChange={(e) => {
+                          setAprobacionFecha(e.target.value);
+                          cargarFranjasParaFecha(e.target.value);
+                        }}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <label className="text-xs font-bold text-[#094A57]">
+                        Franjas disponibles (45 min) *
+                      </label>
+                      <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        Receso: 12:00 – 14:00
+                      </span>
+                    </div>
+
+                    {cargandoFranjas ? (
+                      <p className="text-xs text-slate-500">
+                        Consultando disponibilidad del día...
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {(disponibilidadAprobacion?.franjas?.length
+                          ? disponibilidadAprobacion.franjas
+                          : FRANJAS_CONSULTORIO.map((h) => ({
+                              horaInicio: h,
+                              disponible: true,
+                            }))
+                        ).map((franja) => {
+                          const seleccionada = aprobacionHora === franja.horaInicio;
+                          return (
+                            <button
+                              key={franja.horaInicio}
+                              type="button"
+                              disabled={!franja.disponible}
+                              onClick={() => setAprobacionHora(franja.horaInicio)}
+                              className={`rounded-xl border px-4 py-2 text-xs font-bold transition ${
+                                !franja.disponible
+                                  ? 'border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed'
+                                  : seleccionada
+                                    ? 'border-[#0AA896] bg-[#0AA896] text-white shadow-xs cursor-pointer'
+                                    : 'border-[#136A7B]/25 bg-white text-[#094A57] hover:border-[#0AA896] cursor-pointer'
+                              }`}
+                            >
+                              {franja.horaInicio}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#094A57]">
+                      Repetir
+                    </label>
+                    <select
+                      disabled
+                      value="NUNCA"
+                      className="w-full sm:w-64 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600 cursor-not-allowed"
+                    >
+                      <option value="NUNCA">Nunca (Cita única asistida)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSolicitudAprobando(null)}
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={procesandoSolicitudId === solicitudAprobando.id}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0AA896] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#088F80] disabled:opacity-50 cursor-pointer"
+                    >
+                      <CheckCircle2 size={15} />
+                      Confirmar paciente y guardar cita
+                    </button>
+                  </div>
+                </form>
+              ) : solicitudEditando ? (
+                <form
+                  onSubmit={guardarEdicionSolicitud}
+                  className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <h3 className="text-sm font-bold text-[#094A57]">
+                      Editando pre-registro de {solicitudEditando.nombres}{' '}
+                      {solicitudEditando.apellidos}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSolicitudEditando(null);
+                        setErrorModalSolicitud('');
+                      }}
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    >
+                      Volver a la lista
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Nombres
+                      </label>
+                      <input
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                        value={solicitudEditando.nombres}
+                        onChange={(e) =>
+                          setSolicitudEditando({
+                            ...solicitudEditando,
+                            nombres: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Apellidos
+                      </label>
+                      <input
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                        value={solicitudEditando.apellidos}
+                        onChange={(e) =>
+                          setSolicitudEditando({
+                            ...solicitudEditando,
+                            apellidos: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Documento ({solicitudEditando.tipoDocumento})
+                      </label>
+                      <input
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                        value={solicitudEditando.numeroDocumento}
+                        onChange={(e) =>
+                          setSolicitudEditando({
+                            ...solicitudEditando,
+                            numeroDocumento: limpiarEntradaDocumento(
+                              e.target.value,
+                              solicitudEditando.tipoDocumento,
+                            ),
+                          })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Teléfono contacto
+                      </label>
+                      <input
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                        value={solicitudEditando.telefonoContacto || ''}
+                        onChange={(e) =>
+                          setSolicitudEditando({
+                            ...solicitudEditando,
+                            telefonoContacto: limpiarEntradaTelefono(e.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Fecha preferida
+                      </label>
+                      <input
+                        type="date"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+                        value={
+                          solicitudEditando.fechaAcordada
+                            ? solicitudEditando.fechaAcordada.slice(0, 10)
+                            : ''
+                        }
+                        onChange={(e) =>
+                          setSolicitudEditando({
+                            ...solicitudEditando,
+                            fechaAcordada: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  {solicitudEditando.esMenorEdad && (
+                    <div className="grid grid-cols-1 gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 sm:grid-cols-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-amber-900">
+                          Nombres acudiente
+                        </label>
+                        <input
+                          className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-slate-800"
+                          value={solicitudEditando.acudienteNombres || ''}
+                          onChange={(e) =>
+                            setSolicitudEditando({
+                              ...solicitudEditando,
+                              acudienteNombres: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-amber-900">
+                          Apellidos acudiente
+                        </label>
+                        <input
+                          className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-slate-800"
+                          value={solicitudEditando.acudienteApellidos || ''}
+                          onChange={(e) =>
+                            setSolicitudEditando({
+                              ...solicitudEditando,
+                              acudienteApellidos: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-amber-900">
+                          Teléfono acudiente
+                        </label>
+                        <input
+                          className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm text-slate-800"
+                          value={solicitudEditando.acudienteTelefono || ''}
+                          onChange={(e) =>
+                            setSolicitudEditando({
+                              ...solicitudEditando,
+                              acudienteTelefono: limpiarEntradaTelefono(e.target.value),
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSolicitudEditando(null);
+                        setErrorModalSolicitud('');
+                      }}
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={procesandoSolicitudId === solicitudEditando.id}
+                      className="rounded-xl bg-[#136A7B] px-5 py-2 text-xs font-bold text-white hover:bg-[#0E5664]"
+                    >
+                      Guardar cambios
+                    </button>
+                  </div>
+                </form>
+              ) : solicitudesWeb.length === 0 ? (
+                <div className="py-12 text-center text-sm text-slate-400">
+                  No hay solicitudes web registradas todavía.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {solicitudesWeb.map((sol) => (
+                    <div
+                      key={sol.id}
+                      className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-[#094A57]">
+                            {sol.nombres} {sol.apellidos}
+                          </span>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                            {sol.tipoDocumento} {sol.numeroDocumento} · {sol.edad ?? ''} años
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              sol.estado === 'PENDIENTE'
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {sol.estado}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          <strong>Servicio:</strong> {sol.servicioInteres} ·{' '}
+                          <strong>Preferencia:</strong> {sol.jornadaPreferida} ({sol.horaSugerida})
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          <strong>Contacto:</strong>{' '}
+                          {sol.telefonoContacto || sol.acudienteTelefono || '—'}
+                          {sol.esMenorEdad && sol.acudienteNombres
+                            ? ` · Acudiente: ${sol.acudienteNombres} ${sol.acudienteApellidos || ''} (${sol.acudienteParentesco || 'Acudiente'})`
+                            : ''}
+                        </p>
+                        {sol.fechaAcordada && sol.horaAcordada && (
+                          <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#0AA896]">
+                            <CalendarClock size={13} />
+                            Cita acordada: {sol.fechaAcordada.slice(0, 10)} a las {sol.horaAcordada}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {sol.estado === 'PENDIENTE' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setErrorModalSolicitud('');
+                                setSolicitudEditando(sol);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            >
+                              <Pencil size={13} />
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={procesandoSolicitudId === sol.id}
+                              onClick={() => abrirModalConfirmarCita(sol)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-[#0AA896] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#088F80] cursor-pointer disabled:opacity-50"
+                            >
+                              <CheckCircle2 size={13} />
+                              Aprobar y agendar
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          disabled={procesandoSolicitudId === sol.id}
+                          onClick={() => eliminarSolicitud(sol.id)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 size={13} />
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
     </>
   );
 }

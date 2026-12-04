@@ -313,6 +313,9 @@ export default function HistoriasClinicasPage() {
     await Promise.all([cargarPrevisualizacionPdf(historia, tipoInicial), cargarBitacoraEnvios(historia.id)]);
   };
 
+  // Modo Evolución Final de Alta dentro del mismo formulario de evolución
+  const [modoEvolucionAlta, setModoEvolucionAlta] = useState(false);
+
   const descargarArchivoPdf = () => {
     if (!pdfPreviewUrl) return;
     const link = document.createElement('a');
@@ -521,6 +524,7 @@ export default function HistoriasClinicasPage() {
     setError(null);
     setHistoriaEvolucion(hc);
     setMostrarInformeTrimestral(abrirInforme);
+    setModoEvolucionAlta(false);
     setAddendumNotaId(null);
     setTextoAddendum('');
     setFormEvolucion({
@@ -547,29 +551,75 @@ export default function HistoriasClinicasPage() {
   const handleCrearEvolucion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!historiaEvolucion) return;
+
     setError(null);
+    setGuardando(true);
     try {
-      setGuardando(true);
-      await (apiService as any).crearNotaEvolucion(historiaEvolucion.id, {
+      const esAlta = modoEvolucionAlta;
+      const objetivoFinal = esAlta
+        ? `[ALTA_TERAPEUTICA] ${formEvolucion.objetivosTrabajados.trim()}`
+        : formEvolucion.objetivosTrabajados.trim();
+
+      const nuevaNota = await (apiService as any).crearNotaEvolucion(historiaEvolucion.id, {
         fechaSesion: new Date(formEvolucion.fechaSesion).toISOString(),
-        objetivosTrabajados: formEvolucion.objetivosTrabajados,
-        descripcionEvolucion: formEvolucion.descripcionEvolucion,
-        planSiguienteSesion: formEvolucion.planSiguienteSesion || undefined,
+        objetivosTrabajados: objetivoFinal,
+        descripcionEvolucion: formEvolucion.descripcionEvolucion.trim(),
+        planSiguienteSesion: formEvolucion.planSiguienteSesion.trim() || undefined,
       });
 
-      const data = await (apiService as any).listarEvoluciones(historiaEvolucion.id);
-      setNotasEvolucion(data.notas);
-      setSiguienteSesion(data.siguienteNumeroSesion);
-      setFormEvolucion({
-        fechaSesion: obtenerFechaHoraActualColombia(),
-        objetivosTrabajados: '',
-        descripcionEvolucion: '',
-        planSiguienteSesion: '',
-      });
-      setExito(`Sesión #${data.notas[0]?.numeroSesion} registrada en la línea de tiempo clínica.`);
-      await cargarDatos(busqueda);
+      if (esAlta) {
+        if (historiaEvolucion.estado !== 'CERRADA') {
+          try {
+            await (apiService as any).actualizarHistoriaClinica(historiaEvolucion.id, {
+              estado: 'CERRADA',
+            });
+          } catch {
+            // Si ya estaba cerrada por anamnesis, continuamos sin error
+          }
+        }
+
+        const historiaCerrada: HistoriaClinica = {
+          ...historiaEvolucion,
+          estado: 'CERRADA',
+        };
+        setHistoriaEvolucion(historiaCerrada);
+        setModoEvolucionAlta(false);
+        setFormEvolucion({
+          fechaSesion: obtenerFechaHoraActualColombia(),
+          objetivosTrabajados: '',
+          descripcionEvolucion: '',
+          planSiguienteSesion: '',
+        });
+
+        const data = await (apiService as any).listarEvoluciones(historiaEvolucion.id);
+        const notasActualizadas = Array.isArray(data?.notas) && data.notas.length > 0
+          ? data.notas
+          : [nuevaNota, ...notasEvolucion];
+        setNotasEvolucion(notasActualizadas);
+        if (data?.siguienteNumeroSesion) {
+          setSiguienteSesion(data.siguienteNumeroSesion);
+        }
+
+        setError(null);
+        setExito(`Evolución final de alta registrada para ${historiaCerrada.paciente.nombres} ${historiaCerrada.paciente.apellidos}.`);
+        await cargarDatos(busqueda);
+        await abrirModalInformePdf(historiaCerrada, 'ALTA');
+      } else {
+        setFormEvolucion({
+          fechaSesion: obtenerFechaHoraActualColombia(),
+          objetivosTrabajados: '',
+          descripcionEvolucion: '',
+          planSiguienteSesion: '',
+        });
+        const data = await (apiService as any).listarEvoluciones(historiaEvolucion.id);
+        setHistoriaEvolucion(data.historia);
+        setNotasEvolucion(data.notas);
+        setSiguienteSesion(data.siguienteNumeroSesion);
+        setExito('Nota de evolución registrada correctamente.');
+        await cargarDatos(busqueda);
+      }
     } catch (err: any) {
-      setError(err.message || 'No se pudo registrar la nota de evolución');
+      setError(err.message || 'Error al registrar la nota de evolución.');
     } finally {
       setGuardando(false);
     }
@@ -1326,7 +1376,10 @@ export default function HistoriasClinicasPage() {
               </div>
 
               <button
-                onClick={() => setModalEvoluciones(false)}
+                onClick={() => {
+                  setModoEvolucionAlta(false);
+                  setModalEvoluciones(false);
+                }}
                 className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1350,11 +1403,11 @@ export default function HistoriasClinicasPage() {
 
                 <button
                   type="button"
-                  onClick={() => setMostrarInformeTrimestral(!mostrarInformeTrimestral)}
+                  onClick={() => abrirModalInformePdf(historiaEvolucion, 'PROGRESO_TRIMESTRAL')}
                   className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shrink-0 flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileText className="w-4 h-4" />
-                  <span>{mostrarInformeTrimestral ? 'Ocultar Informe' : 'Generar Informe de Progreso'}</span>
+                  <span>Generar Informe de Progreso</span>
                 </button>
               </div>
             )}
@@ -1395,90 +1448,209 @@ export default function HistoriasClinicasPage() {
               </div>
             )}
 
-            {/* FORMULARIO DE NUEVA NOTA DE EVOLUCIÓN */}
-            <form
-              onSubmit={handleCrearEvolucion}
-              className="mt-5 bg-[#EAF5F6]/60 border border-[#136A7B]/20 rounded-2xl p-4 space-y-3 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-black text-[#094A57] flex items-center gap-1.5">
-                  <PlusCircle className="w-4 h-4 text-[#0AA896]" />
-                  <span>+ Nueva Nota de Evolución — Sesión #{siguienteSesion}</span>
-                </h3>
-                <div className="flex items-center gap-2">
-                  <label className="font-bold text-gray-700">Fecha y Hora:</label>
-                  <input
-                    required
-                    type="datetime-local"
-                    value={formEvolucion.fechaSesion}
-                    onChange={(e) =>
-                      setFormEvolucion({ ...formEvolucion, fechaSesion: e.target.value })
-                    }
-                    className="input-fecha-animado px-2.5 py-1.5 rounded-xl border border-gray-200 bg-white font-semibold"
-                  />
+            {/* FORMULARIO DE NUEVA NOTA DE EVOLUCIÓN / EVOLUCIÓN FINAL DE ALTA */}
+            {!notasEvolucion.some((n: any) => n.objetivoSesion?.startsWith('[ALTA_TERAPEUTICA]') || n.objetivosTrabajados?.startsWith('[ALTA_TERAPEUTICA]')) ? (
+              <form
+                onSubmit={handleCrearEvolucion}
+                className={`mt-5 rounded-2xl p-4 space-y-3 text-xs border transition-colors ${
+                  modoEvolucionAlta
+                    ? 'bg-emerald-50/85 border-emerald-400'
+                    : 'bg-[#EAF5F6]/60 border-[#136A7B]/20'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3
+                    className={`font-black flex items-center gap-1.5 ${
+                      modoEvolucionAlta ? 'text-emerald-900' : 'text-[#094A57]'
+                    }`}
+                  >
+                    {modoEvolucionAlta ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>Evolución Final de Alta — Sesión #{siguienteSesion}</span>
+                        <span className="ml-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase">
+                          Egreso Clínico
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <PlusCircle className="w-4 h-4 text-[#0AA896]" />
+                        <span>+ Nueva Nota de Evolución — Sesión #{siguienteSesion}</span>
+                      </>
+                    )}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <label className="font-bold text-gray-700">Fecha y Hora:</label>
+                    <input
+                      required
+                      type="datetime-local"
+                      value={formEvolucion.fechaSesion}
+                      onChange={(e) =>
+                        setFormEvolucion({ ...formEvolucion, fechaSesion: e.target.value })
+                      }
+                      className="input-fecha-animado px-2.5 py-1.5 rounded-xl border border-gray-200 bg-white font-semibold"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {modoEvolucionAlta && (
+                  <p className="text-[11px] text-emerald-800 bg-white/80 border border-emerald-200 rounded-xl px-3 py-2">
+                    Estás redactando la <strong>última evolución de alta terapéutica</strong>. Al confirmar, se cerrará la historia clínica del paciente y se abrirá la Previsualización del Informe Oficial de Alta.
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      className={`block font-extrabold mb-1 ${
+                        modoEvolucionAlta ? 'text-emerald-900' : 'text-[#094A57]'
+                      }`}
+                    >
+                      {modoEvolucionAlta
+                        ? 'Motivo de Alta y Objetivos Terapéuticos Alcanzados *'
+                        : 'Objetivos Terapéuticos Abordados *'}
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={formEvolucion.objetivosTrabajados}
+                      onChange={(e) =>
+                        setFormEvolucion({ ...formEvolucion, objetivosTrabajados: e.target.value })
+                      }
+                      placeholder={
+                        modoEvolucionAlta
+                          ? 'Ej. Alta por cumplimiento satisfactorio de objetivos fonológicos, miofuncionales y expresivos...'
+                          : 'Ej. Praxias linguales de elevación apical y discriminación auditiva del fonema /r/...'
+                      }
+                      className="w-full p-2.5 rounded-xl border border-gray-200 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className={`block font-extrabold mb-1 ${
+                        modoEvolucionAlta ? 'text-emerald-900' : 'text-[#094A57]'
+                      }`}
+                    >
+                      {modoEvolucionAlta
+                        ? 'Recomendaciones de Mantenimiento (Casa y Colegio)'
+                        : 'Recomendaciones y Tareas para la Casa'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formEvolucion.planSiguienteSesion}
+                      onChange={(e) =>
+                        setFormEvolucion({ ...formEvolucion, planSiguienteSesion: e.target.value })
+                      }
+                      placeholder={
+                        modoEvolucionAlta
+                          ? 'Ej. Mantener lectura compartida diaria y modelamiento articulatorio en casa y aula...'
+                          : 'Ej. Realizar 10 repeticiones diarias frente al espejo con apoyo de acudiente...'
+                      }
+                      className="w-full p-2.5 rounded-xl border border-gray-200 bg-white"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block font-extrabold text-[#094A57] mb-1">
-                    Objetivos Terapéuticos Abordados *
+                  <label
+                    className={`block font-extrabold mb-1 ${
+                      modoEvolucionAlta ? 'text-emerald-900' : 'text-[#094A57]'
+                    }`}
+                  >
+                    {modoEvolucionAlta
+                      ? 'Evolución Final de Alta y Estado Comunicativo al Egreso *'
+                      : 'Desempeño Cualitativo y Respuesta del Paciente *'}
                   </label>
                   <textarea
                     required
                     rows={2}
-                    value={formEvolucion.objetivosTrabajados}
+                    value={formEvolucion.descripcionEvolucion}
                     onChange={(e) =>
-                      setFormEvolucion({ ...formEvolucion, objetivosTrabajados: e.target.value })
+                      setFormEvolucion({ ...formEvolucion, descripcionEvolucion: e.target.value })
                     }
-                    placeholder="Ej. Praxias linguales de elevación apical y discriminación auditiva del fonema /r/..."
+                    placeholder={
+                      modoEvolucionAlta
+                        ? 'Describe la evolución final del paciente al alta, inteligibilidad del habla alcanzada y logros consolidados...'
+                        : 'Describe los logros alcanzados, nivel de atención, tolerancia a la actividad y respuesta clínica...'
+                    }
                     className="w-full p-2.5 rounded-xl border border-gray-200 bg-white"
                   />
                 </div>
 
-                <div>
-                  <label className="block font-extrabold text-[#094A57] mb-1">
-                    Recomendaciones y Tareas para la Casa
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formEvolucion.planSiguienteSesion}
-                    onChange={(e) =>
-                      setFormEvolucion({ ...formEvolucion, planSiguienteSesion: e.target.value })
-                    }
-                    placeholder="Ej. Realizar 10 repeticiones diarias frente al espejo con apoyo de acudiente..."
-                    className="w-full p-2.5 rounded-xl border border-gray-200 bg-white"
-                  />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {!modoEvolucionAlta ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => {
+                          setError(null);
+                          setModoEvolucionAlta(true);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Dar de Alta</span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={guardando}
+                        className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>{guardando ? 'Guardando...' : 'Guardar Evolución'}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => {
+                          setError(null);
+                          setModoEvolucionAlta(false);
+                        }}
+                        className="px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Volver a Evolución Normal
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={guardando}
+                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <Lock className="w-4 h-4" />
+                        <span>
+                          {guardando
+                            ? 'Registrando Alta...'
+                            : 'Confirmar Evolución Final de Alta'}
+                        </span>
+                      </button>
+                    </>
+                  )}
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-extrabold text-[#094A57] mb-1">
-                  Desempeño Cualitativo y Respuesta del Paciente *
-                </label>
-                <textarea
-                  required
-                  rows={2}
-                  value={formEvolucion.descripcionEvolucion}
-                  onChange={(e) =>
-                    setFormEvolucion({ ...formEvolucion, descripcionEvolucion: e.target.value })
-                  }
-                  placeholder="Describe los logros alcanzados, nivel de atención, tolerancia a la actividad y respuesta clínica..."
-                  className="w-full p-2.5 rounded-xl border border-gray-200 bg-white"
-                />
-              </div>
-
-              <div className="flex justify-end">
+              </form>
+            ) : (
+              <div className="mt-5 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2 text-emerald-900 font-bold">
+                  <Lock className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>
+                    Este expediente se encuentra finalizado por alta clínica (Res. 1995/1999).
+                  </span>
+                </div>
                 <button
-                  type="submit"
-                  disabled={guardando}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                  type="button"
+                  onClick={() => abrirModalInformePdf(historiaEvolucion, 'ALTA')}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Save className="w-4 h-4" />
-                  <span>{guardando ? 'Guardando...' : 'Guardar Evolución'}</span>
+                  <FileText className="w-4 h-4" />
+                  <span>Ver Informe Oficial de Alta</span>
                 </button>
               </div>
-            </form>
+            )}
 
             {/* LÍNEA DE TIEMPO CRONOLÓGICA INMUTABLE */}
             <div className="mt-6 space-y-3">

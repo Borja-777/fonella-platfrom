@@ -56,6 +56,20 @@ export function obtenerHoraActualColombia(): {
   };
 }
 
+/** Indica si una franja (fecha YYYY-MM-DD y hora HH:mm) ya pasó en hora Colombia (UTC-5). */
+export function esFranjaPasadaColombia(fechaStr: string, horaHHmm: string): boolean {
+  const soloFecha = fechaStr.slice(0, 10);
+  const hoy = obtenerHoyColombia();
+  if (soloFecha < hoy) return true;
+  if (soloFecha > hoy) return false;
+
+  const [hh, mm] = horaHHmm.split(':').map(Number);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return false;
+  const minutosFranja = hh * 60 + mm;
+  const { minutos: minutosActuales } = obtenerHoraActualColombia();
+  return minutosFranja <= minutosActuales;
+}
+
 const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 /** Retorna los 6 días laborales (Lunes a Sábado) de la semana que contiene `fechaStr`. */

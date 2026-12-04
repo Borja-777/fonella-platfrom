@@ -4,6 +4,7 @@ import React from 'react';
 import { AlertTriangle, Coffee, Plus } from 'lucide-react';
 import { Cita } from '@/services/api';
 import {
+  esFranjaPasadaColombia,
   formatearHoraColombia,
   obtenerHoyColombia,
   obtenerSemanaLunesASabado,
@@ -34,14 +35,23 @@ export default function VistaSemanalAgenda({
   const dias = obtenerSemanaLunesASabado(fechaReferencia);
   const hoy = obtenerHoyColombia();
 
-  // Busca si existe una cita activa (CONFIRMADA o ATENDIDA) en una celda (fecha, hora)
-  const buscarCitaEnCelda = (fecha: string, hora: string): Cita | undefined =>
-    citasSemana.find(
+  // Busca cita en una celda: prioriza activas (CONFIRMADA/ATENDIDA) y si no hay, muestra cancelada/inasistencia
+  const buscarCitaEnCelda = (fecha: string, hora: string): Cita | undefined => {
+    const enCelda = citasSemana.filter(
       (c) =>
         c.fecha.slice(0, 10) === fecha &&
-        formatearHoraColombia(c.horaInicio) === hora &&
-        (c.estado === 'CONFIRMADA' || c.estado === 'ATENDIDA'),
+        formatearHoraColombia(c.horaInicio) === hora,
     );
+    return (
+      enCelda.find((c) => c.estado === 'CONFIRMADA' || c.estado === 'ATENDIDA') ||
+      enCelda.find(
+        (c) =>
+          c.estado === 'CANCELADA_A_TIEMPO' ||
+          c.estado === 'CANCELADA_TARDIA' ||
+          c.estado === 'INASISTENCIA',
+      )
+    );
+  };
 
   const renderFilaHora = (hora: string) => (
     <tr key={hora} className="border-b border-slate-100">
@@ -74,17 +84,27 @@ export default function VistaSemanalAgenda({
         }
 
         const cita = buscarCitaEnCelda(d.fecha, hora);
+        const yaPaso = esFranjaPasadaColombia(d.fecha, hora);
+
         if (cita) {
-          const esAtendida = cita.estado === 'ATENDIDA';
+          const esCancelada =
+            cita.estado === 'CANCELADA_A_TIEMPO' ||
+            cita.estado === 'CANCELADA_TARDIA';
+          const esAsistida =
+            cita.estado === 'ATENDIDA' ||
+            (cita.estado === 'CONFIRMADA' && yaPaso);
+
           return (
             <td key={`${d.fecha}-${hora}`} className="p-1.5 align-top">
               <button
                 type="button"
                 onClick={() => onVerDetalle(cita)}
-                className={`w-full text-left p-2 rounded-xl border text-[11px] transition-all ${
-                  esAtendida
-                    ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-400 text-emerald-900'
-                    : 'bg-sky-50 border-sky-200 hover:border-teal-400 text-sky-900'
+                className={`w-full text-left p-2 rounded-xl border text-[11px] transition-all cursor-pointer ${
+                  esCancelada
+                    ? 'bg-rose-50 border-rose-300 hover:border-rose-400 text-rose-900'
+                    : esAsistida
+                      ? 'bg-emerald-50 border-emerald-300 hover:border-emerald-400 text-emerald-900'
+                      : 'bg-sky-50 border-sky-200 hover:border-teal-400 text-sky-900'
                 }`}
               >
                 <p className="font-extrabold truncate">
@@ -93,7 +113,17 @@ export default function VistaSemanalAgenda({
                 <p className="text-[10px] opacity-80 truncate">
                   {cita.servicio.nombre}
                 </p>
-                {cita.falloNotificacion && (
+                {esCancelada && (
+                  <span className="mt-1 inline-block text-[9.5px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded">
+                    Cancelada
+                  </span>
+                )}
+                {!esCancelada && esAsistida && (
+                  <span className="mt-1 inline-block text-[9.5px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
+                    Asistida
+                  </span>
+                )}
+                {!esCancelada && !esAsistida && cita.falloNotificacion && (
                   <p
                     title={
                       cita.ultimoErrorNotificacion ||
@@ -110,12 +140,22 @@ export default function VistaSemanalAgenda({
           );
         }
 
+        if (yaPaso) {
+          return (
+            <td key={`${d.fecha}-${hora}`} className="p-1.5 align-top">
+              <div className="w-full h-12 rounded-xl border border-slate-100 bg-slate-50/90 text-slate-400 text-[10px] font-semibold flex items-center justify-center cursor-not-allowed select-none">
+                Cerrado
+              </div>
+            </td>
+          );
+        }
+
         return (
           <td key={`${d.fecha}-${hora}`} className="p-1.5 align-top">
             <button
               type="button"
               onClick={() => onAgendarEnCelda(d.fecha, hora)}
-              className="w-full h-12 rounded-xl border border-dashed border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-400 hover:text-teal-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors"
+              className="w-full h-12 rounded-xl border border-dashed border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-400 hover:text-teal-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               Libre

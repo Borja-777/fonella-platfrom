@@ -13,6 +13,7 @@ import { UsuariosModule } from "./modules/usuarios/usuarios.module";
 import { InventarioModule } from "./modules/inventario/inventario.module";
 import { PacientesModule } from "./modules/pacientes/pacientes.module";
 import { CitasModule } from "./modules/citas/citas.module";
+import { SolicitudesCitaModule } from "./modules/solicitudes-cita/solicitudes-cita.module";
 import { HistoriasClinicasModule } from "./modules/historias-clinicas/historias-clinicas.module";
 import { NotificacionesModule } from "./modules/notificaciones/notificaciones.module";
 import { ServiciosModule } from "./modules/servicios/servicios.module";
@@ -41,6 +42,7 @@ import { HealthController } from "./health.controller";
     InventarioModule,
     PacientesModule,
     CitasModule,
+    SolicitudesCitaModule,
     HistoriasClinicasModule,
     NotificacionesModule,
     ServiciosModule,

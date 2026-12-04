@@ -414,7 +414,120 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   return data as T;
 }
 
+
+export interface SolicitudCita {
+  id: string;
+  esMenorEdad: boolean;
+  tipoDocumento: TipoDocumento;
+  numeroDocumento: string;
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string;
+  edad?: number;
+  genero?: string | null;
+  telefonoContacto?: string | null;
+  email?: string | null;
+  ciudad: string;
+  direccion?: string | null;
+  tipoRemision: TipoRemision;
+  institucionRemitente?: string | null;
+  acudienteTipoDocumento?: TipoDocumento | null;
+  acudienteNumeroDocumento?: string | null;
+  acudienteNombres?: string | null;
+  acudienteApellidos?: string | null;
+  acudienteParentesco?: string | null;
+  acudienteTelefono?: string | null;
+  acudienteEmail?: string | null;
+  servicioInteres: string;
+  jornadaPreferida: string;
+  horaSugerida: string;
+  fechaAcordada?: string | null;
+  horaAcordada?: string | null;
+  motivoConsulta: string;
+  estado: 'PENDIENTE' | 'APROBADA' | 'DESCARTADA';
+  pacienteCreadoId?: string | null;
+  createdAt: string;
+}
+
+export interface CrearSolicitudCitaPayload {
+  esMenorEdad: boolean;
+  tipoDocumento: TipoDocumento;
+  numeroDocumento: string;
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string;
+  genero?: string;
+  telefonoContacto?: string;
+  email?: string;
+  ciudad?: string;
+  direccion?: string;
+  tipoRemision?: TipoRemision;
+  institucionRemitente?: string;
+  acudienteTipoDocumento?: TipoDocumento;
+  acudienteNumeroDocumento?: string;
+  acudienteNombres?: string;
+  acudienteApellidos?: string;
+  acudienteParentesco?: string;
+  acudienteTelefono?: string;
+  acudienteEmail?: string;
+  servicioInteres: string;
+  jornadaPreferida: string;
+  horaSugerida: string;
+  fechaAcordada?: string;
+  motivoConsulta: string;
+}
+
 export const apiService = {
+
+  crearSolicitudCitaPublica(
+    payload: CrearSolicitudCitaPayload,
+  ): Promise<SolicitudCita> {
+    return requestJson<SolicitudCita>('/solicitudes-cita', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listarSolicitudesCita(): Promise<SolicitudCita[]> {
+    return requestJson<SolicitudCita[]>('/solicitudes-cita');
+  },
+
+  actualizarSolicitudCita(
+    id: string,
+    payload: Partial<SolicitudCita>,
+  ): Promise<SolicitudCita> {
+    return requestJson<SolicitudCita>(`/solicitudes-cita/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  aprobarSolicitudCita(
+    id: string,
+    payload: {
+      servicioId?: string;
+      fechaAcordada?: string;
+      horaAcordada?: string;
+    },
+  ): Promise<{ mensaje: string; paciente: Paciente; cita: unknown }> {
+    return requestJson<{ mensaje: string; paciente: Paciente; cita: unknown }>(
+      `/solicitudes-cita/${id}/aprobar`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  eliminarSolicitudCita(id: string): Promise<{ id: string; mensaje: string }> {
+    return requestJson<{ id: string; mensaje: string }>(
+      `/solicitudes-cita/${id}`,
+      {
+        method: 'DELETE',
+      },
+    );
+  },
+
   async login(email: string, password: string): Promise<LoginResponse> {
     const res = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
@@ -932,6 +1045,16 @@ export const apiService = {
   ): Promise<{ ok: boolean; canalNotificacion: string }> {
     return requestJson(`/notificaciones/citas/${citaId}/marcar-whatsapp`, {
       method: 'POST',
+    });
+  },
+
+  /** Elimina manualmente registros seleccionados de la bitácora de envíos. */
+  eliminarBitacoraNotificaciones(
+    ids: string[],
+  ): Promise<{ eliminados: number }> {
+    return requestJson('/notificaciones/bitacora', {
+      method: 'DELETE',
+      body: JSON.stringify({ ids }),
     });
   },
 
