@@ -38,6 +38,7 @@ import VistaSemanalAgenda from './components/VistaSemanalAgenda';
 import {
   calcularEdadDesdeFecha,
   desplazarFecha,
+  esFranjaPasadaColombia,
   formatearHoraColombia,
   obtenerHoraActualColombia,
   obtenerHoyColombia,
@@ -58,12 +59,12 @@ const ESTILOS_ESTADO: Record<
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   },
   CANCELADA_A_TIEMPO: {
-    label: 'Cancelada a tiempo',
-    badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+    label: 'Cancelada',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
   },
   CANCELADA_TARDIA: {
-    label: 'Cancelación tardía',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    label: 'Cancelada (tardía)',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
   },
   INASISTENCIA: {
     label: 'Inasistencia',
@@ -774,7 +775,17 @@ export default function AgendaPage() {
                   citasFiltradas.map((cita) => {
                     const edad = calcularEdadDesdeFecha(cita.paciente.fechaNacimiento);
                     const acudiente = cita.paciente.acudientes?.[0]?.acudiente;
-                    const estilo = ESTILOS_ESTADO[cita.estado];
+                    const yaPasoCita = esFranjaPasadaColombia(
+                      cita.fecha.slice(0, 10),
+                      formatearHoraColombia(cita.horaInicio),
+                    );
+                    const estilo =
+                      cita.estado === 'CONFIRMADA' && yaPasoCita
+                        ? {
+                            label: 'Asistida',
+                            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                          }
+                        : ESTILOS_ESTADO[cita.estado];
                     const esConfirmada = cita.estado === 'CONFIRMADA';
 
                     const [anioCita, mesCita, diaCita] = cita.fecha
@@ -1163,7 +1174,22 @@ function TarjetaFranja({
     );
   }
 
-  const estilo = ESTILOS_ESTADO[cita.estado];
+  const yaPasoCita = esFranjaPasadaColombia(
+    cita.fecha.slice(0, 10),
+    franja.horaInicio,
+  );
+  const esCancelada =
+    cita.estado === 'CANCELADA_A_TIEMPO' ||
+    cita.estado === 'CANCELADA_TARDIA';
+  const esAsistida =
+    cita.estado === 'ATENDIDA' || (cita.estado === 'CONFIRMADA' && yaPasoCita);
+  const estilo =
+    cita.estado === 'CONFIRMADA' && yaPasoCita
+      ? {
+          label: 'Asistida',
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        }
+      : ESTILOS_ESTADO[cita.estado];
   const esConfirmada = cita.estado === 'CONFIRMADA';
 
   return (
@@ -1177,7 +1203,13 @@ function TarjetaFranja({
           onVerDetalle(cita);
         }
       }}
-      className="p-4 rounded-2xl bg-sky-50/40 hover:bg-sky-50/80 border border-sky-200 hover:border-teal-300 flex flex-col gap-2.5 cursor-pointer transition-all"
+      className={`p-4 rounded-2xl border flex flex-col gap-2.5 cursor-pointer transition-all ${
+        esCancelada
+          ? 'bg-rose-50/70 hover:bg-rose-50 border-rose-300 hover:border-rose-400'
+          : esAsistida
+            ? 'bg-emerald-50/60 hover:bg-emerald-50 border-emerald-200 hover:border-emerald-400'
+            : 'bg-sky-50/40 hover:bg-sky-50/80 border-sky-200 hover:border-teal-300'
+      }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-xs font-extrabold text-sky-800">

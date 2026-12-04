@@ -3,7 +3,7 @@
 // Sanitiza y construye enlaces https://wa.me/ sin costo de API
 // ============================================================================
 
-const WHATSAPP_FONELLA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '573000000000';
+const WHATSAPP_FONELLA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '573104686733';
 
 export interface DatosSolicitudCita {
   esMenorEdad: boolean;

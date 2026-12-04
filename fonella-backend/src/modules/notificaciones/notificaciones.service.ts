@@ -463,8 +463,57 @@ export class NotificacionesService {
     return { ok: true, canalNotificacion: canalNuevo };
   }
 
+  /**
+   * Calcula la fecha límite (UTC) para la limpieza semanal de la bitácora:
+   * - La semana va de Lunes a Sábado.
+   * - El Sábado a medianoche (Domingo 00:00 hora Colombia UTC-5) se elimina todo lo de la semana.
+   */
+  private obtenerCorteLimpiezaSemanalColombia(): Date {
+    const ahoraColombia = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    const diaSemana = ahoraColombia.getUTCDay(); // 0 = Domingo, 1 = Lunes .. 6 = Sábado
+    const anio = ahoraColombia.getUTCFullYear();
+    const mes = ahoraColombia.getUTCMonth();
+    const dia = ahoraColombia.getUTCDate();
+
+    // Si es domingo (ya pasó sábado medianoche), el corte es hoy 00:00 Colombia (05:00 UTC)
+    // Si es lunes..sábado, el corte es el lunes de esta semana 00:00 Colombia (05:00 UTC)
+    const diasARestar = diaSemana === 0 ? 0 : diaSemana - 1;
+    return new Date(Date.UTC(anio, mes, dia - diasARestar, 5, 0, 0, 0));
+  }
+
+  /** Elimina automáticamente los registros de la bitácora cada sábado a medianoche (domingo 00:00 Colombia). */
+  @Cron('0 0 * * 0', { timeZone: 'America/Bogota' })
+  async limpiarBitacoraSemanal(): Promise<number> {
+    const corte = this.obtenerCorteLimpiezaSemanalColombia();
+    const { count } = await this.prisma.registroNotificacion.deleteMany({
+      where: { enviadoEn: { lt: corte } },
+    });
+    if (count > 0) {
+      this.logger.log(
+        `Limpieza semanal de bitácora: ${count} registro(s) eliminados anteriores a ${corte.toISOString()}.`,
+      );
+    }
+    return count;
+  }
+
+  /** Elimina manualmente registros seleccionados de la bitácora por sus IDs. */
+  async eliminarRegistrosBitacora(ids: string[]) {
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const idsValidos = ids.filter((id) => typeof id === 'string' && uuidRegex.test(id));
+    if (idsValidos.length === 0) {
+      return { eliminados: 0 };
+    }
+    const { count } = await this.prisma.registroNotificacion.deleteMany({
+      where: { id: { in: idsValidos } },
+    });
+    return { eliminados: count };
+  }
+
   /** Lista la bitácora reciente de notificaciones y estado de los adaptadores. */
   async listarBitacora() {
+    await this.limpiarBitacoraSemanal();
+
     const registros = await this.prisma.registroNotificacion.findMany({
       include: {
         cita: {
@@ -484,7 +533,7 @@ export class NotificacionesService {
         },
       },
       orderBy: { enviadoEn: 'desc' },
-      take: 60,
+      take: 200,
     });
 
     return {

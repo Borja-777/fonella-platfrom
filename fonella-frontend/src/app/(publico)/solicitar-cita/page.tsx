@@ -25,6 +25,7 @@ import {
 } from '@/services/api';
 import { calcularEdadDesdeFecha, obtenerHoyColombia } from '@/app/(panel)/agenda/components/agendaUtils';
 import {
+  REGLAS_DOCUMENTO_COLOMBIA,
   limpiarEntradaDocumento,
   limpiarEntradaTelefono,
   validarCorreoElectronico,
@@ -103,7 +104,52 @@ export default function SolicitarCitaPage() {
     motivoBreve: '',
   });
 
+  const [estadoEmailPaciente, setEstadoEmailPaciente] = useState<{
+    estado: 'IDLE' | 'VALIDANDO' | 'VALIDO' | 'ERROR';
+    mensaje?: string;
+  }>({ estado: 'IDLE' });
+  const [estadoEmailAcudiente, setEstadoEmailAcudiente] = useState<{
+    estado: 'IDLE' | 'VALIDANDO' | 'VALIDO' | 'ERROR';
+    mensaje?: string;
+  }>({ estado: 'IDLE' });
+
+  const validarCorreoEnLinea = async (
+    valor: string,
+    setEstado: React.Dispatch<
+      React.SetStateAction<{
+        estado: 'IDLE' | 'VALIDANDO' | 'VALIDO' | 'ERROR';
+        mensaje?: string;
+      }>
+    >,
+  ) => {
+    const limpio = valor.trim();
+    if (!limpio) {
+      setEstado({ estado: 'IDLE' });
+      return true;
+    }
+    setEstado({ estado: 'VALIDANDO', mensaje: 'Verificando correo...' });
+    try {
+      await apiService.validarEmail(limpio);
+      setEstado({ estado: 'VALIDO', mensaje: 'Correo verificado' });
+      return true;
+    } catch (err) {
+      setEstado({
+        estado: 'ERROR',
+        mensaje:
+          err instanceof Error ? err.message : 'El correo no es válido o no existe.',
+      });
+      return false;
+    }
+  };
+
   const hoyColombia = obtenerHoyColombia();
+  const [anioHoy, mesHoy, diaHoy] = hoyColombia.split('-').map(Number);
+  const fechaMinimaMenor = new Date(Date.UTC(anioHoy - 18, mesHoy - 1, diaHoy + 1))
+    .toISOString()
+    .slice(0, 10);
+  const fechaMaximaAdulto = new Date(Date.UTC(anioHoy - 18, mesHoy - 1, diaHoy))
+    .toISOString()
+    .slice(0, 10);
   const edadCalculada = calcularEdadDesdeFecha(formData.fechaNacimiento);
 
   useEffect(() => {
@@ -137,13 +183,24 @@ export default function SolicitarCitaPage() {
   };
 
   const cambiarModoPaciente = (esMenor: boolean) => {
+    const edadActual = calcularEdadDesdeFecha(formData.fechaNacimiento);
+    const fechaInvalidaParaMenor = esMenor && edadActual !== null && edadActual >= 18;
+    const fechaInvalidaParaAdulto = !esMenor && edadActual !== null && edadActual < 18;
+    const limpiarFecha = fechaInvalidaParaMenor || fechaInvalidaParaAdulto;
     setFormData((prev) => ({
       ...prev,
       esMenorEdad: esMenor,
       tipoDocumento: esMenor ? 'TI' : 'CC',
+      fechaNacimiento: limpiarFecha ? '' : prev.fechaNacimiento,
     }));
     setPasoActual(1);
-    setErrorFormulario(null);
+    setErrorFormulario(
+      fechaInvalidaParaMenor
+        ? 'Para pacientes pediátricos debes escoger una fecha de nacimiento más reciente (menor de 18 años).'
+        : fechaInvalidaParaAdulto
+          ? 'Para Paciente Adulto debes escoger una fecha de nacimiento con 18 años o más.'
+          : null,
+    );
   };
 
   const cambiarJornada = (jornada: string) => {
@@ -259,14 +316,39 @@ export default function SolicitarCitaPage() {
         setErrorFormulario(errorTelAcu);
         return false;
       }
+      const errCorreoAcu = validarCorreoElectronico(
+        formData.acudienteEmail,
+        'El correo electrónico del acudiente',
+      );
+      if (errCorreoAcu) {
+        setErrorFormulario(errCorreoAcu);
+        return false;
+      }
       return true;
     }
 
     return true;
   };
 
-  const avanzarPaso = () => {
+  const avanzarPaso = async () => {
     if (!validarPasoActual()) return;
+
+    if (pasoActual === 1 && !formData.esMenorEdad && formData.email.trim()) {
+      const ok = await validarCorreoEnLinea(formData.email, setEstadoEmailPaciente);
+      if (!ok) {
+        setErrorFormulario('El correo electrónico del paciente no es válido o su dominio no existe.');
+        return;
+      }
+    }
+
+    if (formData.esMenorEdad && pasoActual === 2 && formData.acudienteEmail.trim()) {
+      const ok = await validarCorreoEnLinea(formData.acudienteEmail, setEstadoEmailAcudiente);
+      if (!ok) {
+        setErrorFormulario('El correo electrónico del acudiente no es válido o su dominio no existe.');
+        return;
+      }
+    }
+
     setPasoActual((p) => Math.min(totalPasos, p + 1));
   };
 
@@ -588,12 +670,18 @@ export default function SolicitarCitaPage() {
                       Tipo documento *
                       <select
                         value={formData.tipoDocumento}
-                        onChange={(e) =>
-                          actualizarCampo(
-                            'tipoDocumento',
-                            e.target.value as TipoDocumento,
-                          )
-                        }
+                        onChange={(e) => {
+                          const nuevoTipo = e.target.value as TipoDocumento;
+                          setFormData((prev) => ({
+                            ...prev,
+                            tipoDocumento: nuevoTipo,
+                            numeroDocumento: limpiarEntradaDocumento(
+                              prev.numeroDocumento,
+                              nuevoTipo,
+                            ),
+                          }));
+                          if (errorFormulario) setErrorFormulario(null);
+                        }}
                         className={inputClass}
                       >
                         {formData.esMenorEdad ? (
@@ -617,11 +705,16 @@ export default function SolicitarCitaPage() {
                       <input
                         type="text"
                         required
+                        maxLength={REGLAS_DOCUMENTO_COLOMBIA[formData.tipoDocumento].max}
                         value={formData.numeroDocumento}
                         onChange={(e) =>
                           actualizarCampo('numeroDocumento', limpiarEntradaDocumento(e.target.value, formData.tipoDocumento))
                         }
-                        placeholder="Ej. 1082894673"
+                        placeholder={
+                          REGLAS_DOCUMENTO_COLOMBIA[formData.tipoDocumento].soloNumeros
+                            ? `Solo números (${REGLAS_DOCUMENTO_COLOMBIA[formData.tipoDocumento].min}–${REGLAS_DOCUMENTO_COLOMBIA[formData.tipoDocumento].max} dígitos)`
+                            : `Alfanumérico (${REGLAS_DOCUMENTO_COLOMBIA[formData.tipoDocumento].min}–${REGLAS_DOCUMENTO_COLOMBIA[formData.tipoDocumento].max} caracteres)`
+                        }
                         className={inputClass}
                       />
                     </label>
@@ -659,16 +752,45 @@ export default function SolicitarCitaPage() {
                       <input
                         type="date"
                         required
-                        max={hoyColombia}
+                        min={formData.esMenorEdad ? fechaMinimaMenor : undefined}
+                        max={formData.esMenorEdad ? hoyColombia : fechaMaximaAdulto}
                         value={formData.fechaNacimiento}
-                        onChange={(e) =>
-                          actualizarCampo('fechaNacimiento', e.target.value)
-                        }
+                        onChange={(e) => {
+                          const valor = e.target.value;
+                          if (valor) {
+                            const edadNueva = calcularEdadDesdeFecha(valor);
+                            if (formData.esMenorEdad && edadNueva !== null && edadNueva >= 18) {
+                              actualizarCampo('fechaNacimiento', '');
+                              setErrorFormulario(
+                                'Para pacientes pediátricos (Niño / Adolescente) no puedes escoger una fecha con 18 años o más. Te recomendamos elegir una fecha posterior a ' +
+                                  fechaMinimaMenor +
+                                  ' o seleccionar "Paciente Adulto".',
+                              );
+                              return;
+                            }
+                            if (!formData.esMenorEdad && edadNueva !== null && edadNueva < 18) {
+                              actualizarCampo('fechaNacimiento', '');
+                              setErrorFormulario(
+                                'Para Paciente Adulto debes escoger una fecha igual o anterior a ' +
+                                  fechaMaximaAdulto +
+                                  ' (18 años o más). Si es menor de edad, selecciona "Niño / Adolescente".',
+                              );
+                              return;
+                            }
+                          }
+                          actualizarCampo('fechaNacimiento', valor);
+                        }}
                         className={inputClass}
                       />
-                      {edadCalculada !== null && (
+                      {edadCalculada !== null ? (
                         <span className="mt-1 block text-[11px] text-[#136A7B]">
                           Edad calculada: {edadCalculada} años
+                        </span>
+                      ) : (
+                        <span className="mt-1 block text-[10.5px] text-slate-500">
+                          {formData.esMenorEdad
+                            ? 'Solo fechas para menores de 18 años.'
+                            : 'Solo fechas para mayores de 18 años.'}
                         </span>
                       )}
                     </label>
@@ -742,12 +864,35 @@ export default function SolicitarCitaPage() {
                           <input
                             type="email"
                             value={formData.email}
-                            onChange={(e) =>
-                              actualizarCampo('email', e.target.value)
+                            onChange={(e) => {
+                              actualizarCampo('email', e.target.value);
+                              setEstadoEmailPaciente({ estado: 'IDLE' });
+                            }}
+                            onBlur={(e) =>
+                              validarCorreoEnLinea(e.target.value, setEstadoEmailPaciente)
                             }
                             placeholder="paciente@ejemplo.com"
-                            className={inputClass}
+                            className={`${inputClass} ${
+                              estadoEmailPaciente.estado === 'ERROR'
+                                ? '!border-rose-400'
+                                : estadoEmailPaciente.estado === 'VALIDO'
+                                  ? '!border-emerald-400'
+                                  : ''
+                            }`}
                           />
+                          {estadoEmailPaciente.estado !== 'IDLE' && (
+                            <span
+                              className={`mt-1 block text-[11px] font-semibold ${
+                                estadoEmailPaciente.estado === 'ERROR'
+                                  ? 'text-rose-600'
+                                  : estadoEmailPaciente.estado === 'VALIDO'
+                                    ? 'text-emerald-700'
+                                    : 'text-slate-500'
+                              }`}
+                            >
+                              {estadoEmailPaciente.mensaje}
+                            </span>
+                          )}
                         </label>
                       </>
                     )}
@@ -777,12 +922,18 @@ export default function SolicitarCitaPage() {
                       Tipo doc. acudiente *
                       <select
                         value={formData.acudienteTipoDocumento}
-                        onChange={(e) =>
-                          actualizarCampo(
-                            'acudienteTipoDocumento',
-                            e.target.value as TipoDocumento,
-                          )
-                        }
+                        onChange={(e) => {
+                          const nuevoTipo = e.target.value as TipoDocumento;
+                          setFormData((prev) => ({
+                            ...prev,
+                            acudienteTipoDocumento: nuevoTipo,
+                            acudienteNumeroDocumento: limpiarEntradaDocumento(
+                              prev.acudienteNumeroDocumento,
+                              nuevoTipo,
+                            ),
+                          }));
+                          if (errorFormulario) setErrorFormulario(null);
+                        }}
                         className={inputClass}
                       >
                         <option value="CC">CC - Cédula</option>
@@ -796,6 +947,7 @@ export default function SolicitarCitaPage() {
                       <input
                         type="text"
                         required
+                        maxLength={REGLAS_DOCUMENTO_COLOMBIA[formData.acudienteTipoDocumento].max}
                         value={formData.acudienteNumeroDocumento}
                         onChange={(e) =>
                           actualizarCampo(
@@ -803,7 +955,7 @@ export default function SolicitarCitaPage() {
                             limpiarEntradaDocumento(e.target.value, formData.acudienteTipoDocumento),
                           )
                         }
-                        placeholder="Número de documento"
+                        placeholder={`Número de documento (${REGLAS_DOCUMENTO_COLOMBIA[formData.acudienteTipoDocumento].min}–${REGLAS_DOCUMENTO_COLOMBIA[formData.acudienteTipoDocumento].max})`}
                         className={inputClass}
                       />
                     </label>
@@ -873,12 +1025,35 @@ export default function SolicitarCitaPage() {
                       <input
                         type="email"
                         value={formData.acudienteEmail}
-                        onChange={(e) =>
-                          actualizarCampo('acudienteEmail', e.target.value)
+                        onChange={(e) => {
+                          actualizarCampo('acudienteEmail', e.target.value);
+                          setEstadoEmailAcudiente({ estado: 'IDLE' });
+                        }}
+                        onBlur={(e) =>
+                          validarCorreoEnLinea(e.target.value, setEstadoEmailAcudiente)
                         }
                         placeholder="acudiente@ejemplo.com"
-                        className={inputClass}
+                        className={`${inputClass} ${
+                          estadoEmailAcudiente.estado === 'ERROR'
+                            ? '!border-rose-400'
+                            : estadoEmailAcudiente.estado === 'VALIDO'
+                              ? '!border-emerald-400'
+                              : ''
+                        }`}
                       />
+                      {estadoEmailAcudiente.estado !== 'IDLE' && (
+                        <span
+                          className={`mt-1 block text-[11px] font-semibold ${
+                            estadoEmailAcudiente.estado === 'ERROR'
+                              ? 'text-rose-600'
+                              : estadoEmailAcudiente.estado === 'VALIDO'
+                                ? 'text-emerald-700'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {estadoEmailAcudiente.mensaje}
+                        </span>
+                      )}
                     </label>
                   </div>
                 </div>

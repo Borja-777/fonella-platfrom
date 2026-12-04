@@ -73,8 +73,12 @@ export function validarDocumentoColombia(
     return `${etiqueta} (${regla.nombre}) debe tener ${rango} (actual: ${limpio.length}).`;
   }
 
-  if (/^(\d)\1+$/.test(limpio)) {
-    return `${etiqueta} no puede tener todos sus dígitos iguales.`;
+  if (/^([A-Za-z0-9])\1+$/.test(limpio)) {
+    return `${etiqueta} no puede tener todos sus caracteres iguales.`;
+  }
+
+  if (tipo === 'PA' && !/\d/.test(limpio)) {
+    return `${etiqueta} (${regla.nombre}) debe incluir al menos un número.`;
   }
 
   if (

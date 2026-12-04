@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { LoaderCircle, Pencil, Search, UserPlus, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { LoaderCircle, Pencil, Plus, Search, UserPlus, X } from 'lucide-react';
 import {
   apiService,
   CrearPacienteData,
@@ -28,6 +28,8 @@ interface FormularioPacienteProps {
   onCerrar: () => void;
   onPacienteCreado: (paciente: Paciente) => void;
   pacienteEditar?: Paciente | null;
+  embebido?: boolean;
+  textoBotonGuardar?: string;
 }
 
 const formularioInicial = {
@@ -61,7 +63,10 @@ export default function FormularioPaciente({
   onCerrar,
   onPacienteCreado,
   pacienteEditar = null,
+  embebido = false,
+  textoBotonGuardar,
 }: FormularioPacienteProps) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [datos, setDatos] = useState<DatosFormulario>(formularioInicial);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -211,8 +216,11 @@ export default function FormularioPaciente({
 
   const mostrarErrorYSubir = (mensaje: string) => {
     setError(mensaje);
-    const contenedor = document.getElementById('modal-formulario-paciente-scroll');
-    if (contenedor) contenedor.scrollTo({ top: 0, behavior: 'smooth' });
+    if (embebido) {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      formRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const guardarPaciente = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -441,50 +449,27 @@ export default function FormularioPaciente({
 
   const etiqueta = 'mb-1 block text-xs font-semibold text-slate-600';
 
-  return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm"
-      onClick={onCerrar}
+  const contenidoFormulario = (
+    <form
+      ref={formRef}
+      onSubmit={guardarPaciente}
+      id="modal-formulario-paciente-scroll"
+      className={
+        embebido
+          ? 'rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-5'
+          : 'space-y-5 overflow-y-auto p-5'
+      }
     >
-      <div
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-5 py-4 text-white">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-white/15 p-2">
-              {esEdicion ? <Pencil size={21} /> : <UserPlus size={22} />}
-            </div>
-            <div>
-              <h2 className="font-bold">
-                {esEdicion ? 'Editar ficha del paciente' : 'Registrar nuevo paciente'}
-              </h2>
-              <p className="text-xs text-white/75">
-                {esEdicion
-                  ? 'Actualiza los datos personales, remisión o acudiente'
-                  : 'Completa la información del paciente'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="rounded-lg p-2 transition hover:bg-white/15"
-            aria-label="Cerrar formulario"
-          >
-            <X size={21} />
-          </button>
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
+          {error}
         </div>
+      )}
 
-        <form
-          onSubmit={guardarPaciente}
-          id="modal-formulario-paciente-scroll"
-          className="space-y-5 overflow-y-auto p-5"
-        >
-          <section className="space-y-3">
-            <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-[#136A7B]">
-              Datos personales
-            </h3>
+      <section className="space-y-3">
+        <h3 className="border-b border-slate-100 pb-2 text-sm font-bold text-[#136A7B]">
+          Datos personales
+        </h3>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
@@ -880,40 +865,94 @@ export default function FormularioPaciente({
             </section>
           )}
 
-          {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </div>
-          )}
-
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={onCerrar}
-              disabled={guardando}
-              className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={guardando}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#136A7B] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0E5664] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {guardando ? (
-                <>
-                  <LoaderCircle size={18} className="animate-spin" />
-                  {esEdicion ? 'Actualizando...' : 'Guardando...'}
-                </>
+      <div
+        className={
+          embebido
+            ? 'flex gap-2 pt-2'
+            : 'flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end'
+        }
+      >
+        {(!embebido || esEdicion) && (
+          <button
+            type="button"
+            onClick={onCerrar}
+            disabled={guardando}
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            Cancelar
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={guardando}
+          className={`flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25)] transition disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+            embebido ? 'flex-1' : ''
+          }`}
+        >
+          {guardando ? (
+            <>
+              <LoaderCircle size={18} className="animate-spin" />
+              {esEdicion ? 'Actualizando...' : 'Guardando...'}
+            </>
+          ) : (
+            <>
+              {esEdicion ? (
+                <Pencil size={17} />
+              ) : embebido ? (
+                <Plus size={18} />
               ) : (
-                <>
-                  {esEdicion ? <Pencil size={17} /> : <UserPlus size={18} />}
-                  {esEdicion ? 'Guardar cambios' : 'Guardar paciente'}
-                </>
+                <UserPlus size={18} />
               )}
-            </button>
+              {esEdicion
+                ? 'Guardar cambios'
+                : textoBotonGuardar || 'Guardar paciente'}
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+
+  if (embebido) {
+    return contenidoFormulario;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-[70] flex items-center justify-center bg-slate-900/50 p-5 sm:p-7 backdrop-blur-sm"
+      onClick={onCerrar}
+    >
+      <div
+        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-5 py-4 text-white">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-white/15 p-2">
+              {esEdicion ? <Pencil size={21} /> : <UserPlus size={22} />}
+            </div>
+            <div>
+              <h2 className="font-bold">
+                {esEdicion ? 'Editar ficha del paciente' : 'Registrar nuevo paciente'}
+              </h2>
+              <p className="text-xs text-white/75">
+                {esEdicion
+                  ? 'Actualiza los datos personales, remisión o acudiente'
+                  : 'Completa la información del paciente'}
+              </p>
+            </div>
           </div>
-        </form>
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="rounded-lg p-2 transition hover:bg-white/15 cursor-pointer"
+            aria-label="Cerrar formulario"
+          >
+            <X size={21} />
+          </button>
+        </div>
+
+        {contenidoFormulario}
       </div>
     </div>
   );

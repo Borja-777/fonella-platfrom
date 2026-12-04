@@ -435,14 +435,14 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
       <div className="flex-1 min-w-0 ml-64 lg:ml-72 relative flex flex-col min-h-screen overflow-x-hidden">
         <div
-          className="absolute inset-0 bg-cover bg-no-repeat pointer-events-none filter brightness-95"
+          className="fixed inset-0 md:left-64 lg:left-72 bg-cover bg-no-repeat pointer-events-none filter brightness-95"
           style={{
             backgroundImage: "url('/images/panel-bg.jpg')",
             backgroundPosition: "center 12%",
           }}
         />
 
-        <div className="absolute inset-0 bg-gradient-to-br from-[#FAF6F0]/75 via-[#F5ECDD]/60 to-[#FAF6F0]/80 backdrop-blur-[1.5px] pointer-events-none" />
+        <div className="fixed inset-0 md:left-64 lg:left-72 bg-gradient-to-br from-[#FAF6F0]/75 via-[#F5ECDD]/60 to-[#FAF6F0]/80 backdrop-blur-[1.5px] pointer-events-none" />
 
         <main className="relative z-10 flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-7 xl:p-8 max-w-[1600px] mx-auto">
           {children}

@@ -511,6 +511,12 @@ export default function PacientesPage() {
                         <span>Estado</span>
                       </div>
                     </th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Acciones</span>
+                      </div>
+                    </th>
                   </tr>
                 </thead>
 
@@ -579,7 +585,7 @@ export default function PacientesPage() {
                             {paciente.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}
                           </span>
                         </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4">
                       <button
                         type="button"
                         onClick={() => setPacienteEditar(paciente)}
@@ -625,7 +631,7 @@ export default function PacientesPage() {
 
       {modalSolicitudesAbierto && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm"
+          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-[70] flex items-center justify-center bg-slate-900/50 p-5 sm:p-7 backdrop-blur-sm"
           onClick={() => {
             setModalSolicitudesAbierto(false);
             setSolicitudEditando(null);
@@ -636,7 +642,7 @@ export default function PacientesPage() {
             className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 bg-[#136A7B] px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-6 py-4 text-white">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-white/15 p-2">
                   <Inbox size={21} />

@@ -1048,6 +1048,16 @@ export const apiService = {
     });
   },
 
+  /** Elimina manualmente registros seleccionados de la bitácora de envíos. */
+  eliminarBitacoraNotificaciones(
+    ids: string[],
+  ): Promise<{ eliminados: number }> {
+    return requestJson('/notificaciones/bitacora', {
+      method: 'DELETE',
+      body: JSON.stringify({ ids }),
+    });
+  },
+
   // --------------------------------------------------------------------------
   // Endpoints de Servicios Terapéuticos del Portal Público y Panel
   // --------------------------------------------------------------------------
