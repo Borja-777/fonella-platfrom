@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -49,5 +50,13 @@ export class NotificacionesController {
     @Param('citaId', new ParseUUIDPipe({ version: '4' })) citaId: string,
   ) {
     return this.notificacionesService.marcarRecordatorioWhatsAppWeb(citaId);
+  }
+
+  /** DELETE /api/v1/notificaciones/bitacora — Elimina manualmente registros seleccionados de la bitácora. */
+  @Delete('bitacora')
+  eliminarRegistrosBitacora(@Body() body: { ids?: string[] }) {
+    return this.notificacionesService.eliminarRegistrosBitacora(
+      Array.isArray(body?.ids) ? body.ids : [],
+    );
   }
 }

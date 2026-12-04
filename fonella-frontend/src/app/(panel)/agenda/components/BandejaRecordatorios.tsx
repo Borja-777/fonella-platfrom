@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Send,
   Smartphone,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -19,7 +20,11 @@ import {
   BitacoraNotificaciones,
   RecordatorioDiaSiguiente,
 } from '@/services/api';
-import { formatearHoraColombia } from './agendaUtils';
+import {
+  formatearHoraColombia,
+  obtenerHoyColombia,
+  obtenerSemanaLunesASabado,
+} from './agendaUtils';
 
 interface BandejaRecordatoriosProps {
   abierto: boolean;
@@ -46,6 +51,34 @@ export default function BandejaRecordatorios({
   const [ejecutandoBarrido, setEjecutandoBarrido] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filtroSemana, setFiltroSemana] = useState<'ACTUAL' | 'TODAS'>('ACTUAL');
+  const [filtroDia, setFiltroDia] = useState<string>('TODOS');
+  const [seleccionados, setSeleccionados] = useState<string[]>([]);
+  const [eliminandoBitacora, setEliminandoBitacora] = useState(false);
+
+  const diasSemanaActual = useMemo(
+    () => obtenerSemanaLunesASabado(obtenerHoyColombia()),
+    [],
+  );
+
+  const registrosFiltrados = useMemo(() => {
+    const todos = bitacora?.registros ?? [];
+    const fechasSemana = new Set(diasSemanaActual.map((d) => d.fecha));
+    return todos.filter((reg) => {
+      const fechaCol = new Date(
+        new Date(reg.enviadoEn).getTime() - 5 * 60 * 60 * 1000,
+      )
+        .toISOString()
+        .slice(0, 10);
+      if (filtroSemana === 'ACTUAL' && !fechasSemana.has(fechaCol)) {
+        return false;
+      }
+      if (filtroDia !== 'TODOS' && fechaCol !== filtroDia) {
+        return false;
+      }
+      return true;
+    });
+  }, [bitacora?.registros, diasSemanaActual, filtroSemana, filtroDia]);
 
   const cargarBandeja = useCallback(async () => {
     setCargando(true);
@@ -71,11 +104,51 @@ export default function BandejaRecordatorios({
   useEffect(() => {
     if (abierto) {
       setAviso(null);
+      setSeleccionados([]);
       cargarBandeja();
     }
   }, [abierto, cargarBandeja]);
 
   if (!abierto) return null;
+
+  const idsVisibles = registrosFiltrados.map((r) => r.id);
+  const todosSeleccionados =
+    idsVisibles.length > 0 && idsVisibles.every((id) => seleccionados.includes(id));
+
+  const toggleSeleccion = (id: string) => {
+    setSeleccionados((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const toggleSeleccionarTodos = () => {
+    if (todosSeleccionados) {
+      setSeleccionados((prev) => prev.filter((id) => !idsVisibles.includes(id)));
+    } else {
+      setSeleccionados((prev) => Array.from(new Set([...prev, ...idsVisibles])));
+    }
+  };
+
+  const handleEliminarSeleccionados = async () => {
+    if (seleccionados.length === 0) return;
+    setEliminandoBitacora(true);
+    setError(null);
+    setAviso(null);
+    try {
+      const res = await apiService.eliminarBitacoraNotificaciones(seleccionados);
+      setSeleccionados([]);
+      setAviso(`${res.eliminados} registro(s) eliminados de la bitácora.`);
+      await cargarBandeja();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudieron eliminar los registros seleccionados.',
+      );
+    } finally {
+      setEliminandoBitacora(false);
+    }
+  };
 
   const handleAbrirWhatsAppWeb = async (item: RecordatorioDiaSiguiente) => {
     if (!item.whatsappUrl) return;
@@ -370,65 +443,155 @@ export default function BandejaRecordatorios({
               <p className="text-sm font-bold text-slate-700">
                 Aún no hay envíos registrados en la bitácora.
               </p>
+              <p className="text-[11px] text-slate-400">
+                La bitácora se limpia automáticamente cada sábado a medianoche.
+              </p>
             </div>
           ) : (
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">
-                    <th className="py-2.5 px-3">Fecha / Hora</th>
-                    <th className="py-2.5 px-3">Paciente</th>
-                    <th className="py-2.5 px-3">Tipo</th>
-                    <th className="py-2.5 px-3">Canal</th>
-                    <th className="py-2.5 px-3">Estado</th>
-                    <th className="py-2.5 px-3">Teléfono / Detalle</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {bitacora.registros.map((reg) => (
-                    <tr key={reg.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600">
-                        {new Date(reg.enviadoEn).toLocaleString('es-CO', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-slate-800">
-                        {reg.cita.paciente.nombres} {reg.cita.paciente.apellidos}
-                      </td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-600">
-                        {reg.tipo}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-teal-700">
-                        {reg.canal}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            reg.estado === 'ENVIADO'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : reg.estado === 'SIMULADO'
-                                ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                : 'bg-rose-50 text-rose-700 border-rose-200'
-                          }`}
-                        >
-                          {reg.estado}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-600 max-w-xs">
-                        <p className="font-mono text-[11px]">{reg.telefonoDestino}</p>
-                        {reg.detalleError && (
-                          <p className="text-[10px] text-rose-600 font-semibold">
-                            {reg.detalleError}
-                          </p>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="space-y-3">
+              {/* Filtros (Semana / Día) y Eliminación Manual */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={filtroSemana}
+                    onChange={(e) => {
+                      setFiltroSemana(e.target.value as 'ACTUAL' | 'TODAS');
+                      setFiltroDia('TODOS');
+                      setSeleccionados([]);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-[#0AA896]"
+                  >
+                    <option value="ACTUAL">Semana actual (Lun – Sáb)</option>
+                    <option value="TODAS">Todos los registros</option>
+                  </select>
+
+                  <select
+                    value={filtroDia}
+                    onChange={(e) => {
+                      setFiltroDia(e.target.value);
+                      setSeleccionados([]);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-[#0AA896]"
+                  >
+                    <option value="TODOS">Todos los días</option>
+                    {diasSemanaActual.map((d) => (
+                      <option key={d.fecha} value={d.fecha}>
+                        {d.etiqueta} ({d.fecha})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[10.5px] font-medium text-slate-500 hidden sm:inline">
+                    Borrado automático: sábado 12:00 a.m.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={seleccionados.length === 0 || eliminandoBitacora}
+                    onClick={handleEliminarSeleccionados}
+                    className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {eliminandoBitacora ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
+                    Eliminar ({seleccionados.length})
+                  </button>
+                </div>
+              </div>
+
+              {registrosFiltrados.length === 0 ? (
+                <div className="py-10 text-center text-slate-500 text-xs font-semibold border border-slate-200 rounded-2xl">
+                  No hay envíos registrados para el filtro seleccionado.
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">
+                        <th className="py-2.5 px-3 w-9 text-center">
+                          <input
+                            type="checkbox"
+                            checked={todosSeleccionados}
+                            onChange={toggleSeleccionarTodos}
+                            title="Seleccionar todos"
+                            className="rounded border-slate-300 text-[#0AA896] focus:ring-[#0AA896] cursor-pointer"
+                          />
+                        </th>
+                        <th className="py-2.5 px-3">Fecha / Hora</th>
+                        <th className="py-2.5 px-3">Paciente</th>
+                        <th className="py-2.5 px-3">Tipo</th>
+                        <th className="py-2.5 px-3">Canal</th>
+                        <th className="py-2.5 px-3">Estado</th>
+                        <th className="py-2.5 px-3">Teléfono / Detalle</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {registrosFiltrados.map((reg) => {
+                        const marcado = seleccionados.includes(reg.id);
+                        return (
+                          <tr
+                            key={reg.id}
+                            className={`transition-colors ${
+                              marcado ? 'bg-rose-50/40' : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <td className="py-2.5 px-3 text-center">
+                              <input
+                                type="checkbox"
+                                checked={marcado}
+                                onChange={() => toggleSeleccion(reg.id)}
+                                aria-label={`Seleccionar registro de ${reg.cita.paciente.nombres}`}
+                                className="rounded border-slate-300 text-[#0AA896] focus:ring-[#0AA896] cursor-pointer"
+                              />
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap text-slate-600">
+                              {new Date(reg.enviadoEn).toLocaleString('es-CO', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-slate-800">
+                              {reg.cita.paciente.nombres} {reg.cita.paciente.apellidos}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-slate-600">
+                              {reg.tipo}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-teal-700">
+                              {reg.canal}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  reg.estado === 'ENVIADO'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : reg.estado === 'SIMULADO'
+                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                                }`}
+                              >
+                                {reg.estado}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-slate-600 max-w-xs">
+                              <p className="font-mono text-[11px]">{reg.telefonoDestino}</p>
+                              {reg.detalleError && (
+                                <p className="text-[10px] text-rose-600 font-semibold">
+                                  {reg.detalleError}
+                                </p>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
