@@ -488,8 +488,17 @@ export default function SolicitarCitaPage() {
   const esUltimoPaso = pasoActual === totalPasos;
 
   return (
-    <main className="min-h-screen bg-[#F5ECDD] px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto max-w-6xl">
+    <main className="relative min-h-screen bg-[#FAF6F0] px-4 py-8 sm:px-6 lg:py-12 overflow-x-hidden">
+      <div
+        className="fixed inset-0 bg-cover bg-no-repeat pointer-events-none filter brightness-95"
+        style={{
+          backgroundImage: "url('/images/panel-bg.jpg')",
+          backgroundPosition: "center 12%",
+        }}
+      />
+      <div className="fixed inset-0 bg-gradient-to-br from-[#FAF6F0]/75 via-[#F5ECDD]/60 to-[#FAF6F0]/80 backdrop-blur-[1.5px] pointer-events-none" />
+
+      <div className="relative z-10 mx-auto max-w-6xl">
         <Link
           href="/"
           className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/80 hover:bg-white text-xs font-black text-[#094A57] border border-[#136A7B]/20 shadow-xs px-4 py-2 transition-all active:scale-95"
@@ -498,25 +507,25 @@ export default function SolicitarCitaPage() {
           <span>Volver al inicio</span>
         </Link>
 
-        <header className="mb-8">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#0AA896]/20 bg-white/70 px-3 py-1.5 text-xs font-bold text-[#136A7B]">
-            <span className="h-2 w-2 rounded-full bg-[#0AA896]" />
-            <span>ATENCIÓN FONOAUDIOLÓGICA</span>
-          </div>
-
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-2xl font-black tracking-tight text-[#08424E] sm:text-4xl">
-                Solicitud de cita asistida
-              </h1>
-              <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-[#136A7B] font-medium">
-                Registra tu pre-solicitud en línea y envíala directamente al
-                WhatsApp de recepción para confirmar tu espacio en agenda.
-              </p>
+        <header className="mb-8 grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
+          <div className="rounded-3xl border border-[#136A7B]/20 bg-white/90 backdrop-blur-xl p-5 sm:p-7 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06)] lg:col-span-7">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#0AA896]/25 bg-teal-50/70 px-3 py-1.5 text-xs font-bold text-[#136A7B]">
+              <span className="h-2 w-2 rounded-full bg-[#0AA896]" />
+              <span>ATENCIÓN FONOAUDIOLÓGICA</span>
             </div>
 
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/80 border border-[#136A7B]/15 px-3.5 py-2 text-xs font-black text-[#094A57] shadow-xs">
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-teal-50 text-[#0AA896]">
+            <h1 className="text-2xl font-black tracking-tight text-[#08424E] sm:text-4xl">
+              Solicitud de cita asistida
+            </h1>
+            <p className="mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-700 font-medium">
+              Registra tu pre-solicitud en línea y envíala directamente al
+              WhatsApp de recepción para confirmar tu espacio en agenda.
+            </p>
+          </div>
+
+          <div className="lg:col-span-5 flex lg:justify-end">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 backdrop-blur-md border border-[#136A7B]/20 px-3.5 py-2 text-xs font-black text-[#094A57] shadow-xs shrink-0">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-teal-100 text-[#0AA896]">
                 <Clock className="w-2.5 h-2.5" strokeWidth={2.5} />
               </span>
               <span>Sesiones de 45 minutos</span>
