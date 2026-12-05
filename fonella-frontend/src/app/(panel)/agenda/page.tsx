@@ -346,7 +346,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => abrirModalConHora(undefined)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nueva Cita
@@ -721,7 +721,7 @@ export default function AgendaPage() {
           <div className="overflow-x-auto">
             <table className="w-full table-fixed min-w-[1040px] text-left border-collapse">
               <thead>
-                <tr className="bg-[#DF8A6B] text-white text-[11px] font-bold uppercase tracking-wider">
+                <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
                   <th className="w-[10%] py-3.5 px-4 whitespace-nowrap">Hora</th>
                   <th className="w-[10%] py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
@@ -1036,14 +1036,14 @@ function MenuEditarCita({
 
   return (
     <div ref={contenedorRef} className="relative inline-block text-left">
-      <div className="inline-flex items-stretch rounded-lg bg-white border border-[#0084FF] shadow-xs overflow-hidden">
-        <span className="px-3 py-1.5 text-xs font-semibold text-[#0084FF] flex items-center select-none">
+      <div className="inline-flex items-stretch rounded-xl bg-white border border-[#136A7B]/40 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
+        <span className="px-3 py-1.5 text-xs font-bold text-[#094A57] flex items-center select-none">
           Editar
         </span>
         <button
           type="button"
           onClick={toggleMenu}
-          className="px-2 py-1.5 border-l border-[#0084FF] text-[#0084FF] hover:bg-sky-50 transition-colors flex items-center justify-center cursor-pointer"
+          className="px-2 py-1.5 border-l border-[#136A7B]/25 text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center justify-center cursor-pointer"
           title="Ver opciones de cita"
         >
           <ChevronDown

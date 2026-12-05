@@ -397,7 +397,7 @@ export default function ServiciosPortalPage() {
                       type="button"
                       disabled={procesandoId === servicio.id}
                       onClick={() => abrirModalEditar(servicio)}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-sky-700 text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#F2F9F8] border border-[#136A7B]/40 text-[#094A57] text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       Editar
