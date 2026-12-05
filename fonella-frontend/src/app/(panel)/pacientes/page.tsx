@@ -331,6 +331,18 @@ export default function PacientesPage() {
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3 rounded-xl border border-[#136A7B]/20 bg-white px-4 py-3 shadow-[0_4px_12px_-3px_rgba(9,74,87,0.12)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E6F5F1] text-[#0AA896]">
+                <Users size={21} />
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Pacientes encontrados</p>
+                <p className="text-xl font-bold text-[#136A7B]">
+                  {pacientes.length}
+                </p>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -356,18 +368,6 @@ export default function PacientesPage() {
               <Plus size={19} />
               Nuevo paciente
             </button>
-
-            <div className="flex items-center gap-3 rounded-xl border border-[#136A7B]/20 bg-white px-4 py-3 shadow-[0_4px_12px_-3px_rgba(9,74,87,0.12)]">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E6F5F1] text-[#0AA896]">
-                <Users size={21} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">Pacientes encontrados</p>
-                <p className="text-xl font-bold text-[#136A7B]">
-                  {pacientes.length}
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 

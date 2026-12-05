@@ -360,22 +360,22 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => setResumenCitasVista('DIA')}
-            className="bg-white/95 hover:bg-white rounded-2xl p-5 border border-[#136A7B]/25 hover:border-[#0AA896] shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.18)] transition-all flex items-center justify-between gap-4 text-left group"
+            className="bg-white/95 hover:bg-white rounded-2xl p-5 border border-[#136A7B]/25 hover:border-orange-400 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.18)] transition-all flex items-center justify-between gap-4 text-left group"
           >
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-extrabold text-xl shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-extrabold text-xl shrink-0">
                 {citas.length}
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   Resumen del día
                 </p>
-                <p className="text-base font-extrabold text-slate-800 group-hover:text-teal-700 transition-colors mt-0.5">
+                <p className="text-base font-extrabold text-slate-800 group-hover:text-orange-700 transition-colors mt-0.5">
                   Ver citas del día
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
 
           <button
@@ -420,7 +420,7 @@ export default function AgendaPage() {
           {resumenCitasVista === 'DIA' ? (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white/95 rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-extrabold text-lg">
+                <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-extrabold text-lg">
                   {citas.length}
                 </div>
                 <div>
@@ -456,14 +456,14 @@ export default function AgendaPage() {
               </div>
 
               <div className="bg-white/95 rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-extrabold text-lg">
+                <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-extrabold text-lg">
                   {totalCanceladasOFaltas}
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     Cancel. / Faltas
                   </p>
-                  <p className="text-sm font-bold text-amber-700 mt-0.5">Historial día</p>
+                  <p className="text-sm font-bold text-rose-700 mt-0.5">Historial día</p>
                 </div>
               </div>
             </div>
@@ -506,14 +506,14 @@ export default function AgendaPage() {
               </div>
 
               <div className="bg-white/95 rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-extrabold text-lg">
+                <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-extrabold text-lg">
                   {totalCanceladasOFaltasSemana}
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     Cancel. / Faltas
                   </p>
-                  <p className="text-sm font-bold text-amber-700 mt-0.5">Historial semana</p>
+                  <p className="text-sm font-bold text-rose-700 mt-0.5">Historial semana</p>
                 </div>
               </div>
             </div>

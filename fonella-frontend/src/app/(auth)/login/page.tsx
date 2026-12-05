@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   UserPlus,
+  ArrowRight,
 } from 'lucide-react';
 import { apiService, RecuperacionResponse } from '@/services/api';
 
@@ -263,6 +264,15 @@ export default function LoginPage() {
     }
   };
 
+  // Sacudida suave de la tarjeta cuando aparece un error de autenticación
+  const [sacudir, setSacudir] = useState(false);
+  useEffect(() => {
+    if (!errorMsg) return;
+    setSacudir(true);
+    const t = setTimeout(() => setSacudir(false), 550);
+    return () => clearTimeout(t);
+  }, [errorMsg]);
+
   return (
     <div className="relative h-screen w-screen flex items-center justify-center p-4 overflow-hidden">
       {/* Fotografía Oficial de Fonella de Fondo (Dra. Bárbara en Sesión Clínica DSC_6249) */}
@@ -275,23 +285,38 @@ export default function LoginPage() {
       <div className="absolute inset-0 bg-gradient-to-br from-black/45 via-[#136A7B]/30 to-[#0AA896]/20 backdrop-blur-[3px]" />
 
       {/* Tarjeta de Login Centrada Flotante */}
-      <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/50 overflow-hidden transition-all duration-300">
+      <div className={`relative z-10 w-full max-w-md ${sacudir ? 'sacudir' : ''}`}>
+      <div className="hero-animate bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/50 overflow-hidden transition-all duration-300">
         {/* Cabecera Azul Fonella con Cápsula del Logo Multicolor */}
         <div className="bg-gradient-to-br from-[#136A7B] via-[#0E5B6A] to-[#0AA896] p-7 text-center relative shadow-inner">
           {/* Cápsula Marfil que hace resaltar las letras multicolores de FONELLA */}
+          <div className="hero-animate" style={{ '--d': 1 } as React.CSSProperties}>
           <div className="bg-[#FAF6F0] px-5 py-2 rounded-2xl shadow-md inline-flex items-center gap-0.5 border border-[#DF9B78]/40 mb-3 transform hover:scale-105 transition-transform duration-200">
             <span className="text-[#0AA896] font-black text-2xl tracking-wider">F</span>
-            <span className="text-[#5A96C8] font-black text-2xl tracking-wider">O</span>
+            <svg
+              className="trazo-oreja mx-0.5 h-8 w-7"
+              viewBox="0 0 28 32"
+              fill="none"
+              stroke="#5A96C8"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path pathLength={1} d="M8 12C8 6.5 12.5 3 17.5 3C22.5 3 25 7 25 12.5C25 18.5 20 20.5 18 24.5C16.8 26.8 14.5 29 11.5 29C8.5 29 7 26.5 7 24" />
+              <path pathLength={1} d="M12 12.5C12 9.5 14.5 7.5 17.5 7.5C20 7.5 21.5 9.5 21.5 12C21.5 15 18.5 16.5 16.5 19" />
+              <circle cx="13.5" cy="16.5" r="2" fill="#5A96C8" />
+            </svg>
             <span className="text-[#0AA896] font-black text-2xl tracking-wider">N</span>
             <span className="text-[#DF9B78] font-black text-2xl tracking-wider">E</span>
             <span className="text-[#0AA896] font-black text-2xl tracking-wider">L</span>
             <span className="text-[#5A96C8] font-black text-2xl tracking-wider">A</span>
           </div>
+          </div>
 
-          <h1 className="text-xl font-black text-white tracking-tight drop-shadow-xs">
+          <h1 className="hero-animate text-xl font-black text-white tracking-tight drop-shadow-xs" style={{ '--d': 2 } as React.CSSProperties}>
             Portal Clínico y Administrativo
           </h1>
-          <p className="text-xs text-teal-100 font-medium tracking-wide mt-1 opacity-90">
+          <p className="hero-animate text-xs text-teal-100 font-medium tracking-wide mt-1" style={{ '--d': 3 } as React.CSSProperties}>
             Centro Integral de Fonoaudiología
           </p>
         </div>
@@ -332,12 +357,12 @@ export default function LoginPage() {
           )}
 
           {/* Campo Email */}
-          <div>
+          <div className="hero-animate" style={{ '--d': 3 } as React.CSSProperties}>
             <label className="block text-xs font-bold text-[#136A7B] uppercase tracking-wider mb-1.5">
               Correo Institucional
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+            <div className="group relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 transition-colors duration-200 group-focus-within:text-[#0AA896]">
                 <Mail className="w-4 h-4" />
               </div>
               <input
@@ -346,18 +371,18 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ejemplo@fonella.co"
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#136A7B] focus:ring-2 focus:ring-[#136A7B]/20 transition text-sm bg-gray-50/70 hover:bg-white"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20 focus:-translate-y-0.5 focus:shadow-[0_8px_20px_-8px_rgba(10,168,150,0.35)] transition-all duration-200 text-sm bg-gray-50/70 hover:bg-white"
               />
             </div>
           </div>
 
           {/* Campo Contraseña con Toggle */}
-          <div>
+          <div className="hero-animate" style={{ '--d': 4 } as React.CSSProperties}>
             <label className="block text-xs font-bold text-[#136A7B] uppercase tracking-wider mb-1.5">
               Contraseña
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+            <div className="group relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 transition-colors duration-200 group-focus-within:text-[#0AA896]">
                 <Lock className="w-4 h-4" />
               </div>
               <input
@@ -366,7 +391,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-10 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#136A7B] focus:ring-2 focus:ring-[#136A7B]/20 transition text-sm bg-gray-50/70 hover:bg-white"
+                className="w-full pl-10 pr-10 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20 focus:-translate-y-0.5 focus:shadow-[0_8px_20px_-8px_rgba(10,168,150,0.35)] transition-all duration-200 text-sm bg-gray-50/70 hover:bg-white"
               />
               <button
                 type="button"
@@ -390,10 +415,11 @@ export default function LoginPage() {
           </div>
 
           {/* Botón Iniciar Sesión */}
+          <div className="hero-animate" style={{ '--d': 5 } as React.CSSProperties}>
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-[#136A7B] hover:bg-[#0AA896] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer mt-2"
+            className="btn-sheen group w-full py-3.5 rounded-xl bg-[#136A7B] hover:bg-[#0AA896] text-white font-bold text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer mt-2"
           >
             {loading ? (
               <>
@@ -401,10 +427,15 @@ export default function LoginPage() {
                 <span>Validando credenciales...</span>
               </>
             ) : (
-              <span>Iniciar Sesión</span>
+              <>
+                <span>Iniciar Sesión</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </>
             )}
           </button>
+          </div>
         </form>
+      </div>
       </div>
 
       {/* Modal Interactivo: Recuperar Contraseña */}

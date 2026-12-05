@@ -2,8 +2,12 @@
 'use client';
 
 import Image from 'next/image';
+import CirculoInteractivo from '@/components/ui/CirculoInteractivo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import Reveal from '@/components/ui/Reveal';
+import OndasSonido from '@/components/ui/OndasSonido';
+import EstadoAtencion from '@/components/ui/EstadoAtencion';
 import {
   CalendarHeart,
   Shapes,
@@ -20,36 +24,42 @@ import {
 const especialidades = [
   {
     nombre: 'Habla y lenguaje',
+    anim: 'ico-habla',
     Icono: MessageSquareHeart,
     colorIcono: 'text-[#0AA896]',
     bgIcono: 'bg-teal-50',
   },
   {
     nombre: 'Estimulación temprana',
+    anim: 'ico-bebe',
     Icono: Baby,
     colorIcono: 'text-[#DF9B78]',
     bgIcono: 'bg-amber-50',
   },
   {
     nombre: 'Lectoescritura',
+    anim: 'ico-libro',
     Icono: BookOpenCheck,
     colorIcono: 'text-[#5A96C8]',
     bgIcono: 'bg-sky-50',
   },
   {
     nombre: 'Voz y comunicación',
+    anim: 'ico-voz',
     Icono: AudioLines,
     colorIcono: 'text-[#0AA896]',
     bgIcono: 'bg-teal-50',
   },
   {
     nombre: 'Terapia miofuncional',
+    anim: 'ico-sonrisa',
     Icono: Smile,
     colorIcono: 'text-[#DF9B78]',
     bgIcono: 'bg-amber-50',
   },
   {
     nombre: 'Terapia ABA',
+    anim: 'ico-cerebro',
     Icono: BrainCircuit,
     colorIcono: 'text-[#5A96C8]',
     bgIcono: 'bg-sky-50',
@@ -107,6 +117,13 @@ export default function PresentacionProfesional() {
       <div className="pointer-events-none absolute -top-24 -left-20 h-96 w-96 rounded-full bg-[#0AA896]/12 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-16 left-1/4 h-80 w-80 rounded-full bg-[#5A96C8]/10 blur-3xl" />
 
+      {/* CÍRCULOS DECORATIVOS ADICIONALES */}
+      <CirculoInteractivo posicion="absolute left-[42%] top-16" className="h-14 w-14 rounded-full bg-[#5A96C8]/25 circulo-b" />
+      <CirculoInteractivo posicion="absolute bottom-10 right-[8%]" className="h-24 w-24 rounded-full border-2 border-[#DF9B78]/40 circulo-a" />
+
+      {/* ONDAS DE SONIDO SUAVES (reaccionan al cursor) */}
+      <OndasSonido className="opacity-70" />
+
       {/* PRESENTACIÓN PRINCIPAL */}
       <div className="relative z-10 px-5 py-12 md:py-16">
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 lg:grid-cols-7">
@@ -116,12 +133,12 @@ export default function PresentacionProfesional() {
 
             {/* BLOQUE DE PRESENTACIÓN */}
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/70 backdrop-blur-xl border border-white/90 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#0AA896] shadow-[0_4px_14px_rgba(0,0,0,0.03),inset_0_1px_1px_rgba(255,255,255,0.9)]">
+              <span style={{ '--d': 0 } as React.CSSProperties} className="hero-animate inline-flex items-center gap-2 rounded-full bg-white/70 backdrop-blur-xl border border-white/90 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#0AA896] shadow-[0_4px_14px_rgba(0,0,0,0.03),inset_0_1px_1px_rgba(255,255,255,0.9)]">
                 <span className="w-2 h-2 rounded-full bg-[#0AA896] animate-pulse" />
                 <span>Consultorio Fonoaudiológico Especializado</span>
               </span>
 
-              <div className="mt-5">
+              <div className="mt-5 hero-animate" style={{ '--d': 1 } as React.CSSProperties}>
                 <h1 className="text-3xl font-black leading-tight text-[#094A57] md:text-5xl tracking-tight">
                   Bárbara Ccucho Delgado
                 </h1>
@@ -131,20 +148,20 @@ export default function PresentacionProfesional() {
                 </p>
 
                 <p className="mt-2 text-xl font-bold italic text-[#DF9B78]">
-                  "Comunicación que Transforma"
+                  <span className="subrayado-dibujado">"Comunicación que Transforma"</span>
                 </p>
               </div>
 
               {/* SEPARADOR DECORATIVO CON CORAZÓN CRISTALINO */}
-              <div className="mt-6 flex items-center gap-3">
+              <div className="mt-6 flex items-center gap-3 hero-animate" style={{ '--d': 2 } as React.CSSProperties}>
                 <span className="h-0.5 flex-1 rounded-full bg-gradient-to-r from-transparent via-[#0AA896]/35 to-[#0AA896]/65" />
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 backdrop-blur-md border border-white/90 text-xs text-[#0AA896] shadow-2xs font-black">
-                  ♥
+                  <span className="latido">♥</span>
                 </span>
                 <span className="h-0.5 flex-1 rounded-full bg-gradient-to-l from-transparent via-[#0AA896]/35 to-[#0AA896]/65" />
               </div>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-gray-700 font-medium">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-gray-700 font-medium hero-animate" style={{ '--d': 3 } as React.CSSProperties}>
                 Acompañamiento integral y cálido en evaluación, diagnóstico e
                 intervención del lenguaje, habla, voz, deglución y
                 neurodesarrollo infantil y adulto.{' '}
@@ -155,11 +172,12 @@ export default function PresentacionProfesional() {
             </div>
 
             {/* BLOQUE DE INFORMACIÓN DE ATENCIÓN (iOS GLASS TILES) */}
-            <div>
-              <div className="mb-3">
+            <div className="hero-animate" style={{ '--d': 4 } as React.CSSProperties}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-black uppercase tracking-widest text-[#094A57]/60">
                   Atención profesional
                 </p>
+                <EstadoAtencion />
               </div>
 
               <div className="grid gap-3.5 sm:grid-cols-3">
@@ -198,10 +216,10 @@ export default function PresentacionProfesional() {
             </div>
 
             {/* BLOQUE DE BOTONES (CTAs CRISTALINOS CON METÁFORAS MODERNAS) */}
-            <div className="flex flex-wrap items-center gap-3.5 border-t border-[#094A57]/10 pt-5">
+            <div className="flex flex-wrap items-center gap-3.5 border-t border-[#094A57]/10 pt-5 hero-animate" style={{ '--d': 5 } as React.CSSProperties}>
               <Link
                 href="/solicitar-cita"
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] via-[#0E8A85] to-[#136A7B] px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_-4px_rgba(10,168,150,0.4),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:shadow-[0_14px_32px_-6px_rgba(10,168,150,0.5)] transition-all active:scale-95 cursor-pointer"
+                className="btn-sheen inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] via-[#0E8A85] to-[#136A7B] px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_-4px_rgba(10,168,150,0.4),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:shadow-[0_14px_32px_-6px_rgba(10,168,150,0.5)] transition-all active:scale-95 cursor-pointer"
               >
                 <CalendarHeart className="w-4 h-4 text-white" />
                 <span>Solicitar cita asistida</span>
@@ -218,14 +236,15 @@ export default function PresentacionProfesional() {
           </div>
 
           {/* TARJETA PROFESIONAL DE BÁRBARA (CRISTAL ULTRA-PULIDO iOS 27) */}
-          <div className="relative lg:col-span-3">
+          <div className="relative lg:col-span-3 hero-animate" style={{ '--d': 3 } as React.CSSProperties}>
 
             {/* CÍRCULOS GEOMÉTRICOS TERRACOTA ORIGINALES */}
-            <div className="pointer-events-none absolute -right-12 top-12 z-0 h-80 w-80 rounded-full bg-[#DF9B78]/65" />
-            <div className="pointer-events-none absolute -bottom-5 -left-7 z-0 h-28 w-28 rounded-full bg-[#DF9B78]/35" />
+            <CirculoInteractivo posicion="absolute -right-12 top-12 z-0" className="h-80 w-80 rounded-full bg-[#DF9B78]/65 circulo-a" />
+            <CirculoInteractivo posicion="absolute -bottom-5 -left-7 z-0" className="h-28 w-28 rounded-full bg-[#DF9B78]/35 circulo-b" />
+            <CirculoInteractivo posicion="absolute -right-4 top-4 z-0" className="h-16 w-16 rounded-full border-2 border-[#0AA896]/40 circulo-anillo" />
 
             {/* TARJETA DE CRISTAL TRANSLÚCIDO (GLASSMORPHISM) */}
-            <div className="relative z-10 mx-auto max-w-md rounded-[2.5rem] bg-white/70 backdrop-blur-2xl border border-white/90 p-5 sm:p-6 shadow-[0_25px_60px_-12px_rgba(19,106,123,0.18),inset_0_1px_2px_0_rgba(255,255,255,0.95)]">
+            <div className="float-suave relative z-10 mx-auto max-w-md rounded-[2.5rem] bg-white/70 backdrop-blur-2xl border border-white/90 p-5 sm:p-6 shadow-[0_25px_60px_-12px_rgba(19,106,123,0.18),inset_0_1px_2px_0_rgba(255,255,255,0.95)]">
 
               {/* FOTOGRAFÍA PRINCIPAL */}
               <div className="relative">
@@ -270,13 +289,13 @@ export default function PresentacionProfesional() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  {especialidades.map(({ nombre, Icono, colorIcono, bgIcono }) => (
+                  {especialidades.map(({ nombre, anim, Icono, colorIcono, bgIcono }) => (
                     <div
                       key={nombre}
                       className="group flex min-h-[56px] items-center gap-2.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#136A7B]/20 hover:border-[#0AA896]/60 hover:bg-white px-3 py-2 transition-all duration-200 shadow-xs hover:shadow-sm hover:-translate-y-0.5 cursor-default"
                     >
                       <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${bgIcono} ${colorIcono} shadow-2xs border border-[#136A7B]/10`}>
-                        <Icono className="w-4 h-4" />
+                        <Icono className={`w-4 h-4 ${anim}`} />
                       </span>
 
                       <span className="text-xs font-bold leading-tight text-[#094A57]">
@@ -296,7 +315,8 @@ export default function PresentacionProfesional() {
         <div className="mx-auto grid max-w-6xl items-stretch gap-8 lg:grid-cols-2">
 
           {/* NUESTRO TRABAJO */}
-          <div className="flex flex-col rounded-3xl border border-fonella-secundario/30 bg-white p-5 shadow-lg sm:p-7">
+          <Reveal className="h-full [&>*]:h-full">
+          <div className="flex flex-col rounded-3xl border border-fonella-secundario/30 bg-white p-5 shadow-lg transition-shadow duration-300 hover:shadow-xl sm:p-7">
             <div className="mb-5">
               <span className="inline-flex rounded-full bg-fonella-secundario/15 px-4 py-2 text-xs font-bold uppercase tracking-widest text-fonella-secundario">
                 Nuestro Trabajo
@@ -329,7 +349,7 @@ export default function PresentacionProfesional() {
                       alt={foto.titulo}
                       fill
                       sizes="(max-width: 1024px) 90vw, 550px"
-                      className="object-cover"
+                      className={`object-cover ${fotografiaActual === indice ? 'kenburns' : ''}`}
                     />
                   </div>
                 ))}
@@ -353,7 +373,7 @@ export default function PresentacionProfesional() {
                 </button>
 
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/75 to-transparent px-5 pb-5 pt-12">
-                  <p className="text-sm font-bold text-white">
+                  <p key={fotografiaActual} className="texto-entra text-sm font-bold text-white">
                     {fotografias[fotografiaActual].titulo}
                   </p>
                 </div>
@@ -382,9 +402,11 @@ export default function PresentacionProfesional() {
               ))}
             </div>
           </div>
+          </Reveal>
 
           {/* CONOCE A TU ESPECIALISTA */}
-          <div className="flex flex-col rounded-3xl border border-fonella-turquesa/20 bg-white p-6 shadow-lg sm:p-8">
+          <Reveal delay={150} className="h-full [&>*]:h-full">
+          <div className="flex flex-col rounded-3xl border border-fonella-turquesa/20 bg-white p-6 shadow-lg transition-shadow duration-300 hover:shadow-xl sm:p-8">
             <div>
               <span className="inline-flex rounded-full bg-fonella-turquesa/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-fonella-turquesa">
                 Conoce a tu Especialista
@@ -438,6 +460,7 @@ export default function PresentacionProfesional() {
               </div>
             </div>
           </div>
+          </Reveal>
         </div>
       </div>
     </section>

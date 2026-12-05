@@ -894,39 +894,38 @@ export default function HistoriasClinicasPage() {
                     </td>
                     <td className="py-3.5 pl-4 pr-6 text-left whitespace-nowrap">
                       <div className="relative inline-block text-left menu-acciones-hc">
-                        <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
-                          <span className="px-3 py-1.5 text-xs font-bold text-[#094A57] flex items-center select-none">
-                            Editar
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (menuAccionesId === hc.id) {
+                              setMenuAccionesId(null);
+                              setMenuPosicion(null);
+                            } else {
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const abrirArriba = window.innerHeight - rect.bottom < 190;
+                              setMenuAccionesId(hc.id);
+                              setMenuPosicion({
+                                top: abrirArriba ? rect.top - 6 : rect.bottom + 6,
+                                right: window.innerWidth - rect.right,
+                                abrirArriba,
+                              });
+                            }
+                          }}
+                          className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white text-[#094A57] hover:bg-[#F2F9F8] shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden cursor-pointer"
+                          title="Ver opciones del expediente"
+                        >
+                          <span className="px-3 py-1.5 text-xs font-bold flex items-center">
+                            Opciones
                           </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (menuAccionesId === hc.id) {
-                                setMenuAccionesId(null);
-                                setMenuPosicion(null);
-                              } else {
-                                const splitButton = e.currentTarget.parentElement || e.currentTarget;
-                                const rect = splitButton.getBoundingClientRect();
-                                const abrirArriba = window.innerHeight - rect.bottom < 190;
-                                setMenuAccionesId(hc.id);
-                                setMenuPosicion({
-                                  top: abrirArriba ? rect.top - 6 : rect.bottom + 6,
-                                  right: window.innerWidth - rect.right,
-                                  abrirArriba,
-                                });
-                              }
-                            }}
-                            className="px-2 py-1.5 border-l border-[#136A7B]/25 text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center justify-center cursor-pointer"
-                            title="Ver más opciones"
-                          >
+                          <span className="px-2 py-1.5 border-l border-[#136A7B]/25 flex items-center justify-center">
                             <ChevronDown
                               className={`w-3.5 h-3.5 transition-transform duration-200 ${
                                 menuAccionesId === hc.id ? 'rotate-180' : ''
                               }`}
                             />
-                          </button>
-                        </div>
+                          </span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -975,6 +974,34 @@ export default function HistoriasClinicasPage() {
             </div>
 
             <div className="p-6 sm:p-7 overflow-y-auto flex-1">
+              {historiaActiva && (
+                <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-gray-100">
+                  <span className="px-3 py-1 rounded-lg bg-[#094A57] text-white font-extrabold text-[11px]">
+                    Anamnesis Inicial
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalHistoria(false);
+                      abrirEvoluciones(historiaActiva, false);
+                    }}
+                    className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-[#0AA896]/15 text-[#094A57] font-bold text-[11px] transition cursor-pointer"
+                  >
+                    Evoluciones
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalHistoria(false);
+                      abrirModalAdjuntos(historiaActiva, false);
+                    }}
+                    className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#094A57] font-bold text-[11px] inline-flex items-center gap-1 transition cursor-pointer"
+                  >
+                    <Paperclip className="w-3 h-3" />
+                    <span>Exámenes y Archivos Adjuntos ({historiaActiva._count?.archivosAnexos ?? 0})</span>
+                  </button>
+                </div>
+              )}
 
             {error && (
               <div className="mt-4 bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-xs font-bold">
@@ -1365,36 +1392,67 @@ export default function HistoriasClinicasPage() {
       {/* MODAL 3: NOTAS DE EVOLUCIÓN Y CONTROL TRIMESTRAL (HU - Clínica - 004) */}
       {modalEvoluciones && historiaEvolucion && (
         <div className="fixed inset-0 left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 border border-[#136A7B]/20">
-            <div className="flex items-start justify-between pb-4 border-b border-gray-100 gap-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-100">
+            <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-start justify-between shrink-0 gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#094A57] text-white font-mono text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-mono text-[10px] font-bold">
                     {historiaEvolucion.numeroExpediente}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-[#136A7B] font-bold text-[10px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-teal-50 font-bold text-[10px]">
                     CIE-10: {historiaEvolucion.diagnosticoCie10Codigo}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 font-bold text-[10px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-teal-50 font-bold text-[10px]">
                     {historiaEvolucion.diasDesdeApertura ?? 0} días desde valoración inicial
                   </span>
                 </div>
-                <h2 className="text-lg font-black text-[#094A57] mt-1">
+                <h2 className="text-lg font-extrabold text-white mt-1">
                   Evoluciones Terapéuticas — {historiaEvolucion.paciente.nombres}{' '}
                   {historiaEvolucion.paciente.apellidos}
                 </h2>
               </div>
 
               <button
+                type="button"
                 onClick={() => {
                   setModoEvolucionAlta(false);
                   setModalEvoluciones(false);
                 }}
-                className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
+
+            <div className="p-6 sm:p-7 overflow-y-auto flex-1">
+              <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModoEvolucionAlta(false);
+                    setModalEvoluciones(false);
+                    abrirEditarVerHistoria(historiaEvolucion);
+                  }}
+                  className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#094A57] font-bold text-[11px] transition cursor-pointer"
+                >
+                  Anamnesis Inicial
+                </button>
+                <span className="px-3 py-1 rounded-lg bg-[#094A57] text-white font-extrabold text-[11px]">
+                  Evoluciones
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModoEvolucionAlta(false);
+                    setModalEvoluciones(false);
+                    abrirModalAdjuntos(historiaEvolucion, false);
+                  }}
+                  className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#094A57] font-bold text-[11px] inline-flex items-center gap-1 transition cursor-pointer"
+                >
+                  <Paperclip className="w-3 h-3" />
+                  <span>Exámenes y Archivos Adjuntos ({historiaEvolucion._count?.archivosAnexos ?? 0})</span>
+                </button>
+              </div>
 
             {/* ALERTA DE HITO TRIMESTRAL (RN-05) */}
             {historiaEvolucion.requiereReevaluacion && (
@@ -1607,7 +1665,7 @@ export default function HistoriasClinicasPage() {
                       <button
                         type="submit"
                         disabled={guardando}
-                        className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
                         <span>{guardando ? 'Guardando...' : 'Guardar Evolución'}</span>
@@ -1790,6 +1848,7 @@ export default function HistoriasClinicasPage() {
                 </span>
               </div>
             )}
+            </div>
           </div>
         </div>
       )}
@@ -1903,47 +1962,21 @@ export default function HistoriasClinicasPage() {
       {/* MODAL 4: EXÁMENES Y ARCHIVOS MÉDICOS ADJUNTOS (HU - Clínica - 007 / #19) */}
       {modalAdjuntosAbierto && historiaAdjuntos && (
         <div className="fixed inset-0 left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-gray-100 my-6 max-h-[92vh] overflow-y-auto">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
+          <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 my-6 max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex flex-wrap items-start justify-between gap-3 shrink-0">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#094A57] text-white font-mono text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-mono text-[10px] font-bold">
                     {historiaAdjuntos.numeroExpediente}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-teal-50 text-[10px] font-bold flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" /> Almacenamiento Cifrado • Enlaces Efímeros (5 min)
                   </span>
                 </div>
-                <h2 className="text-lg font-black text-[#094A57] mt-1">
+                <h2 className="text-lg font-extrabold text-white mt-1">
                   Exámenes y Archivos Adjuntos — {historiaAdjuntos.paciente.nombres}{' '}
                   {historiaAdjuntos.paciente.apellidos}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalAdjuntosAbierto(false);
-                      abrirEditarVerHistoria(historiaAdjuntos);
-                    }}
-                    className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#094A57] font-bold text-[11px] transition cursor-pointer"
-                  >
-                    Anamnesis Inicial
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalAdjuntosAbierto(false);
-                      abrirEvoluciones(historiaAdjuntos, false);
-                    }}
-                    className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-[#0AA896]/15 text-[#094A57] font-bold text-[11px] transition cursor-pointer"
-                  >
-                    Evoluciones
-                  </button>
-                  <span className="px-3 py-1 rounded-lg bg-[#094A57] text-white font-extrabold text-[11px] inline-flex items-center gap-1">
-                    <Paperclip className="w-3 h-3" />
-                    <span>Exámenes y Archivos Adjuntos ({listaAdjuntos.length})</span>
-                  </span>
-                </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -1954,10 +1987,10 @@ export default function HistoriasClinicasPage() {
                     setErrorAdjunto(null);
                     setExitoAdjunto(null);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-[#0AA896] hover:bg-[#099686] text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-white text-[#0F766E] hover:bg-teal-50 font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>+ Adjuntar Archivo</span>
+                  <span>Adjuntar Archivo</span>
                 </button>
 
                 <button
@@ -1966,12 +1999,40 @@ export default function HistoriasClinicasPage() {
                     setModalAdjuntosAbierto(false);
                     setPreviewAdjunto(null);
                   }}
-                  className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
+
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalAdjuntosAbierto(false);
+                    abrirEditarVerHistoria(historiaAdjuntos);
+                  }}
+                  className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-[#094A57] font-bold text-[11px] transition cursor-pointer"
+                >
+                  Anamnesis Inicial
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalAdjuntosAbierto(false);
+                    abrirEvoluciones(historiaAdjuntos, false);
+                  }}
+                  className="px-3 py-1 rounded-lg bg-gray-100 hover:bg-[#0AA896]/15 text-[#094A57] font-bold text-[11px] transition cursor-pointer"
+                >
+                  Evoluciones
+                </button>
+                <span className="px-3 py-1 rounded-lg bg-[#094A57] text-white font-extrabold text-[11px] inline-flex items-center gap-1">
+                  <Paperclip className="w-3 h-3" />
+                  <span>Exámenes y Archivos Adjuntos ({listaAdjuntos.length})</span>
+                </span>
+              </div>
 
             {errorAdjunto && (
               <div className="mt-4 bg-red-50 border border-red-200 text-red-700 p-3.5 rounded-2xl text-xs font-bold flex items-start gap-2">
@@ -2139,19 +2200,39 @@ export default function HistoriasClinicasPage() {
                     No hay exámenes ni archivos adjuntos en este expediente
                   </p>
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Haz clic en &quot;+ Adjuntar Archivo&quot; para subir audiometrías, reportes de neuropediatría (PDF) o fotos clínicas (PNG/JPG).
+                    Haz clic en &quot;Adjuntar Archivo&quot; para subir audiometrías, reportes de neuropediatría (PDF) o fotos clínicas (PNG/JPG).
                   </p>
                 </div>
               ) : (
                 <div className="overflow-x-auto border border-gray-100 rounded-2xl">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#094A57] text-white text-[10px] uppercase tracking-wider">
-                        <th className="py-3 px-4 font-extrabold">Estudio / Documento</th>
-                        <th className="py-3 px-4 font-extrabold">Archivo Original</th>
-                        <th className="py-3 px-4 font-extrabold">Fecha Examen</th>
-                        <th className="py-3 px-4 font-extrabold">Tamaño</th>
-                        <th className="py-3 px-4 font-extrabold text-right">Visualización Segura</th>
+                      <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                        <th className="py-3.5 px-4 whitespace-nowrap">Estudio / Documento</th>
+                        <th className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Archivo Original</span>
+                          </div>
+                        </th>
+                        <th className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Fecha Examen</span>
+                          </div>
+                        </th>
+                        <th className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Tamaño</span>
+                          </div>
+                        </th>
+                        <th className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Visualización Segura</span>
+                          </div>
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -2159,7 +2240,7 @@ export default function HistoriasClinicasPage() {
                         <tr
                           key={adj.id}
                           onClick={() => handleVisualizarAdjunto(adj)}
-                          className="hover:bg-[#EAF5F6]/50 transition cursor-pointer"
+                          className="hover:bg-[#FAF6F0]/80 transition-colors cursor-pointer"
                         >
                           <td className="py-3 px-4 font-black text-[#094A57]">
                             <div className="flex items-center gap-2">
@@ -2206,6 +2287,7 @@ export default function HistoriasClinicasPage() {
                   </table>
                 </div>
               )}
+            </div>
             </div>
           </div>
         </div>
