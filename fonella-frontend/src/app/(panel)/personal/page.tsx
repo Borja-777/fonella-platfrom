@@ -382,7 +382,7 @@ export default function PersonalPage() {
   return (
     <div className="w-full max-w-[1240px] mx-auto space-y-6">
       {/* 1. Header Card Principal Responsivo */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 bg-white/95 backdrop-blur-md p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
             <Users className="w-6 h-6" />
@@ -415,7 +415,7 @@ export default function PersonalPage() {
           {/* Botón de Registrar Nueva Secretaria */}
           <button
             onClick={abrirModalCrear}
-            className="bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            className="bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Registrar Nueva Secretaria</span>
@@ -472,35 +472,35 @@ export default function PersonalPage() {
           <div className="overflow-x-auto w-full">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-gradient-to-r from-[#C26B43] via-[#DF9B78] to-[#E5A885] text-white text-[10.5px] sm:text-xs uppercase font-extrabold tracking-wider shadow-sm">
-                  <th className="py-3 px-3 sm:px-4 font-extrabold whitespace-nowrap">
+                <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                  <th className="py-3.5 px-3 sm:px-4 whitespace-nowrap">
                     <span>Nombre Completo</span>
                   </th>
-                  <th className="py-3 px-3 sm:px-4 font-extrabold whitespace-nowrap">
+                  <th className="py-3.5 px-3 sm:px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Correo Institucional</span>
                     </div>
                   </th>
-                  <th className="py-3 px-2 sm:px-3 font-extrabold whitespace-nowrap">
+                  <th className="py-3.5 px-2 sm:px-3 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Rol RBAC</span>
                     </div>
                   </th>
-                  <th className="py-3 px-2 sm:px-3 font-extrabold whitespace-nowrap">
+                  <th className="py-3.5 px-2 sm:px-3 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Registro ReTHUS</span>
                     </div>
                   </th>
-                  <th className="py-3 px-2 sm:px-3 font-extrabold whitespace-nowrap">
+                  <th className="py-3.5 px-2 sm:px-3 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Estado</span>
                     </div>
                   </th>
-                  <th className="w-[1%] py-3 pl-3 pr-5 sm:pl-4 sm:pr-7 text-left font-extrabold whitespace-nowrap">
+                  <th className="w-[1%] py-3.5 pl-3 pr-5 sm:pl-4 sm:pr-7 text-left whitespace-nowrap">
                     <div className="flex items-center justify-start gap-2">
                       <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
                       <span>Acciones</span>
@@ -615,18 +615,18 @@ export default function PersonalPage() {
                             <button
                               type="button"
                               onClick={() => abrirModalEditar(u)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0084FF] text-[#0084FF] hover:bg-sky-50 transition-all text-xs font-semibold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] cursor-pointer bg-white"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#136A7B]/40 text-[#094A57] hover:bg-[#F2F9F8] transition-all text-xs font-bold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] cursor-pointer bg-white"
                               title="Editar información"
                             >
-                              <Pencil className="w-3.5 h-3.5 text-[#0084FF]" />
+                              <Pencil className="w-3.5 h-3.5 text-[#094A57]" />
                               <span>Editar</span>
                             </button>
                           </div>
                         ) : (
                           /* Rol Asistente: Botón Split Editar con Menú Apilado */
                           <div className="relative inline-block text-left menu-acciones-container">
-                            <div className="inline-flex items-stretch rounded-lg border border-[#0084FF] bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] transition-all overflow-hidden">
-                              <span className="px-3 py-1.5 text-xs font-semibold text-[#0084FF] flex items-center select-none">
+                            <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
+                              <span className="px-3 py-1.5 text-xs font-bold text-[#094A57] flex items-center select-none">
                                 Editar
                               </span>
                               <button
@@ -649,7 +649,7 @@ export default function PersonalPage() {
                                     });
                                   }
                                 }}
-                                className="px-2 py-1.5 border-l border-[#0084FF] text-[#0084FF] hover:bg-sky-50 transition-colors flex items-center justify-center cursor-pointer"
+                                className="px-2 py-1.5 border-l border-[#136A7B]/25 text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center justify-center cursor-pointer"
                                 title="Ver más opciones"
                               >
                                 <ChevronDown
@@ -780,7 +780,7 @@ export default function PersonalPage() {
         <div className="fixed inset-0 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-white/60">
             {/* Cabecera Naranja Terracota con Título Dinámico y Botón Rojo de Cerrar */}
-            <div className="bg-gradient-to-r from-[#C26B43] via-[#DF9B78] to-[#E5A885] px-6 py-4 flex items-center justify-between text-white shadow-sm">
+            <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-6 py-4 flex items-center justify-between text-white shadow-sm">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-white/20 rounded-xl">
                   {modoModal === 'crear' ? (
@@ -798,14 +798,13 @@ export default function PersonalPage() {
                 </h3>
               </div>
 
-              {/* Botón Rojo Bonito de Cerrar */}
               <button
                 type="button"
                 onClick={() => setModalAbierto(false)}
-                className="bg-red-500 hover:bg-red-600 active:scale-95 text-white px-3.5 py-1 rounded-full text-xs font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Cerrar modal"
               >
-                <span>✕</span>
-                <span>Cerrar</span>
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -1016,14 +1015,14 @@ export default function PersonalPage() {
                   <button
                     type="button"
                     onClick={() => setModalAbierto(false)}
-                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={guardando}
-                    className="bg-[#136A7B] hover:bg-[#0AA896] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+                    className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                   >
                     {guardando
                       ? 'Guardando...'
@@ -1043,7 +1042,7 @@ export default function PersonalPage() {
         <div className="fixed inset-0 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-white/60">
             {/* Cabecera Naranja Terracota con Botón Rojo Cerrar */}
-            <div className="bg-gradient-to-r from-[#C26B43] via-[#DF9B78] to-[#E5A885] px-6 py-4 flex items-center justify-between text-white shadow-sm">
+            <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-6 py-4 flex items-center justify-between text-white shadow-sm">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-white/20 rounded-xl">
                   <Archive className="w-5 h-5 text-white" />
@@ -1058,14 +1057,13 @@ export default function PersonalPage() {
                 </div>
               </div>
 
-              {/* Botón Rojo Bonito de Cerrar */}
               <button
                 type="button"
                 onClick={() => setModalArchivadosAbierto(false)}
-                className="bg-red-500 hover:bg-red-600 active:scale-95 text-white px-3.5 py-1 rounded-full text-xs font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Cerrar modal"
               >
-                <span>✕</span>
-                <span>Cerrar</span>
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -1140,7 +1138,7 @@ export default function PersonalPage() {
                 <button
                   type="button"
                   onClick={() => setModalArchivadosAbierto(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                 >
                   Entendido
                 </button>

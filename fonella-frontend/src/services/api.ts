@@ -33,6 +33,18 @@ export interface Juguete {
   createdAt?: string;
 }
 
+export interface JuguetePublico {
+  id: string;
+  codigoSku: string;
+  nombre: string;
+  descripcionTerapeutica: string;
+  areaEstimulacion: string;
+  edadSugerida: string;
+  imagenUrl?: string;
+  stockDisponible: number;
+  precioVenta: number;
+}
+
 export interface CrearJugueteData {
   codigoSku: string;
   nombre: string;
@@ -739,6 +751,19 @@ export const apiService = {
   // --------------------------------------------------------------------------
   // MÓDULO DE INVENTARIO DIDÁCTICO Y MARGEN DE GANANCIA
   // --------------------------------------------------------------------------
+  async getJuguetesPublicos(): Promise<JuguetePublico[]> {
+    const res = await fetch(`${API_URL}/inventario/publico`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al consultar catálogo público de juguetes');
+    }
+    return data;
+  },
+
   async getJuguetes(): Promise<Juguete[]> {
     const res = await fetch(`${API_URL}/inventario/juguetes`, {
       method: 'GET',

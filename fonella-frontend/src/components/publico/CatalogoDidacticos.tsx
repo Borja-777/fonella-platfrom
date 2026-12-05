@@ -1,66 +1,70 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Loader2, Package } from 'lucide-react';
+import { apiService, JuguetePublico } from '@/services/api';
 
-const productos = [
-  {
-    nombre: 'Kit de Soplo y Motricidad Orofacial',
-    categoria: 'MIOFUNCIONAL',
-    edad: '3+ años',
-    precio: '$42.000 COP',
-    stock: 8,
-    icono: '🎺',
-    descripcion:
-      'Ejercitador respiratorio y de tonicidad labial para terapia miofuncional en casa.',
-  },
-  {
-    nombre: 'Tarjetas Fonológicas Ilustradas (Fonemas /R/ y /S/)',
-    categoria: 'HABLA',
-    edad: '4 a 9 años',
-    precio: '$55.000 COP',
-    stock: 12,
-    icono: '🃏',
-    descripcion:
-      'Mazo de 64 tarjetas para trabajar articulación y vocabulario.',
-  },
-  {
-    nombre: 'Tablero Sensorial de Secuencias ABA',
-    categoria: 'ABA',
-    edad: '2 a 8 años',
-    precio: '$68.000 COP',
-    stock: 5,
-    icono: '🧩',
-    descripcion:
-      'Apoyo visual estructurado para rutinas, contacto visual y tolerancia a la espera.',
-  },
-  {
-    nombre: 'Lotería Silábica y Fonológica',
-    categoria: 'HABLA',
-    edad: '5 a 10 años',
-    precio: '$48.000 COP',
-    stock: 0,
-    icono: '🔤',
-    descripcion:
-      'Juego didáctico para segmentación silábica y lectoescritura inicial.',
-  },
-];
-
-const filtros = [
-  { valor: 'TODOS', texto: 'Todos' },
-  { valor: 'HABLA', texto: 'Habla y Lenguaje' },
-  { valor: 'MIOFUNCIONAL', texto: 'Miofuncional' },
-  { valor: 'ABA', texto: 'ABA' },
-];
+function ImagenProductoPublico({ url, nombre }: { url?: string; nombre: string }) {
+  const [error, setError] = useState(false);
+  if (!url || url === '/images/juguetes/default-toy.jpg' || error) {
+    return (
+      <div className="flex h-full w-full items-center justify-center text-[#0AA896]/70">
+        <Package className="h-12 w-12" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={url}
+      alt={nombre}
+      onError={() => setError(true)}
+      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+    />
+  );
+}
 
 export default function CatalogoDidacticos() {
+  const [productos, setProductos] = useState<JuguetePublico[]>([]);
+  const [cargando, setCargando] = useState(true);
   const [filtroActivo, setFiltroActivo] = useState('TODOS');
+
+  useEffect(() => {
+    let cancelado = false;
+    apiService
+      .getJuguetesPublicos()
+      .then((lista) => {
+        if (!cancelado) {
+          setProductos(Array.isArray(lista) ? lista : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelado) setProductos([]);
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  const categorias = useMemo(() => {
+    const unicas = Array.from(
+      new Set(
+        productos
+          .map((p) => p.areaEstimulacion?.trim())
+          .filter((a): a is string => Boolean(a)),
+      ),
+    );
+    return ['TODOS', ...unicas];
+  }, [productos]);
 
   const productosFiltrados =
     filtroActivo === 'TODOS'
       ? productos
       : productos.filter(
-          (producto) => producto.categoria === filtroActivo
+          (producto) => producto.areaEstimulacion?.trim() === filtroActivo,
         );
 
   return (
@@ -87,75 +91,94 @@ export default function CatalogoDidacticos() {
         </div>
 
         {/* Filtros en Cápsulas Flotantes */}
-        <div className="mb-8 flex flex-wrap gap-2.5">
-          {filtros.map((filtro) => (
-            <button
-              key={filtro.valor}
-              type="button"
-              onClick={() => setFiltroActivo(filtro.valor)}
-              className={`rounded-full px-4 py-2 text-xs font-black transition-all active:scale-95 cursor-pointer ${
-                filtroActivo === filtro.valor
-                  ? 'bg-[#094A57] text-white shadow-md'
-                  : 'bg-white/80 hover:bg-white text-[#094A57] border border-[#136A7B]/15 shadow-xs hover:shadow-sm'
-              }`}
-            >
-              {filtro.texto}
-            </button>
-          ))}
-        </div>
+        {categorias.length > 1 && (
+          <div className="mb-8 flex flex-wrap gap-2.5">
+            {categorias.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFiltroActivo(cat)}
+                className={`rounded-full px-4 py-2 text-xs font-black transition-all active:scale-95 cursor-pointer ${
+                  filtroActivo === cat
+                    ? 'bg-[#094A57] text-white shadow-md'
+                    : 'bg-white/80 hover:bg-white text-[#094A57] border border-[#136A7B]/15 shadow-xs hover:shadow-sm'
+                }`}
+              >
+                {cat === 'TODOS' ? 'Todos' : cat}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Cuadrícula de Juguetes con Tarjetas Cristalinas */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {productosFiltrados.map((producto) => (
-            <article
-              key={producto.nombre}
-              className="group flex flex-col justify-between rounded-3xl bg-white/85 backdrop-blur-xl border border-[#136A7B]/20 hover:border-[#0AA896]/60 p-5 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06),inset_0_1px_1px_0_rgba(255,255,255,0.95)] hover:bg-white hover:shadow-[0_20px_42px_-6px_rgba(19,106,123,0.18)] hover:-translate-y-1.5 transition-all duration-300"
-            >
-              <div>
-                <div className="relative mb-3.5 flex h-32 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF9F5] to-[#F7ECE4] border border-[#DF9B78]/25 text-5xl group-hover:scale-102 transition-transform duration-300">
-                  {producto.icono}
+        {cargando ? (
+          <div className="flex flex-col items-center justify-center gap-2 py-12 text-slate-500">
+            <Loader2 className="h-7 w-7 animate-spin text-[#0AA896]" />
+            <span className="text-xs font-semibold">Cargando vitrina de juguetes...</span>
+          </div>
+        ) : productosFiltrados.length === 0 ? (
+          <div className="rounded-3xl border border-[#136A7B]/15 bg-white/85 p-10 text-center text-slate-500 shadow-sm">
+            <Package className="mx-auto mb-2 h-9 w-9 text-[#0AA896]/60" />
+            <p className="text-sm font-bold text-[#094A57]">
+              Pronto publicaremos nuevos juguetes didácticos en esta vitrina.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {productosFiltrados.map((producto) => (
+              <article
+                key={producto.id}
+                className="group flex flex-col justify-between rounded-3xl bg-white/85 backdrop-blur-xl border border-[#136A7B]/20 hover:border-[#0AA896]/60 p-5 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06),inset_0_1px_1px_0_rgba(255,255,255,0.95)] hover:bg-white hover:shadow-[0_20px_42px_-6px_rgba(19,106,123,0.18)] hover:-translate-y-1.5 transition-all duration-300"
+              >
+                <div>
+                  <div className="relative mb-3.5 h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFF9F5] to-[#F7ECE4] border border-[#DF9B78]/25">
+                    <ImagenProductoPublico
+                      url={producto.imagenUrl}
+                      nombre={producto.nombre}
+                    />
 
-                  <span
-                    className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-black shadow-xs ${
-                      producto.stock > 0
-                        ? 'bg-[#0AA896] text-white'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {producto.stock > 0
-                      ? `Disponible (${producto.stock})`
-                      : 'Agotado'}
+                    <span
+                      className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-black shadow-xs ${
+                        producto.stockDisponible > 0
+                          ? 'bg-[#0AA896] text-white'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {producto.stockDisponible > 0
+                        ? `Disponible (${producto.stockDisponible})`
+                        : 'Agotado'}
+                    </span>
+                  </div>
+
+                  <span className="inline-block text-[11px] font-black uppercase tracking-wider text-[#DF9B78]">
+                    Edad: {producto.edadSugerida}
                   </span>
+
+                  <h3 className="mt-1 text-sm font-black leading-snug text-[#094A57] group-hover:text-[#0AA896] transition-colors">
+                    {producto.nombre}
+                  </h3>
+
+                  <p className="mt-2 text-xs leading-relaxed text-gray-600 font-medium line-clamp-3">
+                    {producto.descripcionTerapeutica}
+                  </p>
                 </div>
 
-                <span className="inline-block text-[11px] font-black uppercase tracking-wider text-[#DF9B78]">
-                  Edad: {producto.edad}
-                </span>
+                <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#094A57]/10 pt-3.5">
+                  <span className="text-base font-black text-[#094A57]">
+                    ${Number(producto.precioVenta).toLocaleString('es-CO')} COP
+                  </span>
 
-                <h3 className="mt-1 text-sm font-black leading-snug text-[#094A57] group-hover:text-[#0AA896] transition-colors">
-                  {producto.nombre}
-                </h3>
-
-                <p className="mt-2 text-xs leading-relaxed text-gray-600 font-medium">
-                  {producto.descripcion}
-                </p>
-              </div>
-
-              <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#094A57]/10 pt-3.5">
-                <span className="text-base font-black text-[#094A57]">
-                  {producto.precio}
-                </span>
-
-                <a
-                  href="#contacto"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#5A96C8] to-[#4580B2] hover:from-[#4b88bc] hover:to-[#3a72a0] px-4 py-2 text-xs font-black text-white shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
-                >
-                  Consultar
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
+                  <a
+                    href="#contacto"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#5A96C8] to-[#4580B2] hover:from-[#4b88bc] hover:to-[#3a72a0] px-4 py-2 text-xs font-black text-white shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
+                  >
+                    Consultar
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

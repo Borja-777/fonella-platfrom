@@ -351,7 +351,7 @@ export default function PacientesPage() {
             <button
               type="button"
               onClick={() => setModalNuevoPaciente(true)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all cursor-pointer"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
             >
               <Plus size={19} />
               Nuevo paciente
@@ -589,7 +589,7 @@ export default function PacientesPage() {
                       <button
                         type="button"
                         onClick={() => setPacienteEditar(paciente)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#094A57] hover:border-[#0AA896] hover:text-[#0AA896] transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                       >
                         <Pencil size={13} />
                         Editar
@@ -642,7 +642,7 @@ export default function PacientesPage() {
             className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-6 py-4 text-white">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-white/15 p-2">
                   <Inbox size={21} />

@@ -22,9 +22,17 @@ import { RolesGuard } from "../../common/guards/roles.guard";
 import { Roles } from "../../common/decorators/roles.decorator";
 
 @Controller("inventario")
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class InventarioController {
   constructor(private readonly inventarioService: InventarioService) {}
+
+  /**
+   * Catálogo público para la vitrina web (solo juguetes activos y publicados)
+   * Ruta: GET /api/v1/inventario/publico
+   */
+  @Get("publico")
+  listarCatalogoPublico() {
+    return this.inventarioService.listarCatalogoPublico();
+  }
 
   /**
    * Endpoint para listar inventario de juguetes
@@ -32,6 +40,7 @@ export class InventarioController {
    * Acceso: FONOAUDIOLOGA y ASISTENTE (con filtrado RBAC de columnas financieras)
    */
   @Get("juguetes")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   listarJuguetes(@Req() req: any) {
     const rolUsuario: RolUsuario = req.usuario.rol;
     return this.inventarioService.listarJuguetes(rolUsuario);
@@ -43,6 +52,7 @@ export class InventarioController {
    * Acceso: FONOAUDIOLOGA y ASISTENTE
    */
   @Get("ventas")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   listarVentas(@Req() req: any) {
     const rolUsuario: RolUsuario = req.usuario.rol;
     return this.inventarioService.listarVentas(rolUsuario);
@@ -54,6 +64,7 @@ export class InventarioController {
    * Acceso: Exclusivo FONOAUDIOLOGA
    */
   @Post("juguetes")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FONOAUDIOLOGA)
   @HttpCode(HttpStatus.CREATED)
   crearJuguete(@Body() dto: CrearJugueteDto, @Req() req: any) {
@@ -66,6 +77,7 @@ export class InventarioController {
    * Acceso: FONOAUDIOLOGA y ASISTENTE
    */
   @Post("juguetes/:id/venta")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @HttpCode(HttpStatus.OK)
   registrarVenta(
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
@@ -81,6 +93,7 @@ export class InventarioController {
    * Acceso: Exclusivo FONOAUDIOLOGA
    */
   @Patch("juguetes/:id")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FONOAUDIOLOGA)
   actualizarJuguete(
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
@@ -95,6 +108,7 @@ export class InventarioController {
    * Acceso: Exclusivo FONOAUDIOLOGA
    */
   @Delete("juguetes/:id")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FONOAUDIOLOGA)
   eliminarJuguete(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
     return this.inventarioService.eliminarJuguete(id);
