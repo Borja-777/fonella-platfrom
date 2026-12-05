@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { generarLinkSolicitudCitaAsistida } from '@/utils/whatsapp-link';
+import CirculoInteractivo from '@/components/ui/CirculoInteractivo';
 import {
   apiService,
   ServicioTerapeutico,
@@ -153,14 +154,33 @@ export default function SolicitarCitaPage() {
   const edadCalculada = calcularEdadDesdeFecha(formData.fechaNacimiento);
 
   useEffect(() => {
+    const servicioParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('servicio')?.trim()
+        : null;
+
+    if (servicioParam) {
+      setFormData((prev) => ({
+        ...prev,
+        servicioInteres: servicioParam,
+      }));
+    }
+
     apiService
       .listarServiciosPublicos()
       .then((lista) => {
         if (Array.isArray(lista) && lista.length > 0) {
           setServicios(lista);
+          const coincidencia = servicioParam
+            ? lista.find(
+                (s) => s.nombre.trim().toLowerCase() === servicioParam.toLowerCase(),
+              )
+            : undefined;
           setFormData((prev) => ({
             ...prev,
-            servicioInteres: lista[0].nombre,
+            servicioInteres: coincidencia
+              ? coincidencia.nombre
+              : servicioParam || lista[0].nombre,
           }));
         }
       })
@@ -498,19 +518,25 @@ export default function SolicitarCitaPage() {
       />
       <div className="fixed inset-0 bg-gradient-to-br from-[#FAF6F0]/75 via-[#F5ECDD]/60 to-[#FAF6F0]/80 backdrop-blur-[1.5px] pointer-events-none" />
 
+      {/* Círculos decorativos (igual que el portal) */}
+      <CirculoInteractivo posicion="absolute -left-16 top-40" className="h-52 w-52 rounded-full bg-[#DF9B78]/25 circulo-a" />
+      <CirculoInteractivo posicion="absolute right-[4%] top-24" className="h-20 w-20 rounded-full border-2 border-[#0AA896]/40 circulo-b" />
+      <CirculoInteractivo posicion="absolute -right-10 bottom-24" className="h-44 w-44 rounded-full bg-[#5A96C8]/20 circulo-a" />
+      <CirculoInteractivo posicion="absolute bottom-16 left-[6%]" className="h-16 w-16 rounded-full bg-[#0AA896]/20 circulo-b" />
+
       <div className="relative z-10 mx-auto max-w-6xl">
         <Link
           href="/"
-          className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/80 hover:bg-white text-xs font-black text-[#094A57] border border-[#136A7B]/20 shadow-xs px-4 py-2 transition-all active:scale-95"
+          className="hero-animate mb-6 inline-flex items-center gap-2 rounded-full bg-white/80 hover:bg-white hover:-translate-x-0.5 text-xs font-black text-[#094A57] border border-[#136A7B]/20 shadow-xs px-4 py-2 transition-all active:scale-95"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-[#0AA896]" />
           <span>Volver al inicio</span>
         </Link>
 
         <header className="mb-8 grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
-          <div className="rounded-3xl border border-[#136A7B]/20 bg-white/90 backdrop-blur-xl p-5 sm:p-7 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06)] lg:col-span-7">
+          <div className="hero-animate rounded-3xl border border-[#136A7B]/20 bg-white/90 backdrop-blur-xl p-5 sm:p-7 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06)] lg:col-span-7" style={{ '--d': 1 } as React.CSSProperties}>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#0AA896]/25 bg-teal-50/70 px-3 py-1.5 text-xs font-bold text-[#136A7B]">
-              <span className="h-2 w-2 rounded-full bg-[#0AA896]" />
+              <span className="h-2 w-2 rounded-full bg-[#0AA896] animate-pulse" />
               <span>ATENCIÓN FONOAUDIOLÓGICA</span>
             </div>
 
@@ -523,7 +549,7 @@ export default function SolicitarCitaPage() {
             </p>
           </div>
 
-          <div className="lg:col-span-5 flex lg:justify-end">
+          <div className="hero-animate lg:col-span-5 flex flex-wrap items-center gap-2 lg:justify-end" style={{ '--d': 2 } as React.CSSProperties}>
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/90 backdrop-blur-md border border-[#136A7B]/20 px-3.5 py-2 text-xs font-black text-[#094A57] shadow-xs shrink-0">
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-teal-100 text-[#0AA896]">
                 <Clock className="w-2.5 h-2.5" strokeWidth={2.5} />
@@ -535,7 +561,7 @@ export default function SolicitarCitaPage() {
 
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
           {/* FORMULARIO POR PASOS */}
-          <section className="rounded-3xl border border-[#136A7B]/20 bg-white/90 backdrop-blur-xl p-6 sm:p-8 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06)] lg:col-span-7">
+          <section className="hero-animate rounded-3xl border border-[#136A7B]/20 bg-white/90 backdrop-blur-xl p-6 sm:p-8 shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12),0_4px_12px_-2px_rgba(19,106,123,0.06)] lg:col-span-7" style={{ '--d': 2 } as React.CSSProperties}>
             <div className="mb-6 flex flex-col gap-4 border-b border-[#094A57]/10 pb-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -553,6 +579,20 @@ export default function SolicitarCitaPage() {
                 </div>
               </div>
 
+              {/* Progreso del asistente */}
+              <div
+                role="progressbar"
+                aria-valuemin={1}
+                aria-valuemax={totalPasos}
+                aria-valuenow={pasoActual}
+                className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70"
+              >
+                <div
+                  className="progreso-pasos relative h-full overflow-hidden rounded-full bg-gradient-to-r from-[#0AA896] via-[#5A96C8] to-[#DF9B78]"
+                  style={{ width: `${(pasoActual / totalPasos) * 100}%` }}
+                />
+              </div>
+
               {/* Barra de pasos */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {pasosEtiquetas.map((etiqueta, idx) => {
@@ -562,9 +602,9 @@ export default function SolicitarCitaPage() {
                   return (
                     <div
                       key={etiqueta}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all duration-300 ${
                         activo
-                          ? 'border-[#0AA896] bg-teal-50/80 text-[#094A57]'
+                          ? 'border-[#0AA896] bg-teal-50/80 text-[#094A57] shadow-sm'
                           : completado
                             ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800'
                             : 'border-slate-200 bg-slate-50/70 text-slate-400'
@@ -579,7 +619,7 @@ export default function SolicitarCitaPage() {
                               : 'bg-slate-200 text-slate-600'
                         }`}
                       >
-                        {completado ? <Check className="h-3 w-3" /> : numPaso}
+                        {completado ? <Check className="h-3 w-3 pop-in" /> : numPaso}
                       </span>
                       <span className="truncate">{etiqueta}</span>
                     </div>
@@ -589,7 +629,7 @@ export default function SolicitarCitaPage() {
             </div>
 
             {enviadoOk && (
-              <div className="mb-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900">
+              <div className="pop-in mb-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="space-y-1 text-xs">
@@ -606,7 +646,7 @@ export default function SolicitarCitaPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form key={pasoActual} onSubmit={handleSubmit} className="formulario-animado paso-entra space-y-5">
               {/* PASO 1: PACIENTE */}
               {pasoActual === 1 && (
                 <>
@@ -619,7 +659,7 @@ export default function SolicitarCitaPage() {
                       <button
                         type="button"
                         onClick={() => cambiarModoPaciente(true)}
-                        className={`group rounded-2xl p-4 text-left transition-all cursor-pointer flex items-start gap-3.5 ${
+                        className={`group rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer flex items-start gap-3.5 ${
                           formData.esMenorEdad
                             ? 'border-2 border-[#0AA896] bg-teal-50/70 shadow-sm'
                             : 'border border-[#136A7B]/20 bg-white/75 hover:bg-white'
@@ -647,7 +687,7 @@ export default function SolicitarCitaPage() {
                       <button
                         type="button"
                         onClick={() => cambiarModoPaciente(false)}
-                        className={`group rounded-2xl p-4 text-left transition-all cursor-pointer flex items-start gap-3.5 ${
+                        className={`group rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer flex items-start gap-3.5 ${
                           !formData.esMenorEdad
                             ? 'border-2 border-[#0AA896] bg-teal-50/70 shadow-sm'
                             : 'border border-[#136A7B]/20 bg-white/75 hover:bg-white'
@@ -1189,7 +1229,7 @@ export default function SolicitarCitaPage() {
                   <button
                     type="button"
                     onClick={retrocederPaso}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-[#136A7B]/25 bg-white px-5 py-3 text-xs font-black text-[#094A57] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-[#136A7B]/25 bg-white px-5 py-3 text-xs font-black text-[#094A57] hover:bg-slate-50 hover:-translate-x-0.5 transition-all active:scale-95 cursor-pointer"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Anterior
@@ -1202,16 +1242,16 @@ export default function SolicitarCitaPage() {
                   <button
                     type="button"
                     onClick={avanzarPaso}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#136A7B] hover:bg-[#0E5664] px-6 py-3.5 text-xs font-black text-white shadow-sm transition cursor-pointer"
+                    className="btn-sheen group inline-flex items-center justify-center gap-2 rounded-full bg-[#136A7B] hover:bg-[#0E5664] px-6 py-3.5 text-xs font-black text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95 cursor-pointer"
                   >
                     <span>Siguiente paso</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </button>
                 ) : (
                   <button
                     type="submit"
                     disabled={enviando}
-                    className="flex items-center justify-center gap-2.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_-4px_rgba(37,211,102,0.5)] transition cursor-pointer disabled:opacity-60"
+                    className="btn-sheen flex items-center justify-center gap-2.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_-4px_rgba(37,211,102,0.5)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-4px_rgba(37,211,102,0.6)] transition-all active:scale-95 cursor-pointer disabled:opacity-60"
                   >
                     {enviando ? (
                       <>
@@ -1228,7 +1268,7 @@ export default function SolicitarCitaPage() {
           </section>
 
           {/* VISTA PREVIA DE WHATSAPP */}
-          <aside className="flex flex-col overflow-hidden rounded-3xl border border-[#136A7B]/20 bg-[#ECE5DD] shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12)] lg:col-span-5">
+          <aside className="hero-animate flex flex-col overflow-hidden rounded-3xl border border-[#136A7B]/20 bg-[#ECE5DD] shadow-[0_12px_30px_-6px_rgba(19,106,123,0.12)] lg:sticky lg:top-6 lg:col-span-5 lg:self-start" style={{ '--d': 3 } as React.CSSProperties}>
             <div className="flex items-center gap-3 bg-[#075E54] px-5 py-4 text-white shadow-sm">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-xs font-black border border-white/20">
                 FN
@@ -1255,7 +1295,7 @@ export default function SolicitarCitaPage() {
                 </p>
               </div>
 
-              <div className="flex-1 rounded-2xl rounded-tr-xs bg-[#DCF8C6] p-4 text-xs leading-relaxed text-gray-800 shadow-sm border border-emerald-300/50">
+              <div className="burbuja-entra flex-1 rounded-2xl rounded-tr-xs bg-[#DCF8C6] p-4 text-xs leading-relaxed text-gray-800 shadow-sm border border-emerald-300/50">
                 <p className="whitespace-pre-wrap break-words font-medium">
                   {mensajePreview}
                 </p>
