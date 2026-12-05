@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Reveal from '@/components/ui/Reveal';
 import OndasSonido from '@/components/ui/OndasSonido';
-import EstadoAtencion from '@/components/ui/EstadoAtencion';
 import {
   CalendarHeart,
   Shapes,
@@ -173,12 +172,9 @@ export default function PresentacionProfesional() {
 
             {/* BLOQUE DE INFORMACIÓN DE ATENCIÓN (iOS GLASS TILES) */}
             <div className="hero-animate" style={{ '--d': 4 } as React.CSSProperties}>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-black uppercase tracking-widest text-[#094A57]/60">
-                  Atención profesional
-                </p>
-                <EstadoAtencion />
-              </div>
+              <p className="mb-3 text-xs font-black uppercase tracking-widest text-[#094A57]/60">
+                Atención profesional
+              </p>
 
               <div className="grid gap-3.5 sm:grid-cols-3">
                 <div className="group rounded-2xl bg-white/75 backdrop-blur-xl border border-[#136A7B]/20 hover:border-[#0AA896]/60 p-3.5 shadow-[0_8px_20px_-4px_rgba(19,106,123,0.06),inset_0_1px_1px_0_rgba(255,255,255,0.95)] hover:bg-white hover:shadow-[0_12px_28px_-6px_rgba(19,106,123,0.12)] hover:-translate-y-1 transition-all duration-300">

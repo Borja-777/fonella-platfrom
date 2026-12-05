@@ -6,7 +6,6 @@ import CatalogoDidacticos from '../../components/publico/CatalogoDidacticos';
 import BotonFlotanteWhatsApp from '../../components/ui/BotonFlotanteWhatsApp';
 import OndasSonido from '../../components/ui/OndasSonido';
 import SeparadorOnda from '../../components/ui/SeparadorOnda';
-import EstadoAtencion from '../../components/ui/EstadoAtencion';
 import { RESUMEN_HORARIO } from '../../utils/horario-atencion';
 
 export default function HomePage() {
@@ -51,11 +50,10 @@ export default function HomePage() {
 
             {/* Horario de atención */}
             <div className="mt-8 rounded-3xl border border-[#136A7B]/15 bg-white/80 p-5 text-left shadow-[0_8px_24px_-8px_rgba(19,106,123,0.12)] backdrop-blur-xl">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-3">
                 <h3 className="text-xs font-black uppercase tracking-widest text-[#094A57]/70">
                   Horario de atención
                 </h3>
-                <EstadoAtencion />
               </div>
               <ul className="divide-y divide-[#136A7B]/10 text-sm">
                 {RESUMEN_HORARIO.map((h) => (
