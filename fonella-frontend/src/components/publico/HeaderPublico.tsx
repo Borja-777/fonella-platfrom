@@ -1,7 +1,79 @@
+'use client';
+
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { Calendar, Lock } from 'lucide-react';
 
+const ENLACES = [
+  { id: 'seccion-servicios', texto: 'Servicios Clínicos' },
+  { id: 'seccion-juguetes', texto: 'Juguetes Didácticos' },
+];
+
 export default function HeaderPublico() {
+  const barraRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [activo, setActivo] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [pildora, setPildora] = useState<{ left: number; width: number } | null>(null);
+
+  // Barra de progreso de scroll
+  useEffect(() => {
+    let raf = 0;
+    const actualizar = () => {
+      raf = 0;
+      const el = document.documentElement;
+      const max = el.scrollHeight - el.clientHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, el.scrollTop / max)) : 0;
+      if (barraRef.current) barraRef.current.style.transform = `scaleX(${p})`;
+    };
+    const alScroll = () => {
+      if (!raf) raf = requestAnimationFrame(actualizar);
+    };
+    actualizar();
+    window.addEventListener('scroll', alScroll, { passive: true });
+    window.addEventListener('resize', alScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', alScroll);
+      window.removeEventListener('resize', alScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // Sección activa según el scroll
+  useEffect(() => {
+    const visibles = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((e) => {
+          if (e.isIntersecting) visibles.add(e.target.id);
+          else visibles.delete(e.target.id);
+        });
+        const actual = ENLACES.find((l) => visibles.has(l.id));
+        setActivo(actual ? actual.id : null);
+      },
+      { rootMargin: '-40% 0px -50% 0px' }
+    );
+    ENLACES.forEach((l) => {
+      const el = document.getElementById(l.id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  // Posición de la píldora deslizante (sigue al hover o a la sección activa)
+  const objetivo = hover ?? activo;
+  useEffect(() => {
+    const medir = () => {
+      if (!objetivo || !menuRef.current) return setPildora(null);
+      const a = menuRef.current.querySelector<HTMLElement>(`[data-enlace="${objetivo}"]`);
+      if (!a) return setPildora(null);
+      setPildora({ left: a.offsetLeft, width: a.offsetWidth });
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, [objetivo]);
+
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#136A7B]/25 shadow-[0_4px_20px_-2px_rgba(19,106,123,0.08)] transition-all">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -45,19 +117,40 @@ export default function HeaderPublico() {
 
         {/* 2. Menú de Navegación y Botones de Acción */}
         <nav className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <a
-            href="#seccion-servicios"
-            className="px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#0AA896] hover:bg-teal-50/70 rounded-xl transition-all"
+          <div
+            ref={menuRef}
+            className="relative flex items-center"
+            onMouseLeave={() => setHover(null)}
           >
-            Servicios Clínicos
-          </a>
-
-          <a
-            href="#seccion-juguetes"
-            className="px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#0AA896] hover:bg-teal-50/70 rounded-xl transition-all"
-          >
-            Juguetes Didácticos
-          </a>
+            {/* Píldora deslizante */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 rounded-xl bg-teal-50 ring-1 ring-[#0AA896]/25"
+              style={{
+                left: pildora?.left ?? 0,
+                width: pildora?.width ?? 0,
+                opacity: pildora ? 1 : 0,
+                transition:
+                  'left 0.35s cubic-bezier(0.22,1,0.36,1), width 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.2s ease',
+              }}
+            />
+            {ENLACES.map((l) => (
+              <a
+                key={l.id}
+                href={`#${l.id}`}
+                data-enlace={l.id}
+                onMouseEnter={() => setHover(l.id)}
+                onFocus={() => setHover(l.id)}
+                onBlur={() => setHover(null)}
+                aria-current={activo === l.id ? 'true' : undefined}
+                className={`relative z-10 px-3 py-2 text-xs font-bold rounded-xl transition-colors ${
+                  objetivo === l.id ? 'text-[#0AA896]' : 'text-gray-700'
+                }`}
+              >
+                {l.texto}
+              </a>
+            ))}
+          </div>
 
           {/* CTA Principal: Agendar Cita */}
           <Link
@@ -79,6 +172,14 @@ export default function HeaderPublico() {
         </nav>
 
       </div>
+
+      {/* Barra de progreso de scroll */}
+      <div
+        ref={barraRef}
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 h-[3px] w-full origin-left bg-gradient-to-r from-[#0AA896] via-[#5A96C8] to-[#DF9B78]"
+        style={{ transform: 'scaleX(0)' }}
+      />
     </header>
   );
 }

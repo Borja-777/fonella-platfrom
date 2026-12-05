@@ -226,6 +226,7 @@ export default function BotonFlotanteWhatsApp({
       <a
         ref={fabRef}
         href="/solicitar-cita"
+        className="wa-pulso"
         style={{
           position: 'fixed',
           bottom: '24px',

@@ -626,9 +626,14 @@ export default function PersonalPage() {
                           /* Rol Asistente: Botón Split Editar con Menú Apilado */
                           <div className="relative inline-block text-left menu-acciones-container">
                             <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
-                              <span className="px-3 py-1.5 text-xs font-bold text-[#094A57] flex items-center select-none">
+                              <button
+                                type="button"
+                                onClick={() => abrirModalEditar(u)}
+                                className="px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center cursor-pointer"
+                                title="Editar cuenta"
+                              >
                                 Editar
-                              </span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -688,23 +693,7 @@ export default function PersonalPage() {
               }}
               className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left divide-y divide-slate-100 animate-fade-in menu-acciones-container"
             >
-              {/* 1. Editar */}
-              <div className="py-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuAbiertoId(null);
-                    setMenuPosicion(null);
-                    abrirModalEditar(u);
-                  }}
-                  className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#FAF6F0] hover:text-[#136A7B] flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5 text-[#136A7B]" />
-                  <span>Editar</span>
-                </button>
-              </div>
-
-              {/* 2. Reenviar Activación (Solo si está pendiente) */}
+              {/* 1. Reenviar Activación (Solo si está pendiente) */}
               {!activo && u.pendienteActivacion && (
                 <div className="py-0.5">
                   <button

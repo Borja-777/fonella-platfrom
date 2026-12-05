@@ -35,3 +35,405 @@ body {
 .input-fecha-animado::-webkit-calendar-picker-indicator:active {
   transform: scale(1.05);
 }
+
+/* ============================================================
+   Animaciones del portal público (inspiradas en awsunivalle.dev
+   y shaggybarber.com, adaptadas al estilo cálido de FONELLA)
+   ============================================================ */
+:root {
+  --ease-fonella: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Entrada del hero: de borroso a nítido, con subida suave y escalonado */
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(26px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hero-animate {
+  opacity: 0;
+  animation: hero-reveal 0.7s var(--ease-fonella) forwards;
+  animation-delay: calc(var(--d, 0) * 110ms);
+}
+
+/* Aparición al hacer scroll (la activa el componente Reveal) */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s var(--ease-fonella), transform 0.7s var(--ease-fonella);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Flotación muy suave de la tarjeta profesional */
+@keyframes fonella-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.float-suave {
+  animation: fonella-float 6s ease-in-out infinite;
+}
+
+/* Círculos decorativos: derivan y respiran lentamente */
+@keyframes circulo-deriva-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-16px, 20px) scale(1.08); }
+}
+@keyframes circulo-deriva-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18px, -16px) scale(0.9); }
+}
+@keyframes circulo-anillo {
+  0% { transform: scale(0.85); opacity: 0.55; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.circulo-a { animation: circulo-deriva-a 9s ease-in-out infinite; }
+.circulo-b { animation: circulo-deriva-b 7s ease-in-out infinite; }
+.circulo-anillo { animation: circulo-anillo 5s ease-out infinite; }
+.breathe-suave { animation: circulo-deriva-a 9s ease-in-out infinite; }
+
+/* Destello diagonal de barrido en botones principales */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 55%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  transition: transform 0.9s var(--ease-fonella);
+  pointer-events: none;
+}
+.btn-sheen:hover::after {
+  transform: translateX(260%) skewX(-18deg);
+}
+
+/* Zoom suave de imagen dentro de tarjetas */
+.zoom-img img {
+  transition: transform 0.6s var(--ease-fonella);
+}
+.group:hover .zoom-img img {
+  transform: scale(1.05);
+}
+
+/* Accesibilidad: sin movimiento si el usuario lo prefiere */
+@media (prefers-reduced-motion: reduce) {
+  .hero-animate,
+  .reveal,
+  .float-suave,
+  .breathe-suave,
+  .circulo-a,
+  .circulo-b,
+  .circulo-anillo {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .btn-sheen::after {
+    display: none;
+  }
+}
+
+/* ============================================================
+   Fase 1: pulido visual adicional
+   ============================================================ */
+
+/* Subrayado que se dibuja bajo el lema */
+.subrayado-dibujado {
+  position: relative;
+  display: inline-block;
+}
+.subrayado-dibujado::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #df9b78, #0aa896);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: subrayar 0.9s var(--ease-fonella) 1.1s forwards;
+}
+@keyframes subrayar {
+  to { transform: scaleX(1); }
+}
+
+/* Latido suave del corazón */
+@keyframes latido {
+  0%, 60%, 100% { transform: scale(1); }
+  15% { transform: scale(1.22); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.14); }
+}
+.latido {
+  display: inline-block;
+  animation: latido 2.4s ease-in-out infinite;
+}
+
+/* Carrusel: zoom lento (Ken Burns) y texto que entra */
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
+}
+.kenburns {
+  animation: kenburns 7s ease-out forwards;
+}
+@keyframes texto-entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.texto-entra {
+  animation: texto-entra 0.6s var(--ease-fonella) both;
+}
+
+/* Botón de WhatsApp con pulso suave */
+@keyframes wa-pulso {
+  0% { box-shadow: 0 10px 22px -3px rgba(37, 211, 102, 0.45), 0 0 0 0 rgba(37, 211, 102, 0.5); }
+  70% { box-shadow: 0 10px 22px -3px rgba(37, 211, 102, 0.45), 0 0 0 16px rgba(37, 211, 102, 0); }
+  100% { box-shadow: 0 10px 22px -3px rgba(37, 211, 102, 0.45), 0 0 0 0 rgba(37, 211, 102, 0); }
+}
+.wa-pulso {
+  animation: wa-pulso 2.6s ease-out infinite;
+}
+.wa-pulso:hover {
+  animation-play-state: paused;
+}
+
+/* Onda separadora que se desplaza lentamente */
+@keyframes onda-deriva {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.onda-deriva {
+  animation: onda-deriva 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subrayado-dibujado::after { animation: none; transform: scaleX(1); }
+  .latido,
+  .kenburns,
+  .texto-entra,
+  .wa-pulso,
+  .onda-deriva { animation: none !important; }
+}
+
+/* ============================================================
+   Fase 2: micro-animaciones de íconos y transición entre páginas
+   ============================================================ */
+
+/* Transición de página (solo opacidad, ver template.tsx) */
+@keyframes pagina-entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.pagina-entra {
+  animation: pagina-entra 0.45s ease-out both;
+}
+
+/* Íconos: cada uno reacciona distinto al pasar el cursor por su tarjeta */
+.ico-habla, .ico-bebe, .ico-libro, .ico-sonrisa, .ico-cerebro, .ico-voz {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes ico-pop {
+  0%, 100% { transform: scale(1) rotate(0); }
+  40% { transform: scale(1.22) rotate(-6deg); }
+  70% { transform: scale(0.95) rotate(3deg); }
+}
+@keyframes ico-mecer {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(14deg); }
+}
+@keyframes ico-libro {
+  0%, 100% { transform: perspective(60px) rotateY(0) scale(1); }
+  50% { transform: perspective(60px) rotateY(-28deg) scale(1.12); }
+}
+@keyframes ico-sonrisa {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.25); }
+  60% { transform: scale(1.05) rotate(8deg); }
+}
+@keyframes ico-cerebro {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.18); opacity: 0.8; }
+}
+@keyframes ico-barras {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1.25); }
+}
+
+.group:hover .ico-habla   { animation: ico-pop 0.7s var(--ease-fonella); }
+.group:hover .ico-bebe    { animation: ico-mecer 0.9s ease-in-out; }
+.group:hover .ico-libro   { animation: ico-libro 0.8s ease-in-out; }
+.group:hover .ico-sonrisa { animation: ico-sonrisa 0.7s var(--ease-fonella); }
+.group:hover .ico-cerebro { animation: ico-cerebro 0.9s ease-in-out 2; }
+
+/* Ícono de voz: las barras bailan como un ecualizador */
+.ico-voz path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.group:hover .ico-voz path {
+  animation: ico-barras 0.45s ease-in-out infinite alternate;
+}
+.group:hover .ico-voz path:nth-child(2) { animation-delay: 0.08s; }
+.group:hover .ico-voz path:nth-child(3) { animation-delay: 0.16s; }
+.group:hover .ico-voz path:nth-child(4) { animation-delay: 0.04s; }
+.group:hover .ico-voz path:nth-child(5) { animation-delay: 0.2s; }
+.group:hover .ico-voz path:nth-child(6) { animation-delay: 0.12s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pagina-entra { animation: none !important; }
+  .group:hover .ico-habla,
+  .group:hover .ico-bebe,
+  .group:hover .ico-libro,
+  .group:hover .ico-sonrisa,
+  .group:hover .ico-cerebro,
+  .group:hover .ico-voz path { animation: none !important; }
+}
+
+/* ============================================================
+   /solicitar-cita: mejoras visuales
+   ============================================================ */
+
+/* Cada paso del formulario entra deslizándose suavemente */
+@keyframes paso-entra {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: none; }
+}
+.paso-entra {
+  animation: paso-entra 0.45s var(--ease-fonella) both;
+}
+
+/* Insignia de éxito / paso completado: aparece con rebote */
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.pop-in {
+  animation: pop-in 0.5s var(--ease-fonella) both;
+}
+
+/* Burbuja de WhatsApp: entra desde abajo */
+@keyframes burbuja-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.burbuja-entra {
+  animation: burbuja-entra 0.6s var(--ease-fonella) 0.25s both;
+}
+
+/* Barra de progreso del asistente */
+.progreso-pasos {
+  transition: width 0.6s var(--ease-fonella);
+}
+.progreso-pasos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: progreso-brillo 2.6s ease-in-out infinite;
+}
+@keyframes progreso-brillo {
+  to { transform: translateX(100%); }
+}
+
+/* Campos: elevación suave al enfocar */
+.formulario-animado input:not([type='checkbox']):not([type='radio']),
+.formulario-animado select,
+.formulario-animado textarea {
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.25s var(--ease-fonella),
+    background-color 0.2s ease;
+}
+.formulario-animado input:focus,
+.formulario-animado select:focus,
+.formulario-animado textarea:focus {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgba(10, 168, 150, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paso-entra,
+  .pop-in,
+  .burbuja-entra,
+  .progreso-pasos::after { animation: none !important; }
+  .progreso-pasos { transition: none; }
+  .formulario-animado input:focus,
+  .formulario-animado select:focus,
+  .formulario-animado textarea:focus { transform: none; }
+}
+
+/* ============================================================
+   /login: mejoras visuales
+   ============================================================ */
+
+/* Sacudida suave de la tarjeta cuando hay error de autenticación */
+@keyframes sacudir {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-9px); }
+  36% { transform: translateX(8px); }
+  54% { transform: translateX(-6px); }
+  72% { transform: translateX(4px); }
+  90% { transform: translateX(-2px); }
+}
+.sacudir {
+  animation: sacudir 0.5s ease-in-out;
+}
+
+/* Isotipo de la oreja: el trazo se dibuja al cargar */
+@keyframes trazo-dibuja {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes punto-aparece {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+.trazo-oreja path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trazo-dibuja 1.3s var(--ease-fonella) 0.5s forwards;
+}
+.trazo-oreja path + path {
+  animation-delay: 0.9s;
+}
+.trazo-oreja circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: punto-aparece 0.4s var(--ease-fonella) 1.6s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sacudir { animation: none; }
+  .trazo-oreja path { animation: none; stroke-dashoffset: 0; }
+  .trazo-oreja circle { animation: none; opacity: 1; }
+}
