@@ -15,6 +15,32 @@ export class InventarioService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * Catálogo público de juguetes didácticos visibles en el portal web.
+   * No expone costos de adquisición ni márgenes financieros.
+   */
+  async listarCatalogoPublico() {
+    const juguetes = await this.prisma.jugueteDidactico.findMany({
+      where: {
+        estado: "ACTIVO",
+        publicadoCatalogo: true,
+      },
+      orderBy: { nombre: "asc" },
+    });
+
+    return juguetes.map((j) => ({
+      id: j.id,
+      codigoSku: j.codigoSku,
+      nombre: j.nombre,
+      descripcionTerapeutica: j.descripcionTerapeutica,
+      areaEstimulacion: j.areaEstimulacion,
+      edadSugerida: j.edadSugerida,
+      imagenUrl: j.imagenUrl,
+      stockDisponible: j.stockDisponible,
+      precioVenta: Number(j.precioVenta),
+    }));
+  }
+
+  /**
    * Listar juguetes con filtrado estricto por RBAC
    * - Fonoaudióloga: Visualiza costos, ganancia unitaria y margen comercial porcentual
    * - Asistente: Oculta columnas financieras por confidencialidad comercial

@@ -877,7 +877,7 @@ export default function FormularioPaciente({
             type="button"
             onClick={onCerrar}
             disabled={guardando}
-            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            className="rounded-xl bg-slate-100 hover:bg-slate-200 px-5 py-2.5 text-sm font-bold text-slate-600 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
@@ -885,7 +885,7 @@ export default function FormularioPaciente({
         <button
           type="submit"
           disabled={guardando}
-          className={`flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25)] transition disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+          className={`flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-5 py-2.5 text-sm font-bold text-white shadow-md hover:shadow-lg transition-all disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
             embebido ? 'flex-1' : ''
           }`}
         >
@@ -926,7 +926,7 @@ export default function FormularioPaciente({
         className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-5 py-4 text-white">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-5 py-4 text-white">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-white/15 p-2">
               {esEdicion ? <Pencil size={21} /> : <UserPlus size={22} />}
@@ -945,10 +945,10 @@ export default function FormularioPaciente({
           <button
             type="button"
             onClick={onCerrar}
-            className="rounded-lg p-2 transition hover:bg-white/15 cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Cerrar formulario"
           >
-            <X size={21} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
