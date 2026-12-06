@@ -437,3 +437,55 @@ body {
   .trazo-oreja path { animation: none; stroke-dashoffset: 0; }
   .trazo-oreja circle { animation: none; opacity: 1; }
 }
+
+/* ============================================================
+   EASTER EGG ESTACIONAL (1 dic – 10 ene): nieve sutil
+   encima de las opciones del sidebar sin rellenarlas
+   ============================================================ */
+[data-invierno="true"] aside nav a,
+[data-invierno="true"] aside button.from-red-500 {
+  position: relative;
+}
+
+[data-invierno="true"] aside nav a::before,
+[data-invierno="true"] aside button.from-red-500::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 14px;
+  right: 14px;
+  height: 5px;
+  pointer-events: none;
+  z-index: 10;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 220 6'%3E%3Cpath d='M0 6 C8 2 18 1.5 29 3.6 C41 1.2 54 1.4 66 3.5 C80 0.9 95 1.3 108 3.2 C121 1.1 135 1.4 148 3.6 C162 1.2 176 1.5 190 3.5 C201 1.8 212 2.4 220 6 Z' fill='%23ffffff' fill-opacity='0.92'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 1.5px rgba(9, 74, 87, 0.2));
+}
+
+[data-invierno="true"] aside nav a::after,
+[data-invierno="true"] aside button.from-red-500::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 5;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 220 44' fill='none'%3E%3Cpath d='M16 1.2 L42 1.2 L46 2.6 L51 1.2 L88 1.2 L93 2.4 L97 1.2 L145 1.2 L150 2.5 L155 1.2 L204 1.2 Q218.5 1.2 218.8 16 L218.8 22 L217.2 26 L218.8 29 Q218.5 42.8 204 42.8 L168 42.8 L163 41.3 L158 42.8 L112 42.8 L107 41.4 L102 42.8 L52 42.8 L48 41.5 L43 42.8 L16 42.8 Q1.5 42.8 1.2 28 L1.2 23 L2.8 19 L1.2 15 Q1.5 1.2 16 1.2 Z' stroke='%23e0f2fe' stroke-opacity='0.48' stroke-width='0.9' stroke-linejoin='round'/%3E%3Cpath d='M214 6 L218 10 M218 33 L213 38 M6 37 L2 33 M7 6 L2 11' stroke='%23ffffff' stroke-opacity='0.38' stroke-width='0.75' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+[data-invierno="true"] aside nav a.bg-white {
+  box-shadow:
+    0 10px 24px -6px rgba(186, 230, 253, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+[data-invierno="true"] aside nav a.bg-white::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 220 44' fill='none'%3E%3Cpath d='M16 1.2 L42 1.2 L46 2.6 L51 1.2 L88 1.2 L93 2.4 L97 1.2 L145 1.2 L150 2.5 L155 1.2 L204 1.2 Q218.5 1.2 218.8 16 L218.8 22 L217.2 26 L218.8 29 Q218.5 42.8 204 42.8 L168 42.8 L163 41.3 L158 42.8 L112 42.8 L107 41.4 L102 42.8 L52 42.8 L48 41.5 L43 42.8 L16 42.8 Q1.5 42.8 1.2 28 L1.2 23 L2.8 19 L1.2 15 Q1.5 1.2 16 1.2 Z' stroke='%2338bdf8' stroke-opacity='0.45' stroke-width='0.95' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+[data-invierno="true"] aside nav a.bg-white::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 220 6'%3E%3Cpath d='M0 6 C8 2 18 1.5 29 3.6 C41 1.2 54 1.4 66 3.5 C80 0.9 95 1.3 108 3.2 C121 1.1 135 1.4 148 3.6 C162 1.2 176 1.5 190 3.5 C201 1.8 212 2.4 220 6 Z' fill='%23e0f2fe'/%3E%3C/svg%3E");
+}

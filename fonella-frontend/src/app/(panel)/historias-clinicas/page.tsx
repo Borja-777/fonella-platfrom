@@ -710,17 +710,17 @@ export default function HistoriasClinicasPage() {
 
   return (
     <div className="w-full max-w-[1240px] mx-auto space-y-6">
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-start gap-4">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
             <ClipboardList className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
-              Historias Clínicas y Notas de Evolución
+              Historias Clínicas
             </h1>
             <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-              Anamnesis inicial, valoración OFA, seguimiento cronológico por sesión y alertas de control trimestral.
+              Anamnesis, evoluciones, informes y adjuntos.
             </p>
           </div>
         </div>
@@ -938,7 +938,7 @@ export default function HistoriasClinicasPage() {
 
       {/* MODAL 1: FORMULARIO CLÍNICO EN ACORDEÓN + AUTOGUARDADO (HU - Clínica - 003) */}
       {modalHistoria && (
-        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-100">
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-center justify-between shrink-0">
               <div>
@@ -1391,7 +1391,7 @@ export default function HistoriasClinicasPage() {
 
       {/* MODAL 3: NOTAS DE EVOLUCIÓN Y CONTROL TRIMESTRAL (HU - Clínica - 004) */}
       {modalEvoluciones && historiaEvolucion && (
-        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-100">
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-start justify-between shrink-0 gap-4">
               <div>
@@ -1854,7 +1854,7 @@ export default function HistoriasClinicasPage() {
       )}
       {/* MODAL PREVISUALIZACIÓN Y DESCARGA INFORME PDF MEMBRETADO (HU-005 / #17) */}
       {modalPdfAbierto && historiaPdf && (
-        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7">
           <div className="bg-white rounded-2xl shadow-2xl border border-[#136A7B]/20 w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden">
             {/* Cabecera Modal */}
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -1961,7 +1961,7 @@ export default function HistoriasClinicasPage() {
       )}
       {/* MODAL 4: EXÁMENES Y ARCHIVOS MÉDICOS ADJUNTOS (HU - Clínica - 007 / #19) */}
       {modalAdjuntosAbierto && historiaAdjuntos && (
-        <div className="fixed inset-0 left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7 overflow-y-auto">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 sm:p-7 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 my-6 max-h-[92vh] flex flex-col overflow-hidden">
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex flex-wrap items-start justify-between gap-3 shrink-0">
               <div>

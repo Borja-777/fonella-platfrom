@@ -17,9 +17,11 @@ import {
   BriefcaseMedical,
   BellRing,
   X,
+  Snowflake,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 import { useInactividad } from '@/hooks/useInactividad';
+import NieveEstacional, { EscarchaSidebar, esTemporadaNavidena } from '@/components/ui/NieveEstacional';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -28,6 +30,45 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
   const [modalConfirmarLogout, setModalConfirmarLogout] = useState(false);
   const [solicitudesPendientesCount, setSolicitudesPendientesCount] = useState(0);
+  const [enTemporadaNavidena, setEnTemporadaNavidena] = useState(false);
+  const [nieveActiva, setNieveActiva] = useState(false);
+  const logoClicksRef = useRef<{ count: number; ultimoMs: number }>({ count: 0, ultimoMs: 0 });
+
+  useEffect(() => {
+    const activa = esTemporadaNavidena();
+    setEnTemporadaNavidena(activa);
+    if (activa && typeof window !== 'undefined') {
+      setNieveActiva(window.localStorage.getItem('fonella_nieve_estacional') === '1');
+    }
+  }, []);
+
+  const toggleNieveEstacional = () => {
+    if (!enTemporadaNavidena) return;
+    setNieveActiva((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('fonella_nieve_estacional', next ? '1' : '0');
+      }
+      return next;
+    });
+  };
+
+  const handleLogoEasterEggClick = () => {
+    if (!enTemporadaNavidena) return;
+    const ahora = Date.now();
+    if (ahora - logoClicksRef.current.ultimoMs > 2500) {
+      logoClicksRef.current = { count: 1, ultimoMs: ahora };
+    } else {
+      logoClicksRef.current = {
+        count: logoClicksRef.current.count + 1,
+        ultimoMs: ahora,
+      };
+    }
+    if (logoClicksRef.current.count >= 5) {
+      logoClicksRef.current = { count: 0, ultimoMs: 0 };
+      toggleNieveEstacional();
+    }
+  };
   const [alertaNuevaSolicitud, setAlertaNuevaSolicitud] = useState<{
     id: string;
     paciente: string;
@@ -128,11 +169,28 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const esFonoaudiologa = usuario?.rol === 'FONOAUDIOLOGA';
 
   return (
-    <div className="min-h-screen w-full flex bg-[#FAF6F0]">
+    <div
+      data-invierno={enTemporadaNavidena && nieveActiva ? 'true' : undefined}
+      className="min-h-screen w-full flex bg-[#FAF6F0]"
+    >
+      {enTemporadaNavidena && <NieveEstacional activo={nieveActiva} />}
       <aside className="w-64 lg:w-72 fixed inset-y-0 left-0 h-screen bg-gradient-to-b from-[#094A57] via-[#106A7C] via-65% to-[#EAF5F6] text-white flex flex-col justify-between p-5 lg:p-6 border-r border-[#136A7B]/20 shadow-2xl z-30 overflow-y-auto">
-        <div className="space-y-5 lg:space-y-6">
+        <EscarchaSidebar activo={enTemporadaNavidena && nieveActiva} />
+        <div className="relative z-10 space-y-5 lg:space-y-6">
           <div className="flex flex-col items-center pb-3 border-b border-white/20">
-            <div className="bg-[#F5ECDD] border border-[#DF9B78]/40 shadow-sm px-4 lg:px-5 py-2 rounded-2xl flex items-center justify-center gap-1">
+            <div
+              onClick={handleLogoEasterEggClick}
+              className={`shadow-sm px-4 lg:px-5 py-2 rounded-2xl flex items-center justify-center gap-1.5 transition-all ${
+                enTemporadaNavidena && nieveActiva
+                  ? 'bg-gradient-to-r from-[#F5ECDD] via-[#F0F9FF] to-[#F5ECDD] border border-sky-300 ring-2 ring-sky-200/70 cursor-pointer select-none'
+                  : enTemporadaNavidena
+                  ? 'bg-[#F5ECDD] border border-[#DF9B78]/40 cursor-pointer select-none'
+                  : 'bg-[#F5ECDD] border border-[#DF9B78]/40'
+              }`}
+            >
+              {enTemporadaNavidena && nieveActiva && (
+                <Snowflake className="w-4 h-4 text-sky-500 animate-spin [animation-duration:10s]" />
+              )}
               <span className="font-black text-xl tracking-wider">
                 <span className="text-[#0AA896]">F</span>
                 <span className="text-[#5A96C8]">O</span>
@@ -285,10 +343,24 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           </nav>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-[#136A7B]/20 shrink-0">
-          <div className="flex items-center justify-center gap-2 text-[10.5px] font-semibold text-[#0E5666] mb-2.5">
-            <Clock className="w-3.5 h-3.5 text-[#0AA896] animate-pulse" />
-            <span>Cierre automático por inactividad: 30m</span>
+        <div className="relative z-10 mt-6 pt-4 border-t border-[#136A7B]/20 shrink-0">
+          <div className="flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-[#0E5666] mb-2.5 whitespace-nowrap">
+            <Clock className="w-3.5 h-3.5 text-[#0AA896] animate-pulse shrink-0" />
+            <span>Cierre por inactividad: 30m</span>
+            {enTemporadaNavidena && (
+              <button
+                type="button"
+                onClick={toggleNieveEstacional}
+                title={nieveActiva ? 'Ocultar nieve' : 'Mostrar nieve'}
+                className={`p-1 rounded-lg transition-all cursor-pointer shrink-0 ${
+                  nieveActiva
+                    ? 'bg-sky-100 text-sky-600 ring-1 ring-sky-300'
+                    : 'text-[#136A7B]/50 hover:text-sky-600 hover:bg-sky-50'
+                }`}
+              >
+                <Snowflake className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
           <button
             onClick={() => setModalConfirmarLogout(true)}

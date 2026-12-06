@@ -425,3 +425,12 @@ model SolicitudCita {
   @@index([estado, createdAt])
   @@map("solicitudes_cita")
 }
+
+model ConfiguracionPortal {
+  id                   String   @id @default("default") @db.VarChar(50)
+  fotoPresentacionUrl  String?  @map("foto_presentacion_url") @db.Text
+  carruselImagenesJson Json?    @map("carrusel_imagenes_json")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("configuracion_portal")
+}

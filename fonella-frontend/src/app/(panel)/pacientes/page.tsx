@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Search,
   Users,
@@ -96,10 +96,30 @@ export default function PacientesPage() {
     }
   };
 
+  const busquedaInicialRef = useRef(true);
+
   useEffect(() => {
     cargarPacientes();
     cargarSolicitudesWeb();
   }, []);
+
+  useEffect(() => {
+    if (busquedaInicialRef.current) {
+      busquedaInicialRef.current = false;
+      return;
+    }
+
+    const termino = busqueda.trim();
+    if (termino.length > 0 && termino.length < 3) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      cargarPacientes(termino || undefined);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [busqueda]);
 
   const solicitudesPendientes = solicitudesWeb.filter((s) => s.estado === 'PENDIENTE');
 
@@ -281,19 +301,6 @@ export default function PacientesPage() {
   };
 
 
-  const buscar = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const termino = busqueda.trim();
-
-    if (termino.length > 0 && termino.length < 3) {
-      setError('Escribe al menos 3 caracteres para realizar la búsqueda.');
-      return;
-    }
-
-    cargarPacientes(termino);
-  };
-
   const nombreCompleto = (paciente: Paciente) =>
     `${paciente.nombres} ${paciente.apellidos}`;
 
@@ -315,8 +322,8 @@ export default function PacientesPage() {
       <div className="w-full max-w-[1240px] mx-auto space-y-6">
 
         {/* Encabezado */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-white/95 backdrop-blur-md p-6 rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
-          <div className="flex items-start gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
+          <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
               <Users className="w-6 h-6" />
             </div>
@@ -325,22 +332,18 @@ export default function PacientesPage() {
                 Directorio de Pacientes
               </h1>
               <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-                Consulta y administra la información de los pacientes registrados.
+                Consulta y gestiona pacientes y solicitudes web.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3 rounded-xl border border-[#136A7B]/20 bg-white px-4 py-3 shadow-[0_4px_12px_-3px_rgba(9,74,87,0.12)]">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E6F5F1] text-[#0AA896]">
-                <Users size={21} />
-              </div>
-              <div>
-                <p className="text-xs text-gray-500">Pacientes encontrados</p>
-                <p className="text-xl font-bold text-[#136A7B]">
-                  {pacientes.length}
-                </p>
-              </div>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center shrink-0">
+            <div className="h-[42px] flex items-center justify-center gap-2 rounded-2xl border border-[#136A7B]/25 bg-white px-4 text-xs sm:text-sm font-bold text-[#094A57] shadow-[0_6px_16px_-3px_rgba(9,74,87,0.16),0_2px_6px_-1px_rgba(9,74,87,0.08)] shrink-0">
+              <Users size={17} className="text-[#0AA896]" />
+              <span>Pacientes</span>
+              <span className="rounded-full bg-[#E6F5F1] px-2 py-0.5 text-xs font-black text-[#094A57]">
+                {pacientes.length}
+              </span>
             </div>
 
             <button
@@ -351,9 +354,9 @@ export default function PacientesPage() {
                 cargarSolicitudesWeb();
                 setModalSolicitudesAbierto(true);
               }}
-              className="relative flex items-center justify-center gap-2 rounded-xl border border-[#136A7B]/30 bg-white hover:bg-[#F2F9F8] px-4 py-3 text-sm font-semibold text-[#094A57] shadow-xs transition cursor-pointer"
+              className="h-[42px] relative flex items-center justify-center gap-2 rounded-2xl border border-[#136A7B]/30 bg-white hover:bg-[#F2F9F8] px-4 text-xs sm:text-sm font-bold text-[#094A57] shadow-[0_6px_16px_-3px_rgba(9,74,87,0.18),0_2px_6px_-1px_rgba(9,74,87,0.10)] transition cursor-pointer shrink-0"
             >
-              <Inbox size={18} className="text-[#0AA896]" />
+              <Inbox size={17} className="text-[#0AA896]" />
               <span>Solicitudes web</span>
               <span className="rounded-full bg-[#0AA896] px-2 py-0.5 text-xs font-black text-white">
                 {solicitudesPendientes.length}
@@ -363,9 +366,9 @@ export default function PacientesPage() {
             <button
               type="button"
               onClick={() => setModalNuevoPaciente(true)}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
+              className="h-[42px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
             >
-              <Plus size={19} />
+              <Plus size={18} />
               Nuevo paciente
             </button>
           </div>
@@ -375,10 +378,7 @@ export default function PacientesPage() {
 
         {/* Buscador */}
         <div className="rounded-2xl border border-[#136A7B]/25 bg-white p-4 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] md:p-6">
-          <form
-            onSubmit={buscar}
-            className="flex flex-col gap-3 sm:flex-row"
-          >
+          <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search
                 size={20}
@@ -390,22 +390,16 @@ export default function PacientesPage() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar por nombre, apellido o documento..."
-                className="w-full rounded-xl border border-slate-300 bg-slate-100/90 py-3 pl-12 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
+                className="w-full rounded-xl border border-slate-300 bg-slate-100/90 py-3 pl-12 pr-10 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
               />
-            </div>
 
-            <button
-              type="submit"
-              disabled={buscando || cargando}
-              className="flex items-center justify-center gap-2 rounded-xl border border-[#094A57]/45 bg-[#136A7B] px-6 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] transition hover:bg-[#0E5664] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
-            >
-              {buscando ? (
-                <LoaderCircle size={18} className="animate-spin" />
-              ) : (
-                <Search size={18} />
+              {buscando && (
+                <LoaderCircle
+                  size={18}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-[#0AA896]"
+                />
               )}
-              Buscar
-            </button>
+            </div>
 
             <button
               type="button"
@@ -420,7 +414,7 @@ export default function PacientesPage() {
               <RefreshCw size={17} />
               Actualizar
             </button>
-          </form>
+          </div>
 
           <p className="mt-3 text-xs text-gray-400">
             Ingresa al menos 3 caracteres para buscar un paciente.
@@ -581,9 +575,17 @@ export default function PacientesPage() {
                         </td>
 
                         <td className="px-5 py-4">
-                          <span className="inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-                            {paciente.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}
-                          </span>
+                          {paciente.estado === 'ACTIVO' ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                              <span>ACTIVO</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                              <span>INACTIVO</span>
+                            </span>
+                          )}
                         </td>
                     <td className="px-5 py-4">
                       <button
