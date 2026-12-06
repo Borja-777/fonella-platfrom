@@ -114,49 +114,50 @@ export function EscarchaSidebar({ activo }: { activo: boolean }) {
       };
 
       const pintarZonaEscarcha = (esInferior: boolean) => {
-        const altoZona = 95;
+        const altoZona = 72;
         const yBase = esInferior ? h : 0;
         const dirY = esInferior ? -1 : 1;
 
-        // Velo helado blanco suave hacia el borde
-        const grad = ctx.createLinearGradient(0, yBase, 0, yBase + dirY * altoZona);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-        grad.addColorStop(0.45, 'rgba(224, 242, 254, 0.08)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, esInferior ? h - altoZona : 0, w, altoZona);
+        // Velo helado blanco más concentrado en las esquinas y desvanecido hacia el centro
+        const radioEsquina = 115;
+        for (const cx of [0, w]) {
+          const rad = ctx.createRadialGradient(cx, yBase, 0, cx, yBase, radioEsquina);
+          rad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+          rad.addColorStop(0.45, 'rgba(224, 242, 254, 0.16)');
+          rad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = rad;
+          ctx.fillRect(0, esInferior ? h - radioEsquina : 0, w, radioEsquina);
+        }
 
-        // Micro-partículas de escarcha granulada blanca en las esquinas
-        for (let i = 0; i < 560; i++) {
-          const u = rand();
-          const sesgoEsquina =
-            u < 0.5 ? Math.pow(rand(), 1.65) * 0.5 : 1 - Math.pow(rand(), 1.65) * 0.5;
-          const px = sesgoEsquina * w;
-          const distY = Math.pow(rand(), 1.9) * altoZona;
+        // Blanco granulado denso en las esquinas, más débil hacia el centro
+        for (let i = 0; i < 1400; i++) {
+          const esIzq = rand() < 0.5;
+          const distX = Math.pow(rand(), 2.3) * (w * 0.52);
+          const distY = Math.pow(rand(), 2.3) * altoZona;
+          const px = esIzq ? distX : w - distX;
           const py = yBase + dirY * distY;
-          const distCorner = Math.min(px, w - px) / (w * 0.5);
-          const alpha =
-            (1 - distY / altoZona) * (0.14 + (1 - distCorner) * 0.36) * rand();
-          const radio = 0.4 + rand() * 0.9;
+
+          const normDist = Math.min(1, Math.hypot(distX / (w * 0.5), distY / altoZona));
+          const densidad = Math.pow(1 - normDist, 1.9);
+          const alpha = densidad * (0.25 + rand() * 0.65);
+          const radio = 0.45 + rand() * 0.95;
 
           ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
           ctx.fillRect(px, py, radio, radio);
         }
 
-        // Grietas blancas finas desde las esquinas superior e inferior
+        // Grietas blancas más cortas y sutiles en las esquinas
         const semillas = [
-          { x: 2, a: dirY > 0 ? 0.5 : -0.5, l: 46 },
-          { x: 14, a: dirY > 0 ? 0.88 : -0.88, l: 38 },
-          { x: 34, a: dirY > 0 ? 1.18 : -1.18, l: 28 },
-          { x: 64, a: dirY > 0 ? 1.38 : -1.38, l: 20 },
-          { x: w - 2, a: dirY > 0 ? Math.PI - 0.5 : -Math.PI + 0.5, l: 46 },
-          { x: w - 14, a: dirY > 0 ? Math.PI - 0.88 : -Math.PI + 0.88, l: 38 },
-          { x: w - 34, a: dirY > 0 ? Math.PI - 1.18 : -Math.PI + 1.18, l: 28 },
-          { x: w - 64, a: dirY > 0 ? Math.PI - 1.38 : -Math.PI + 1.38, l: 20 },
+          { x: 2, a: dirY > 0 ? 0.52 : -0.52, l: 28 },
+          { x: 14, a: dirY > 0 ? 0.9 : -0.9, l: 22 },
+          { x: 30, a: dirY > 0 ? 1.2 : -1.2, l: 16 },
+          { x: w - 2, a: dirY > 0 ? Math.PI - 0.52 : -Math.PI + 0.52, l: 28 },
+          { x: w - 14, a: dirY > 0 ? Math.PI - 0.9 : -Math.PI + 0.9, l: 22 },
+          { x: w - 30, a: dirY > 0 ? Math.PI - 1.2 : -Math.PI + 1.2, l: 16 },
         ];
 
         for (const s of semillas) {
-          trazarCristal(s.x, yBase + dirY * 1.5, s.a, s.l, 4, 0.44, '255, 255, 255');
+          trazarCristal(s.x, yBase + dirY * 1.5, s.a, s.l, 3, 0.4, '255, 255, 255');
         }
       };
 
