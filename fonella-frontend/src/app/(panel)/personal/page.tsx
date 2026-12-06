@@ -22,6 +22,8 @@ import {
   Check,
   RotateCcw,
   ChevronDown,
+  Image as ImageIcon,
+  Plus,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 
@@ -58,7 +60,32 @@ export default function PersonalPage() {
   const [guardando, setGuardando] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Configuración de Fotos del Portal Público (solo cuando se edita a Fonoaudióloga)
+  const [tabModalBarbara, setTabModalBarbara] = useState<'cuenta' | 'portal'>('cuenta');
+  const [fotoPortalPresentacion, setFotoPortalPresentacion] = useState<string>('/images/barbara-avatar.jpg');
+  const [carruselPortal, setCarruselPortal] = useState<
+    { src: string; titulo: string; descripcion: string }[]
+  >([
+    {
+      src: '/images/terapia-fonoaudiologica.jpg',
+      titulo: 'Atención Fonoaudiológica Personalizada',
+      descripcion: 'Acompañamiento cercano y especializado durante cada proceso terapéutico.',
+    },
+    {
+      src: '/images/evaluacion-clinica.jpg',
+      titulo: 'Evaluación Fonoaudiológica',
+      descripcion: 'Valoración profesional para identificar necesidades y orientar la intervención.',
+    },
+    {
+      src: '/images/material-didactico.jpg',
+      titulo: 'Material Didáctico Propio',
+      descripcion: 'Estimulación sensorial y lúdica mediante materiales de apoyo terapéutico.',
+    },
+  ]);
+  const [guardandoPortal, setGuardandoPortal] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fotoPresentacionInputRef = useRef<HTMLInputElement>(null);
 
   const cargarPersonal = async () => {
     try {
@@ -150,7 +177,72 @@ export default function PersonalPage() {
     setFotoPreview(u.fotoPerfilUrl || (u.rol === 'FONOAUDIOLOGA' ? '/images/barbara-avatar.jpg' : ''));
     setFormError(null);
     setMostrarPassword(false);
+    setTabModalBarbara('cuenta');
+    if (u.rol === 'FONOAUDIOLOGA') {
+      apiService
+        .obtenerPortalPublico()
+        .then((cfg) => {
+          setFotoPortalPresentacion(cfg.fotoPresentacionUrl || '/images/barbara-avatar.jpg');
+          if (Array.isArray(cfg.carruselImagenes) && cfg.carruselImagenes.length > 0) {
+            setCarruselPortal(cfg.carruselImagenes);
+          }
+        })
+        .catch(() => {});
+    }
     setModalAbierto(true);
+  };
+
+  const leerImagenComoDataUrl = (file: File, onReady: (dataUrl: string) => void) => {
+    const formatosValidos = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!formatosValidos.includes(file.type.toLowerCase())) {
+      setFormError('Formato no compatible. Solo se permiten imágenes JPG o PNG.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError('La imagen supera el límite de 5 MB para el portal público.');
+      return;
+    }
+    setFormError(null);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        onReady(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleGuardarPortalPublico = async () => {
+    if (carruselPortal.some((f) => !f.src || !f.titulo.trim())) {
+      setFormError('Cada fotografía del carrusel debe tener imagen y título.');
+      return;
+    }
+    try {
+      setGuardandoPortal(true);
+      setFormError(null);
+      await apiService.actualizarPortalPublico({
+        fotoPresentacionUrl:
+          fotoPortalPresentacion === '/images/barbara-avatar.jpg'
+            ? null
+            : fotoPortalPresentacion,
+        carruselImagenes: carruselPortal.map((f) => ({
+          src: f.src,
+          titulo: f.titulo.trim(),
+          descripcion: f.descripcion.trim(),
+        })),
+      });
+      setModalAbierto(false);
+      setFeedback({
+        tipo: 'exito',
+        texto: 'Fotografías del portal público actualizadas correctamente.',
+      });
+    } catch (err: unknown) {
+      setFormError(
+        err instanceof Error ? err.message : 'No se pudieron guardar las fotos del portal.',
+      );
+    } finally {
+      setGuardandoPortal(false);
+    }
   };
 
   const handleSeleccionarFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -389,10 +481,10 @@ export default function PersonalPage() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
-              Gestión de Cuentas de Personal del Consultorio
+              Gestión de Personal
             </h1>
             <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-              Crea, edita o revoca de inmediato el acceso operativo de tu Secretaria / Asistente.
+              Administra las cuentas y permisos del equipo.
             </p>
           </div>
         </div>
@@ -401,21 +493,21 @@ export default function PersonalPage() {
           {/* Botón de Cuentas Archivadas / Ocultas */}
           <button
             onClick={() => setModalArchivadosAbierto(true)}
-            className={`px-3 sm:px-3.5 py-2 rounded-xl font-bold text-xs shadow-[0_6px_16px_-3px_rgba(9,74,87,0.22),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.30)] transition-all flex items-center gap-1.5 cursor-pointer border ${
+            className={`h-[42px] px-5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.22),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.30)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer border ${
               personalArchivado.length > 0
                 ? 'bg-amber-50/90 border-amber-400 text-amber-900 hover:bg-amber-100'
                 : 'bg-white border-[#136A7B]/35 text-[#094A57] hover:bg-[#F2F9F8]'
             }`}
             title="Ver cuentas inactivas archivadas u ocultas"
           >
-            <Archive className="w-3.5 h-3.5 text-[#136A7B]" />
+            <Archive className="w-4 h-4 text-[#136A7B]" />
             <span>Cuentas Archivadas ({personalArchivado.length})</span>
           </button>
 
           {/* Botón de Registrar Nueva Secretaria */}
           <button
             onClick={abrirModalCrear}
-            className="bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            className="h-[42px] bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Registrar Nueva Secretaria</span>
@@ -576,8 +668,8 @@ export default function PersonalPage() {
                       {/* Estado */}
                       <td className="py-3 px-2 sm:px-3 whitespace-nowrap">
                         {activo ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                             <span>ACTIVO</span>
                           </span>
                         ) : u.pendienteActivacion ? (
@@ -766,7 +858,7 @@ export default function PersonalPage() {
 
       {/* 4. Modal para Añadir o Editar Cuenta de Personal */}
       {modalAbierto && (
-        <div className="fixed inset-0 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-5 sm:p-7 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-white/60">
             {/* Cabecera Naranja Terracota con Título Dinámico y Botón Rojo de Cerrar */}
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-6 py-4 flex items-center justify-between text-white shadow-sm">
@@ -799,6 +891,40 @@ export default function PersonalPage() {
 
             {/* Cuerpo del Formulario */}
             <div className="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+              {modoModal === 'editar' && usuarioSeleccionado?.rol === 'FONOAUDIOLOGA' && (
+                <div className="flex items-center gap-2 p-1 rounded-2xl bg-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setTabModalBarbara('cuenta');
+                    }}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      tabModalBarbara === 'cuenta'
+                        ? 'bg-white text-[#094A57] shadow-xs'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    Datos de Cuenta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setTabModalBarbara('portal');
+                    }}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      tabModalBarbara === 'portal'
+                        ? 'bg-white text-[#094A57] shadow-xs'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#0AA896]" />
+                    <span>Fotos del Portal Público</span>
+                  </button>
+                </div>
+              )}
+
               {formError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-red-600" />
@@ -806,6 +932,200 @@ export default function PersonalPage() {
                 </div>
               )}
 
+              {tabModalBarbara === 'portal' &&
+              modoModal === 'editar' &&
+              usuarioSeleccionado?.rol === 'FONOAUDIOLOGA' ? (
+                <div className="space-y-4">
+                  {/* 1. Foto de Presentación Pública */}
+                  <div className="p-4 rounded-2xl border border-[#136A7B]/20 bg-[#FAF6F0]/70 space-y-3">
+                    <div>
+                      <h4 className="text-xs font-extrabold text-[#094A57]">
+                        Foto Principal de Presentación (Portal Web)
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Es la fotografía que aparece en la tarjeta principal de presentación.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={fotoPortalPresentacion}
+                        alt="Foto presentación portal"
+                        className="w-20 h-20 rounded-2xl object-cover object-top border-2 border-[#136A7B]/30 bg-white shrink-0"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          ref={fotoPresentacionInputRef}
+                          type="file"
+                          accept="image/png, image/jpeg, image/jpg"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              leerImagenComoDataUrl(f, (url) => setFotoPortalPresentacion(url));
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fotoPresentacionInputRef.current?.click()}
+                          className="px-3 py-1.5 rounded-xl bg-white border border-[#136A7B]/35 text-[#094A57] hover:bg-[#F2F9F8] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Camera className="w-3.5 h-3.5 text-[#0AA896]" />
+                          <span>Cambiar foto</span>
+                        </button>
+                        {fotoPreview && (
+                          <button
+                            type="button"
+                            onClick={() => setFotoPortalPresentacion(fotoPreview)}
+                            className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                          >
+                            Usar foto de perfil
+                          </button>
+                        )}
+                        {fotoPortalPresentacion !== '/images/barbara-avatar.jpg' && (
+                          <button
+                            type="button"
+                            onClick={() => setFotoPortalPresentacion('/images/barbara-avatar.jpg')}
+                            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                          >
+                            Restaurar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2. Carrusel "Nuestro Trabajo" */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-xs font-extrabold text-[#094A57]">
+                          Carrusel &quot;Nuestro Trabajo&quot; ({carruselPortal.length}/6)
+                        </h4>
+                        <p className="text-[11px] text-slate-500">
+                          Fotos, títulos y descripciones del carrusel público.
+                        </p>
+                      </div>
+                      {carruselPortal.length < 6 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCarruselPortal((prev) => [
+                              ...prev,
+                              {
+                                src: '/images/terapia-fonoaudiologica.jpg',
+                                titulo: 'Nueva sesión terapéutica',
+                                descripcion: 'Descripción breve de la actividad en consultorio.',
+                              },
+                            ])
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-[#E6F5F1] hover:bg-[#d2ede6] text-[#094A57] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Agregar foto</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                      {carruselPortal.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-2xl border border-slate-200 bg-white flex items-start gap-3"
+                        >
+                          <div className="shrink-0 space-y-1.5 text-center">
+                            <img
+                              src={item.src}
+                              alt={item.titulo || `Foto ${idx + 1}`}
+                              className="w-16 h-16 rounded-xl object-cover border border-slate-200"
+                            />
+                            <label className="block text-[10px] font-bold text-[#0AA896] hover:text-[#094A57] cursor-pointer">
+                              Cambiar
+                              <input
+                                type="file"
+                                accept="image/png, image/jpeg, image/jpg"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) {
+                                    leerImagenComoDataUrl(f, (url) => {
+                                      setCarruselPortal((prev) =>
+                                        prev.map((p, i) => (i === idx ? { ...p, src: url } : p)),
+                                      );
+                                    });
+                                  }
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex-1 space-y-1.5 min-w-0">
+                            <input
+                              type="text"
+                              value={item.titulo}
+                              onChange={(e) =>
+                                setCarruselPortal((prev) =>
+                                  prev.map((p, i) =>
+                                    i === idx ? { ...p, titulo: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              placeholder="Título de la fotografía"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0AA896]"
+                            />
+                            <input
+                              type="text"
+                              value={item.descripcion}
+                              onChange={(e) =>
+                                setCarruselPortal((prev) =>
+                                  prev.map((p, i) =>
+                                    i === idx ? { ...p, descripcion: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              placeholder="Descripción breve"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 focus:outline-none focus:border-[#0AA896]"
+                            />
+                          </div>
+
+                          {carruselPortal.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCarruselPortal((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer shrink-0"
+                              title="Quitar fotografía del carrusel"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setModalAbierto(false)}
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={guardandoPortal}
+                      onClick={handleGuardarPortalPublico}
+                      className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                    >
+                      {guardandoPortal ? 'Guardando...' : 'Guardar Fotos del Portal'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <form onSubmit={handleGuardar} className="space-y-4">
                 {/* 1.2 Sección para Subir / Cambiar Fotografía de Perfil */}
                 <div className="flex items-center gap-4 p-3.5 bg-[#FAF6F0] rounded-2xl border border-[#DF9B78]/30">
@@ -1021,6 +1341,7 @@ export default function PersonalPage() {
                   </button>
                 </div>
               </form>
+              )}
             </div>
           </div>
         </div>
@@ -1028,7 +1349,7 @@ export default function PersonalPage() {
 
       {/* 5. Modal para Cuentas Archivadas / Ocultas */}
       {modalArchivadosAbierto && (
-        <div className="fixed inset-0 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/50 backdrop-blur-[3px] z-50 flex items-center justify-center p-5 sm:p-7 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-white/60">
             {/* Cabecera Naranja Terracota con Botón Rojo Cerrar */}
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-6 py-4 flex items-center justify-between text-white shadow-sm">

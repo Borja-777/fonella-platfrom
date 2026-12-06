@@ -276,33 +276,24 @@ export default function AgendaPage() {
       )}
 
       {/* Encabezado Principal */}
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
             <Calendar className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
-              Agenda Clínica y Recepción Operativa
+              Agenda Clínica
             </h1>
-            {usuario && (
-              <span
-                className={`mt-1 inline-block text-[9.5px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${usuario.rol === 'FONOAUDIOLOGA'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-sky-50 text-sky-700 border-sky-200'
-                  }`}
-              >
-                {usuario.rol === 'FONOAUDIOLOGA'
-                  ? 'Fonoaudióloga Titular'
-                  : 'Asistente / Recepción'}
-              </span>
-            )}
+            <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+              Organiza citas, horarios y recepción diaria.
+            </p>
           </div>
         </div>
 
         {/* Controles de fecha y botón de nueva cita */}
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
-          <div className="flex items-center bg-white border border-[#136A7B]/30 rounded-xl p-1 shrink-0 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.18),0_2px_6px_-1px_rgba(9,74,87,0.10)]">
+          <div className="h-[42px] flex items-center bg-white border border-[#136A7B]/30 rounded-2xl px-1.5 shrink-0 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.18),0_2px_6px_-1px_rgba(9,74,87,0.10)]">
             <button
               type="button"
               onClick={() =>
@@ -310,7 +301,7 @@ export default function AgendaPage() {
                   desplazarFecha(f, vistaActiva === 'SEMANA' ? -7 : -1),
                 )
               }
-              className="p-1.5 rounded-lg hover:bg-white text-slate-600 transition-colors"
+              className="p-1.5 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
               title={vistaActiva === 'SEMANA' ? 'Semana anterior' : 'Día anterior'}
             >
               <ChevronLeft className="w-4 h-4" />
@@ -319,7 +310,7 @@ export default function AgendaPage() {
               type="date"
               value={fechaSeleccionada}
               onChange={(e) => setFechaSeleccionada(e.target.value)}
-              className="input-fecha-animado bg-transparent px-1.5 text-xs font-bold text-slate-700 focus:outline-none"
+              className="input-fecha-animado bg-transparent px-1.5 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none"
             />
             <button
               type="button"
@@ -328,7 +319,7 @@ export default function AgendaPage() {
                   desplazarFecha(f, vistaActiva === 'SEMANA' ? 7 : 1),
                 )
               }
-              className="p-1.5 rounded-lg hover:bg-white text-slate-600 transition-colors"
+              className="p-1.5 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
               title={vistaActiva === 'SEMANA' ? 'Semana siguiente' : 'Día siguiente'}
             >
               <ChevronRight className="w-4 h-4" />
@@ -338,7 +329,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => setFechaSeleccionada(obtenerHoyColombia())}
-            className="px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-[#136A7B]/35 text-teal-900 text-xs font-bold shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.28)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-[42px] px-5 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-[#136A7B]/35 text-teal-900 text-xs sm:text-sm font-bold shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.28)] transition-all flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
           >
             Hoy
           </button>
@@ -346,7 +337,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => abrirModalConHora(undefined)}
-            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-[42px] px-5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nueva Cita

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import CirculoInteractivo from '@/components/ui/CirculoInteractivo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { apiService } from '@/services/api';
 import Reveal from '@/components/ui/Reveal';
 import OndasSonido from '@/components/ui/OndasSonido';
 import {
@@ -65,7 +66,7 @@ const especialidades = [
   },
 ];
 
-const fotografias = [
+const fotografiasPredeterminadas = [
   {
     src: '/images/terapia-fonoaudiologica.jpg',
     titulo: 'Atención Fonoaudiológica Personalizada',
@@ -88,6 +89,25 @@ const fotografias = [
 
 export default function PresentacionProfesional() {
   const [fotografiaActual, setFotografiaActual] = useState(0);
+  const [fotoPresentacion, setFotoPresentacion] = useState('/images/barbara-avatar.jpg');
+  const [fotografias, setFotografias] = useState(fotografiasPredeterminadas);
+
+  useEffect(() => {
+    apiService
+      .obtenerPortalPublico()
+      .then((cfg) => {
+        if (cfg.fotoPresentacionUrl) {
+          setFotoPresentacion(cfg.fotoPresentacionUrl);
+        }
+        if (Array.isArray(cfg.carruselImagenes) && cfg.carruselImagenes.length > 0) {
+          setFotografias(cfg.carruselImagenes);
+          setFotografiaActual(0);
+        }
+      })
+      .catch(() => {
+        // Mantiene fotografías predeterminadas si la API no responde
+      });
+  }, []);
 
   const anterior = () => {
     setFotografiaActual(
@@ -100,12 +120,17 @@ export default function PresentacionProfesional() {
   };
 
   useEffect(() => {
+    if (fotografias.length <= 1) return;
     const intervalo = setInterval(() => {
       setFotografiaActual((actual) => (actual + 1) % fotografias.length);
     }, 5000);
 
     return () => clearInterval(intervalo);
-  }, []);
+  }, [fotografias.length]);
+
+  const indiceSeguro =
+    fotografias.length > 0 ? fotografiaActual % fotografias.length : 0;
+  const fotoActiva = fotografias[indiceSeguro] || fotografiasPredeterminadas[0];
 
   return (
     <section
@@ -246,10 +271,11 @@ export default function PresentacionProfesional() {
               <div className="relative">
                 <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-b from-white/40 to-white/10 shadow-[inset_0_0_20px_rgba(0,0,0,0.06)] border border-white/70">
                   <Image
-                    src="/images/barbara-avatar.jpg"
+                    src={fotoPresentacion}
                     alt="Dra. Bárbara Ccucho Delgado"
                     fill
                     priority
+                    unoptimized={fotoPresentacion.startsWith('data:')}
                     sizes="(max-width: 768px) 90vw, 450px"
                     className="object-cover object-top"
                   />
@@ -344,6 +370,7 @@ export default function PresentacionProfesional() {
                       src={foto.src}
                       alt={foto.titulo}
                       fill
+                      unoptimized={foto.src.startsWith('data:')}
                       sizes="(max-width: 1024px) 90vw, 550px"
                       className={`object-cover ${fotografiaActual === indice ? 'kenburns' : ''}`}
                     />
@@ -369,28 +396,28 @@ export default function PresentacionProfesional() {
                 </button>
 
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/75 to-transparent px-5 pb-5 pt-12">
-                  <p key={fotografiaActual} className="texto-entra text-sm font-bold text-white">
-                    {fotografias[fotografiaActual].titulo}
+                  <p key={indiceSeguro} className="texto-entra text-sm font-bold text-white">
+                    {fotoActiva.titulo}
                   </p>
                 </div>
               </div>
             </div>
 
             <p className="mt-4 min-h-10 text-center text-sm leading-relaxed text-gray-600">
-              {fotografias[fotografiaActual].descripcion}
+              {fotoActiva.descripcion}
             </p>
 
             {/* INDICADORES DEL CARRUSEL */}
             <div className="mt-3 flex justify-center gap-3">
               {fotografias.map((foto, indice) => (
                 <button
-                  key={foto.src}
+                  key={`${foto.src}-${indice}`}
                   type="button"
                   onClick={() => setFotografiaActual(indice)}
                   aria-label={`Ver fotografía ${indice + 1}: ${foto.titulo}`}
-                  aria-current={fotografiaActual === indice}
+                  aria-current={indiceSeguro === indice}
                   className={`h-3 rounded-full transition-all ${
-                    fotografiaActual === indice
+                    indiceSeguro === indice
                       ? 'w-8 bg-fonella-turquesa'
                       : 'w-3 bg-fonella-secundario/40 hover:bg-fonella-turquesa/60'
                   }`}

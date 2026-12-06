@@ -15,15 +15,35 @@ import { UsuariosService } from "./usuarios.service";
 import { CrearPersonalDto } from "./dto/crear-personal.dto";
 import { ActualizarEstadoDto } from "./dto/actualizar-estado.dto";
 import { ActualizarPersonalDto } from "./dto/actualizar-personal.dto";
+import { ActualizarPortalPublicoDto } from "./dto/actualizar-portal-publico.dto";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../../common/guards/roles.guard";
 import { Roles } from "../../common/decorators/roles.decorator";
 
 @Controller("usuarios")
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(RolUsuario.FONOAUDIOLOGA)
 export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
+
+  /**
+   * Endpoint público para obtener las fotos de presentación y carrusel del portal
+   * Ruta: GET /api/v1/usuarios/portal-publico
+   */
+  @Get("portal-publico")
+  obtenerPortalPublico() {
+    return this.usuariosService.obtenerPortalPublico();
+  }
+
+  /**
+   * Endpoint para actualizar la foto de presentación y carrusel del portal público
+   * Ruta: PATCH /api/v1/usuarios/portal-publico
+   * Acceso: Solo FONOAUDIOLOGA
+   */
+  @Patch("portal-publico")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
+  actualizarPortalPublico(@Body() dto: ActualizarPortalPublicoDto) {
+    return this.usuariosService.actualizarPortalPublico(dto);
+  }
 
   /**
    * Endpoint para registrar personal (asistente o fonoaudióloga)
@@ -31,6 +51,8 @@ export class UsuariosController {
    * Acceso: Solo FONOAUDIOLOGA
    */
   @Post("personal")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
   @HttpCode(HttpStatus.CREATED)
   crearPersonal(@Body() dto: CrearPersonalDto) {
     return this.usuariosService.crearPersonal(dto);
@@ -42,6 +64,8 @@ export class UsuariosController {
    * Acceso: Solo FONOAUDIOLOGA
    */
   @Get("personal")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
   listarPersonal() {
     return this.usuariosService.listarPersonal();
   }
@@ -52,6 +76,8 @@ export class UsuariosController {
    * Acceso: Solo FONOAUDIOLOGA
    */
   @Patch("personal/:id")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
   actualizarPersonal(
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Body() dto: ActualizarPersonalDto,
@@ -65,6 +91,8 @@ export class UsuariosController {
    * Acceso: Solo FONOAUDIOLOGA
    */
   @Patch("personal/:id/estado")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
   cambiarEstado(
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Body() dto: ActualizarEstadoDto,
@@ -78,6 +106,8 @@ export class UsuariosController {
    * Acceso: Solo FONOAUDIOLOGA
    */
   @Post("personal/:id/reenviar-activacion")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
   @HttpCode(HttpStatus.OK)
   reenviarActivacion(
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,

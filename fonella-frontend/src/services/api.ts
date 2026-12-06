@@ -715,6 +715,43 @@ export const apiService = {
     return data;
   },
 
+  async obtenerPortalPublico(): Promise<{
+    fotoPresentacionUrl: string | null;
+    carruselImagenes: { src: string; titulo: string; descripcion: string }[] | null;
+  }> {
+    const res = await fetch(`${API_URL}/usuarios/portal-publico`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return { fotoPresentacionUrl: null, carruselImagenes: null };
+    }
+    return res.json();
+  },
+
+  async actualizarPortalPublico(datos: {
+    fotoPresentacionUrl?: string | null;
+    carruselImagenes?: { src: string; titulo: string; descripcion: string }[] | null;
+  }): Promise<{
+    mensaje: string;
+    fotoPresentacionUrl: string | null;
+    carruselImagenes: { src: string; titulo: string; descripcion: string }[] | null;
+  }> {
+    const res = await fetch(`${API_URL}/usuarios/portal-publico`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(datos),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al actualizar fotos del portal');
+    }
+    return data;
+  },
+
   async cambiarEstado(
     id: string,
     estado: 'ACTIVO' | 'INACTIVO',

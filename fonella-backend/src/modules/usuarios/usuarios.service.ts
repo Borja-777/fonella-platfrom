@@ -12,6 +12,7 @@ import { MailService } from "../mail/mail.service";
 import { CrearPersonalDto } from "./dto/crear-personal.dto";
 import { ActualizarEstadoDto } from "./dto/actualizar-estado.dto";
 import { ActualizarPersonalDto } from "./dto/actualizar-personal.dto";
+import { ActualizarPortalPublicoDto } from "./dto/actualizar-portal-publico.dto";
 
 @Injectable()
 export class UsuariosService {
@@ -319,6 +320,72 @@ export class UsuariosService {
     return {
       mensaje: `La cuenta de personal ha sido cambiada a estado ${dto.estado} exitosamente.`,
       usuario: usuarioActualizado,
+    };
+  }
+
+  /**
+   * Obtiene la configuración de fotos públicas del portal (retrato y carrusel)
+   */
+  async obtenerPortalPublico() {
+    const config = await this.prisma.configuracionPortal.findUnique({
+      where: { id: "default" },
+    });
+
+    return {
+      fotoPresentacionUrl: config?.fotoPresentacionUrl ?? null,
+      carruselImagenes: Array.isArray(config?.carruselImagenesJson)
+        ? config?.carruselImagenesJson
+        : null,
+    };
+  }
+
+  /**
+   * Actualiza la foto de presentación y las fotografías del carrusel público
+   */
+  async actualizarPortalPublico(dto: ActualizarPortalPublicoDto) {
+    const dataUpdate: {
+      fotoPresentacionUrl?: string | null;
+      carruselImagenesJson?: object | undefined;
+    } = {};
+
+    if (dto.fotoPresentacionUrl !== undefined) {
+      dataUpdate.fotoPresentacionUrl = dto.fotoPresentacionUrl;
+    }
+
+    if (dto.carruselImagenes !== undefined) {
+      dataUpdate.carruselImagenesJson =
+        dto.carruselImagenes === null
+          ? []
+          : dto.carruselImagenes.map((f) => ({
+              src: f.src,
+              titulo: f.titulo.trim(),
+              descripcion: f.descripcion.trim(),
+            }));
+    }
+
+    const config = await this.prisma.configuracionPortal.upsert({
+      where: { id: "default" },
+      update: dataUpdate,
+      create: {
+        id: "default",
+        fotoPresentacionUrl: dto.fotoPresentacionUrl ?? null,
+        carruselImagenesJson:
+          dto.carruselImagenes && dto.carruselImagenes.length > 0
+            ? dto.carruselImagenes.map((f) => ({
+                src: f.src,
+                titulo: f.titulo.trim(),
+                descripcion: f.descripcion.trim(),
+              }))
+            : undefined,
+      },
+    });
+
+    return {
+      mensaje: "Las fotografías del portal público han sido actualizadas.",
+      fotoPresentacionUrl: config.fotoPresentacionUrl ?? null,
+      carruselImagenes: Array.isArray(config.carruselImagenesJson)
+        ? config.carruselImagenesJson
+        : null,
     };
   }
 }
