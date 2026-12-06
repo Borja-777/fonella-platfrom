@@ -226,10 +226,10 @@ export default function ServiciosPortalPage() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
-              Servicios del Portal Web
+              Servicios del Portal
             </h1>
             <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-              Crea, edita y publica los servicios visibles en el portal público (sin mostrar precios).
+              Gestiona los servicios visibles en la página pública.
             </p>
           </div>
         </div>
@@ -367,13 +367,14 @@ export default function ServiciosPortalPage() {
                   </div>
                 </div>
 
-                {/* Botones de acción: Dejar de mostrar/Publicar, Editar y Eliminar */}
-                <div className="px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                {/* Botones de acción: Ocultar/Publicar, Editar y Eliminar */}
+                <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-1.5">
                   <button
                     type="button"
                     disabled={procesandoId === servicio.id}
                     onClick={() => handleTogglePortal(servicio)}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border flex items-center gap-1.5 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] transition-all cursor-pointer disabled:opacity-50 ${
+                    title={visible ? 'Dejar de mostrar en portal' : 'Publicar en portal'}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border flex items-center gap-1 whitespace-nowrap shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] transition-all cursor-pointer disabled:opacity-50 ${
                       visible
                         ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-400/80'
                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-400/80'
@@ -381,35 +382,35 @@ export default function ServiciosPortalPage() {
                   >
                     {visible ? (
                       <>
-                        <EyeOff className="w-3.5 h-3.5" />
-                        Dejar de mostrar
+                        <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ocultar</span>
                       </>
                     ) : (
                       <>
-                        <Eye className="w-3.5 h-3.5" />
-                        Publicar en portal
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>Publicar</span>
                       </>
                     )}
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       disabled={procesandoId === servicio.id}
                       onClick={() => abrirModalEditar(servicio)}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#F2F9F8] border border-[#136A7B]/40 text-[#094A57] text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#F2F9F8] border border-[#136A7B]/40 text-[#094A57] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
-                      Editar
+                      <Pencil className="w-3.5 h-3.5 shrink-0" />
+                      <span>Editar</span>
                     </button>
                     <button
                       type="button"
                       disabled={procesandoId === servicio.id}
                       onClick={() => setServicioAEliminar(servicio)}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-300 text-rose-700 text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-300 text-rose-700 text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Eliminar
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>Eliminar</span>
                     </button>
                   </div>
                 </div>
@@ -421,7 +422,7 @@ export default function ServiciosPortalPage() {
 
       {/* Modal Crear / Editar Servicio */}
       {modalAbierto && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-slate-100">
             <div className="px-6 py-4 bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -599,7 +600,7 @@ export default function ServiciosPortalPage() {
 
       {/* Modal Confirmación Eliminar */}
       {servicioAEliminar && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm p-5 sm:p-7">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4 border border-slate-100">
             <div className="flex items-center gap-3 text-rose-700">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">

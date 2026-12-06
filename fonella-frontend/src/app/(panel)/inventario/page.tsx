@@ -612,29 +612,17 @@ export default function InventarioPage() {
       )}
 
       {/* 2. Cabecera Principal */}
-      <div className="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
+      <div className="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0AA896] to-[#136A7B] text-white flex items-center justify-center shadow-md shrink-0">
             <Package className="w-6 h-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
-                Control de Inventario y Margen de Ganancia
-              </h1>
-              {esFonoaudiologa ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider border border-emerald-200 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  <span>Control Financiero Total</span>
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-[#0E5666] text-[10px] font-black uppercase tracking-wider border border-teal-200">
-                  Modo Operativo Recepción
-                </span>
-              )}
-            </div>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-black text-[#094A57]">
+              Inventario de Juguetes
+            </h1>
             <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-              Gestión de stock didáctico, precios al público, costos de adquisición y márgenes de rentabilidad neta.
+              Control de stock, ventas y rentabilidad.
             </p>
           </div>
         </div>
@@ -643,7 +631,7 @@ export default function InventarioPage() {
         {esFonoaudiologa && (
           <button
             onClick={abrirModalCrear}
-            className="bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            className="h-[42px] bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Registrar Nuevo Juguete</span>
@@ -1544,7 +1532,7 @@ export default function InventarioPage() {
 
       {/* 5. MODAL: Registrar Nuevo Juguete Didáctico (Solo Fonoaudióloga) */}
       {modalCrearAbierto && (
-        <div className="fixed inset-0 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in overflow-y-auto">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5 sm:p-7 animate-fade-in overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full border border-slate-100 my-8 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
@@ -1838,7 +1826,7 @@ export default function InventarioPage() {
 
       {/* 6. MODAL: Editar Juguete Existente (Solo Fonoaudióloga) */}
       {modalEditarAbierto && jugueteAEditar && (
-        <div className="fixed inset-0 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in overflow-y-auto">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5 sm:p-7 animate-fade-in overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full border border-slate-100 my-8 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
@@ -2128,7 +2116,7 @@ export default function InventarioPage() {
 
       {/* 7. MODAL: Confirmar Eliminación (Soft Delete) */}
       {modalEliminarAbierto && jugueteAEliminar && (
-        <div className="fixed inset-0 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5 sm:p-7 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4 border border-rose-100">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-200 mx-auto">
               <Trash2 className="w-6 h-6" />
@@ -2178,7 +2166,7 @@ export default function InventarioPage() {
 
       {/* 8. MODAL: Registrar Venta Directa (Ambos Roles) */}
       {modalVentaAbierto && jugueteSeleccionado && (
-        <div className="fixed inset-0 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5 sm:p-7 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4 border border-[#136A7B]/10">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
