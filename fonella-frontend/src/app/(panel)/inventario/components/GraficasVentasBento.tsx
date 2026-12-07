@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import ContadorAnimado from '@/components/ui/ContadorAnimado';
 import {
   BarChart3,
   CreditCard,
@@ -284,18 +285,18 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
   let acumuladoPct = 0;
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-5 gi-tab">
       {/* 1. FILA SUPERIOR: 4 KPIs ENRIQUECIDOS (Estilo PharmaLy + Framer) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Total Ingresos + Sparkline */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
+        <div className="tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
                 Total Ingresos
               </div>
               <div className="mt-1 text-xl font-black text-[#094A57] font-mono">
-                ${resumen.totalIngresos.toLocaleString('es-CO')}
+                <ContadorAnimado valor={resumen.totalIngresos} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
               </div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
@@ -329,14 +330,14 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
 
         {/* Margen Neto / Transacciones */}
         {esFonoaudiologa ? (
-          <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
+          <div className="tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
                   Margen Neto
                 </div>
                 <div className="mt-1 text-xl font-black text-[#0AA896] font-mono">
-                  +${resumen.totalGanancia.toLocaleString('es-CO')}
+                  +<ContadorAnimado valor={resumen.totalGanancia} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
                 </div>
               </div>
               <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0AA896] shrink-0">
@@ -348,14 +349,14 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
             </div>
           </div>
         ) : (
-          <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
+          <div className="tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
                   Transacciones
                 </div>
                 <div className="mt-1 text-xl font-black text-purple-800 font-mono">
-                  {resumen.transacciones}
+                  <ContadorAnimado valor={resumen.transacciones} />
                 </div>
               </div>
               <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 shrink-0">
@@ -369,14 +370,14 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
         )}
 
         {/* Unidades Salidas */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
+        <div className="tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
                 Unidades Salidas
               </div>
               <div className="mt-1 text-xl font-black text-sky-700 font-mono">
-                {resumen.totalUnidades} un.
+                <ContadorAnimado valor={resumen.totalUnidades} /> un.
               </div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 shrink-0">
@@ -389,14 +390,14 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
         </div>
 
         {/* Ticket Promedio */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
+        <div className="tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/20 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.12)] flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
                 Ticket Promedio
               </div>
               <div className="mt-1 text-xl font-black text-amber-700 font-mono">
-                ${resumen.ticketPromedio.toLocaleString('es-CO')}
+                <ContadorAnimado valor={resumen.ticketPromedio} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
               </div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
@@ -491,7 +492,7 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
 
                 {/* Relleno suave debajo de Ingresos */}
                 {pathAreaIngresos && (
-                  <path d={pathAreaIngresos} fill="url(#fonellaAreaIngresos)" />
+                  <path d={pathAreaIngresos} fill="url(#fonellaAreaIngresos)" className="gi-aparece" />
                 )}
 
                 {/* Curva de Ingresos */}
@@ -502,6 +503,8 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
                     stroke="#0AA896"
                     strokeWidth="3"
                     strokeLinecap="round"
+                    pathLength={1}
+                    className="gi-trazo"
                   />
                 )}
 
@@ -676,7 +679,7 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
                     Total
                   </div>
                   <div className="text-sm font-black text-[#094A57] font-mono">
-                    ${resumen.totalIngresos.toLocaleString('es-CO')}
+                    <ContadorAnimado valor={resumen.totalIngresos} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
                   </div>
                 </div>
               </div>
@@ -761,7 +764,7 @@ export default function GraficasVentasBento({ ventas, esFonoaudiologa }: Props) 
                     </div>
                     <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all duration-700"
+                        className="h-full rounded-full transition-all duration-700 gi-barra"
                         style={{ width: `${ancho}%`, backgroundColor: color }}
                       />
                     </div>

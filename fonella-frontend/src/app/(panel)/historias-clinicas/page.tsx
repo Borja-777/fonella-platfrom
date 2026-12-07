@@ -1,5 +1,6 @@
 'use client';
 
+import ContadorAnimado from '@/components/ui/ContadorAnimado';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -729,7 +730,7 @@ export default function HistoriasClinicasPage() {
           <button
             type="button"
             onClick={() => abrirNuevaHistoria()}
-            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
+            className="btn-sheen px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4" />
             <span>Abrir Historia Clínica</span>
@@ -778,10 +779,10 @@ export default function HistoriasClinicasPage() {
 
         <div className="flex items-center gap-4 text-xs font-bold text-gray-600">
           <span className="px-3 py-1.5 rounded-xl bg-[#F5ECDD] text-[#094A57]">
-            Expedientes: <strong>{historias.length}</strong>
+            Expedientes: <strong><ContadorAnimado valor={historias.length} duracion={600} /></strong>
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-teal-50 text-[#136A7B]">
-            Pacientes sin HC: <strong>{pacientesSinHistoria.length}</strong>
+            Pacientes sin HC: <strong><ContadorAnimado valor={pacientesSinHistoria.length} duracion={600} /></strong>
           </span>
         </div>
       </div>
@@ -1058,7 +1059,7 @@ export default function HistoriasClinicasPage() {
                   {seccionesAbiertas.anamnesis ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
                 {seccionesAbiertas.anamnesis && (
-                  <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 bg-white">
+                  <div className="gh-acordeon p-4 grid grid-cols-1 md:grid-cols-2 gap-4 bg-white">
                     <div>
                       <label className="block font-extrabold text-[#094A57] mb-1">
                         Motivo de Consulta *
@@ -1106,7 +1107,7 @@ export default function HistoriasClinicasPage() {
                   {seccionesAbiertas.ofa ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
                 {seccionesAbiertas.ofa && (
-                  <div className="p-4 bg-[#EAF5F6]/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="gh-acordeon p-4 bg-[#EAF5F6]/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div>
                       <label className="block font-bold text-gray-700 mb-1">Labios</label>
                       <input
@@ -1226,7 +1227,7 @@ export default function HistoriasClinicasPage() {
                   {seccionesAbiertas.areas ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
                 {seccionesAbiertas.areas && (
-                  <div className="p-4 bg-white grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="gh-acordeon p-4 bg-white grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                       <label className="block font-extrabold text-[#094A57] mb-1">
                         Evaluación del Habla
@@ -1286,7 +1287,7 @@ export default function HistoriasClinicasPage() {
                   {seccionesAbiertas.diagnostico ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
                 {seccionesAbiertas.diagnostico && (
-                  <div className="p-4 bg-white space-y-3">
+                  <div className="gh-acordeon p-4 bg-white space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div>
                         <label className="block font-extrabold text-[#094A57] mb-1">
@@ -1364,7 +1365,7 @@ export default function HistoriasClinicasPage() {
                       type="button"
                       disabled={guardando}
                       onClick={() => handleGuardarHistoria('CERRADA')}
-                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                      className="btn-sheen px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Lock className="w-4 h-4" />
                       <span>Guardar y Finalizar Historia</span>
@@ -1665,7 +1666,7 @@ export default function HistoriasClinicasPage() {
                       <button
                         type="submit"
                         disabled={guardando}
-                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                        className="btn-sheen px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white font-bold flex items-center gap-1.5 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
                         <span>{guardando ? 'Guardando...' : 'Guardar Evolución'}</span>

@@ -52,6 +52,7 @@ import {
   TipoPlantillaSeguimientoJuguete,
 } from '@/utils/whatsapp-link';
 import GraficasVentasBento from './components/GraficasVentasBento';
+import ContadorAnimado from '@/components/ui/ContadorAnimado';
 
 function JugueteThumbnail({ url, nombre }: { url?: string; nombre: string }) {
   const [error, setError] = useState(false);
@@ -900,28 +901,28 @@ export default function InventarioPage() {
       </div>
 
       {vistaActiva === 'catalogo' && (
-        <>
+        <div key="catalogo" className="gi-tab space-y-5">
           {/* 3. Tarjetas Resumen de Métricas (KPIs Catálogo) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Total Productos */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
+        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
           <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0AA896] font-black text-sm">
             <Boxes className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Catálogo</div>
-            <div className="text-sm font-black text-[#094A57]">{totalProductos} Productos</div>
+            <div className="text-sm font-black text-[#094A57]"><ContadorAnimado valor={totalProductos} /> Productos</div>
           </div>
         </div>
 
         {/* Unidades Disponibles */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
+        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
           <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 font-black text-sm">
             <Package className="w-5 h-5" />
           </div>
           <div>
             <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Stock Total</div>
-            <div className="text-sm font-black text-sky-800">{unidadesTotales} Unidades</div>
+            <div className="text-sm font-black text-sky-800"><ContadorAnimado valor={unidadesTotales} /> Unidades</div>
           </div>
         </div>
 
@@ -942,14 +943,14 @@ export default function InventarioPage() {
                   Capital en Stock
                 </div>
                 <div className="text-sm font-black text-emerald-700">
-                  ${valorTotalCosto.toLocaleString('es-CO')}
+                  <ContadorAnimado valor={valorTotalCosto} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
                 </div>
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
         ) : (
-          <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
+          <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
             <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 font-black text-sm">
               <Tag className="w-5 h-5" />
             </div>
@@ -962,7 +963,7 @@ export default function InventarioPage() {
 
         {/* Productos en Alerta de Stock Mínimo */}
         <div
-          className={`bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 ${
+          className={`tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 ${
             productosBajoStock > 0 ? 'border-amber-400 bg-amber-50/40' : 'border-[#136A7B]/25'
           }`}
         >
@@ -978,7 +979,13 @@ export default function InventarioPage() {
           <div>
             <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Alerta de Stock</div>
             <div className={`text-sm font-black ${productosBajoStock > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
-              {productosBajoStock > 0 ? `${productosBajoStock} por reabastecer` : 'Stock saludable'}
+              {productosBajoStock > 0 ? (
+                <>
+                  <ContadorAnimado valor={productosBajoStock} /> por reabastecer
+                </>
+              ) : (
+                'Stock saludable'
+              )}
             </div>
           </div>
         </div>
@@ -1118,9 +1125,15 @@ export default function InventarioPage() {
               {loading ? (
                 <tr>
                   <td colSpan={esFonoaudiologa ? 13 : 8} className="py-12 text-center text-gray-400">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="w-8 h-8 border-3 border-[#0AA896] border-t-transparent rounded-full animate-spin" />
-                      <span className="font-semibold text-xs">Cargando inventario didáctico...</span>
+                    <div className="max-w-3xl mx-auto space-y-2.5" role="status" aria-label="Cargando inventario didáctico">
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <div key={i} className="flex items-center gap-3">
+                          <div className="gi-skel h-9 w-9 rounded-lg shrink-0" />
+                          <div className="gi-skel h-3 flex-1 rounded-full" style={{ opacity: 1 - i * 0.12 }} />
+                          <div className="gi-skel h-3 w-16 rounded-full" />
+                        </div>
+                      ))}
+                      <span className="sr-only">Cargando inventario didáctico...</span>
                     </div>
                   </td>
                 </tr>
@@ -1195,11 +1208,11 @@ export default function InventarioPage() {
                       {/* Stock Disponible con Alertas (HU-002) */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         {estaAgotado ? (
-                          <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[10px] uppercase tracking-wide border border-rose-300 flex items-center gap-1 w-max">
+                          <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[10px] uppercase tracking-wide border border-rose-300 flex items-center gap-1 w-max gi-pulso-rojo">
                             <span>⛔ Agotado (0 un.)</span>
                           </span>
                         ) : stockBajo ? (
-                          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] uppercase tracking-wide border border-amber-300 flex items-center gap-1 w-max animate-pulse">
+                          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] uppercase tracking-wide border border-amber-300 flex items-center gap-1 w-max gi-pulso-ambar">
                             <AlertTriangle className="w-3 h-3 text-amber-600" />
                             <span>⚠️ Stock Bajo ({j.stockDisponible} un.)</span>
                           </span>
@@ -1327,7 +1340,7 @@ export default function InventarioPage() {
           </table>
         </div>
       </div>
-      </>
+      </div>
       )}
 
       {/* VISTA: HISTORIAL Y GRÁFICAS DE VENTAS */}
@@ -1336,7 +1349,7 @@ export default function InventarioPage() {
       )}
 
       {vistaActiva === 'historial' && (
-        <div className="space-y-6 animate-fade-in">
+        <div key="historial" className="space-y-6 gi-tab">
           {/* 3. Tabla Detallada del Historial de Ventas */}
           <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
@@ -1363,7 +1376,7 @@ export default function InventarioPage() {
                   type="button"
                   onClick={handleExportarVentasCsv}
                   disabled={ventasFiltradas.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/25 bg-white hover:bg-teal-50 px-3 py-1.5 text-xs font-bold text-[#094A57] transition-all cursor-pointer disabled:opacity-40"
+                  className="gi-accion inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/25 bg-white hover:bg-teal-50 px-3 py-1.5 text-xs font-bold text-[#094A57] transition-all cursor-pointer disabled:opacity-40"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#0AA896]" />
                   <span>Exportar CSV</span>
@@ -1451,7 +1464,7 @@ export default function InventarioPage() {
                     <tr>
                       <td colSpan={esFonoaudiologa ? 12 : 11} className="py-12 text-center text-gray-400">
                         <div className="flex flex-col items-center justify-center gap-2">
-                          <ShoppingCart className="w-8 h-8 text-gray-300" />
+                          <ShoppingCart className="w-8 h-8 text-gray-300 pop-in" />
                           <span className="font-semibold text-xs">No se encontraron ventas registradas.</span>
                           <button
                             onClick={() => setVistaActiva('catalogo')}
@@ -1505,10 +1518,10 @@ export default function InventarioPage() {
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
                                 v.metodoPago === 'EFECTIVO'
-                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  ? 'gi-chip gi-chip-emerald'
                                   : v.metodoPago === 'TRANSFERENCIA'
-                                  ? 'bg-sky-100 text-sky-800 border-sky-200'
-                                  : 'bg-purple-100 text-purple-800 border-purple-200'
+                                  ? 'gi-chip gi-chip-sky'
+                                  : 'gi-chip gi-chip-purple'
                               }`}
                             >
                               {v.metodoPago}
@@ -1538,7 +1551,7 @@ export default function InventarioPage() {
                               type="button"
                               onClick={() => handleImprimirComprobanteVenta(v)}
                               title="Imprimir o guardar comprobante PDF"
-                              className="inline-flex items-center gap-1 rounded-xl border border-[#136A7B]/25 bg-white hover:bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-[#094A57] transition-colors cursor-pointer"
+                              className="gi-accion inline-flex items-center gap-1 rounded-xl border border-[#136A7B]/25 bg-white hover:bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-[#094A57] transition-colors cursor-pointer"
                             >
                               <Printer className="w-3.5 h-3.5 text-[#0AA896]" />
                               <span>PDF</span>
@@ -1556,7 +1569,7 @@ export default function InventarioPage() {
       )}
 
       {vistaActiva === 'consultas' && (
-        <div className="space-y-4 animate-fade-in">
+        <div key="consultas" className="space-y-4 gi-tab">
           <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] overflow-hidden">
             <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -1658,8 +1671,8 @@ export default function InventarioPage() {
                   {consultasFiltradas.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="py-12 text-center text-gray-400">
-                        <Package className="w-10 h-10 mx-auto mb-2 text-gray-300" />
-                        No hay consultas web registradas en esta vista.
+                        <Package className="w-10 h-10 mx-auto mb-2 text-gray-300 pop-in" />
+                        <span className="font-semibold text-xs">No hay consultas web registradas en esta vista.</span>
                       </td>
                     </tr>
                   ) : (
@@ -1739,22 +1752,23 @@ export default function InventarioPage() {
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             {c.estado === 'PENDIENTE' && (
-                              <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-black text-amber-700">
+                              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-black pop-in gi-chip gi-chip-amber">
+                                <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-amber-500 gi-pulso-ambar" aria-hidden="true" />
                                 Pendiente
                               </span>
                             )}
                             {c.estado === 'LISTA_ESPERA' && (
-                              <span className="inline-flex items-center rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[10.5px] font-black text-rose-700">
+                              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-black pop-in gi-chip gi-chip-rose">
                                 Lista de espera
                               </span>
                             )}
                             {c.estado === 'ATENDIDA' && (
-                              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-black text-slate-600">
+                              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-black pop-in gi-chip gi-chip-slate">
                                 Atendida
                               </span>
                             )}
                             {c.estado === 'CONVERTIDA_VENTA' && (
-                              <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-black text-emerald-700">
+                              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-black pop-in gi-chip gi-chip-emerald">
                                 Vendida
                               </span>
                             )}
@@ -1771,7 +1785,7 @@ export default function InventarioPage() {
                                   )}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-xl bg-[#00E676] hover:bg-[#00d46a] px-2.5 py-1.5 text-[11px] font-black text-[#05331c] shadow-xs"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-[#00E676] hover:bg-[#00d46a] px-2.5 py-1.5 text-[11px] font-black text-[#05331c] shadow-xs gi-accion"
                                 >
                                   <MessageCircle className="w-3.5 h-3.5" />
                                   Avisar stock
@@ -1782,7 +1796,7 @@ export default function InventarioPage() {
                                   type="button"
                                   disabled={procesandoConsultaId === c.id}
                                   onClick={() => abrirModalConvertirVenta(c)}
-                                  className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs cursor-pointer disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs cursor-pointer btn-sheen gi-accion disabled:opacity-50"
                                 >
                                   <ShoppingCart className="w-3.5 h-3.5" />
                                   Convertir en Venta

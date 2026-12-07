@@ -99,7 +99,7 @@ export default function VistaSemanalAgenda({
               <button
                 type="button"
                 onClick={() => onVerDetalle(cita)}
-                className={`w-full text-left p-2 rounded-xl border text-[11px] transition-all cursor-pointer ${
+                className={`gh-cita w-full text-left p-2 rounded-xl border text-[11px] transition-all cursor-pointer ${
                   esCancelada
                     ? 'bg-rose-50 border-rose-300 hover:border-rose-400 text-rose-900'
                     : esAsistida
@@ -155,7 +155,7 @@ export default function VistaSemanalAgenda({
             <button
               type="button"
               onClick={() => onAgendarEnCelda(d.fecha, hora)}
-              className="w-full h-12 rounded-xl border border-dashed border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-400 hover:text-teal-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+              className="gh-libre w-full h-12 rounded-xl border border-dashed border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-400 hover:text-teal-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               Libre
@@ -182,7 +182,7 @@ export default function VistaSemanalAgenda({
                   <button
                     type="button"
                     onClick={() => onSeleccionarDia(d.fecha)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+                    className={`gh-dia px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
                       d.festivo
                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
                         : esHoy
