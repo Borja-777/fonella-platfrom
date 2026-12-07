@@ -15,6 +15,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import Reveal from '@/components/ui/Reveal';
+import ContadorAnimado from '@/components/ui/ContadorAnimado';
 import { apiService, ServicioTerapeutico } from '@/services/api';
 
 const MAX_IMAGEN_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -237,7 +239,7 @@ export default function ServiciosPortalPage() {
         <button
           type="button"
           onClick={abrirModalCrear}
-          className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+          className="btn-sheen px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center gap-2 shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Crear Servicio
@@ -278,8 +280,8 @@ export default function ServiciosPortalPage() {
 
       {/* Barra de búsqueda y resumen */}
       <div className="bg-white/95 rounded-2xl p-4 border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="relative flex-1 max-w-md group">
+          <Search className="w-4 h-4 text-slate-400 group-focus-within:text-[#0AA896] transition-colors absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={busqueda}
@@ -290,35 +292,43 @@ export default function ServiciosPortalPage() {
         </div>
         <div className="flex items-center gap-2 text-xs font-bold">
           <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Visibles en portal: {totalPublicados}
+            Visibles en portal: <ContadorAnimado valor={totalPublicados} duracion={600} />
           </span>
           <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-            Total: {servicios.length}
+            Total: <ContadorAnimado valor={servicios.length} duracion={600} />
           </span>
         </div>
       </div>
 
       {/* Cuadrícula de Servicios */}
       {cargando ? (
-        <div className="bg-white/95 rounded-3xl p-12 text-center text-slate-500 flex flex-col items-center gap-2 border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
-          <Loader2 className="w-7 h-7 animate-spin text-teal-600" />
-          <span className="text-xs font-semibold">Cargando servicios...</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Cargando servicios">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="gp-skel-card bg-white/95 rounded-3xl border border-[#136A7B]/25 overflow-hidden">
+              <div className="gp-skel h-36 w-full" />
+              <div className="p-5 space-y-3">
+                <div className="gp-skel h-4 w-2/3 rounded-full" />
+                <div className="gp-skel h-3 w-full rounded-full" />
+                <div className="gp-skel h-3 w-4/5 rounded-full" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : serviciosFiltrados.length === 0 ? (
         <div className="bg-white/95 rounded-3xl p-12 text-center text-slate-500 border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
-          <BriefcaseMedical className="w-9 h-9 text-teal-500 mx-auto mb-2 opacity-70" />
+          <div className="gp-vacio-ico mx-auto mb-3"><BriefcaseMedical className="w-8 h-8 text-teal-600" /></div>
           <p className="text-sm font-bold text-slate-700">
             No se encontraron servicios con ese criterio.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {serviciosFiltrados.map((servicio) => {
+          {serviciosFiltrados.map((servicio, idx) => {
             const visible = servicio.publicadoPortal ?? true;
             return (
+              <Reveal key={servicio.id} delay={Math.min(idx, 8) * 50} className="h-full [&>*]:h-full">
               <div
-                key={servicio.id}
-                className={`bg-white/95 rounded-3xl border shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] overflow-hidden flex flex-col justify-between transition-all ${
+                className={`tarjeta-viva bg-white/95 rounded-3xl border shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] overflow-hidden flex flex-col justify-between transition-all ${
                   visible ? 'border-[#136A7B]/25' : 'border-amber-400/80 opacity-95'
                 }`}
               >
@@ -415,6 +425,7 @@ export default function ServiciosPortalPage() {
                   </div>
                 </div>
               </div>
+              </Reveal>
             );
           })}
         </div>
@@ -551,7 +562,7 @@ export default function ServiciosPortalPage() {
                 <button
                   type="button"
                   onClick={() => setPublicadoPortal((v) => !v)}
-                  className={`px-3.5 py-2 rounded-xl font-extrabold border transition-colors cursor-pointer shrink-0 ${
+                  className={`px-3.5 py-2 rounded-xl font-extrabold border transition-all duration-200 active:scale-95 cursor-pointer shrink-0 ${
                     publicadoPortal
                       ? 'bg-emerald-600 text-white border-emerald-600'
                       : 'bg-white text-slate-600 border-slate-300'

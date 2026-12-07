@@ -751,7 +751,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
         <div className="fixed inset-0 md:left-64 lg:left-72 bg-gradient-to-br from-[#FAF6F0]/75 via-[#F5ECDD]/60 to-[#FAF6F0]/80 backdrop-blur-[1.5px] pointer-events-none" />
 
-        <main className="relative z-10 flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-7 xl:p-8 max-w-[1600px] mx-auto">
+        <main className="panel-contenido relative z-10 flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-7 xl:p-8 max-w-[1600px] mx-auto">
           {children}
         </main>
       </div>
