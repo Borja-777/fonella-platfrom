@@ -754,3 +754,216 @@ html.dark .bg-amber-50,
 html.dark .bg-amber-100 {
   background-color: rgba(245, 158, 11, 0.16) !important;
 }
+
+/* ============================================================
+   PANEL ADMINISTRATIVO: base visual común
+   (se apoya en las mismas animaciones del portal público)
+   ============================================================ */
+
+/* Los bloques de primer nivel de cada página entran escalonados */
+@keyframes panel-bloque {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.panel-contenido > div > *:not(.fixed) {
+  animation: panel-bloque 0.55s var(--ease-fonella) both;
+}
+.panel-contenido > div > *:nth-child(1) { animation-delay: 0ms; }
+.panel-contenido > div > *:nth-child(2) { animation-delay: 70ms; }
+.panel-contenido > div > *:nth-child(3) { animation-delay: 140ms; }
+.panel-contenido > div > *:nth-child(4) { animation-delay: 210ms; }
+.panel-contenido > div > *:nth-child(5) { animation-delay: 280ms; }
+.panel-contenido > div > *:nth-child(n+6) { animation-delay: 340ms; }
+
+/* Barrita de acento que se dibuja bajo el título de cada página */
+.panel-contenido h1::after {
+  content: '';
+  display: block;
+  width: 2.75rem;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #0aa896, #df9b78);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: subrayar 0.9s var(--ease-fonella) 0.45s forwards;
+}
+
+/* Tablas: filas que aparecen suavemente y acento lateral al pasar el cursor */
+@keyframes fila-entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.panel-contenido tbody tr {
+  animation: fila-entra 0.4s ease-out both;
+  transition: background-color 0.2s ease, box-shadow 0.25s ease;
+}
+.panel-contenido tbody tr:nth-child(1) { animation-delay: 30ms; }
+.panel-contenido tbody tr:nth-child(2) { animation-delay: 60ms; }
+.panel-contenido tbody tr:nth-child(3) { animation-delay: 90ms; }
+.panel-contenido tbody tr:nth-child(4) { animation-delay: 120ms; }
+.panel-contenido tbody tr:nth-child(5) { animation-delay: 150ms; }
+.panel-contenido tbody tr:nth-child(6) { animation-delay: 180ms; }
+.panel-contenido tbody tr:nth-child(7) { animation-delay: 210ms; }
+.panel-contenido tbody tr:nth-child(8) { animation-delay: 240ms; }
+.panel-contenido tbody tr:nth-child(n+9) { animation-delay: 270ms; }
+.panel-contenido tbody tr:hover {
+  box-shadow: inset 3px 0 0 #0aa896;
+}
+
+/* Utilidad: tarjeta que se eleva al pasar el cursor */
+.tarjeta-viva {
+  transition: transform 0.3s var(--ease-fonella), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.tarjeta-viva:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px -12px rgba(19, 106, 123, 0.28);
+  border-color: rgba(10, 168, 150, 0.5);
+}
+
+/* Modales: el fondo hace fade y el cuadro aparece con un pequeño "pop" */
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.965); }
+  to { opacity: 1; transform: none; }
+}
+.fixed.inset-0.z-50,
+.fixed.inset-0.z-\[70\] {
+  animation: overlay-in 0.25s ease-out both;
+}
+.fixed.inset-0.z-50 > div,
+.fixed.inset-0.z-\[70\] > div {
+  animation: modal-pop 0.38s var(--ease-fonella) both;
+}
+
+/* Sidebar: ícono que reacciona y entrada escalonada de las opciones */
+aside nav a svg {
+  transition: transform 0.25s var(--ease-fonella);
+}
+aside nav a:hover svg {
+  transform: translateX(2px) scale(1.14) rotate(-4deg);
+}
+@keyframes sidebar-item-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+aside nav > * {
+  animation: sidebar-item-in 0.5s var(--ease-fonella) both;
+}
+aside nav > *:nth-child(1) { animation-delay: 60ms; }
+aside nav > *:nth-child(2) { animation-delay: 110ms; }
+aside nav > *:nth-child(3) { animation-delay: 160ms; }
+aside nav > *:nth-child(4) { animation-delay: 210ms; }
+aside nav > *:nth-child(5) { animation-delay: 260ms; }
+aside nav > *:nth-child(n+6) { animation-delay: 310ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-contenido > div > *:not(.fixed),
+  .panel-contenido tbody tr,
+  .fixed.inset-0.z-50,
+  .fixed.inset-0.z-50 > div,
+  .fixed.inset-0.z-\[70\],
+  .fixed.inset-0.z-\[70\] > div,
+  aside nav > * { animation: none !important; }
+  .panel-contenido h1::after { animation: none; transform: scaleX(1); }
+  .tarjeta-viva:hover { transform: none; }
+  aside nav a:hover svg { transform: none; }
+}
+
+/* ===== Grupo gp-: personal / pacientes / servicios ===== */
+.btn-sheen:focus-visible { outline: 2px solid #0AA896; outline-offset: 2px; }
+
+/* ===== gh-: agenda + historias clínicas ===== */
+@keyframes gh-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gh-cita { animation: gh-entra 0.35s var(--ease-fonella) both; }
+.gh-cita:hover { box-shadow: 0 6px 14px -4px rgba(9, 74, 87, 0.25); filter: saturate(1.1); }
+.gh-cita:focus-visible, .gh-libre:focus-visible, .gh-dia:focus-visible, .gh-nav:focus-visible { outline: 2px solid #14B8A6; outline-offset: 2px; }
+.gh-libre:hover { box-shadow: inset 0 0 0 1px rgba(20, 184, 166, 0.25); }
+.gh-libre:active, .gh-nav:active, .gh-dia:active { transform: scale(0.96); }
+.gh-libre, .gh-nav, .gh-dia { transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s, transform .15s; }
+.gh-item { animation: gh-entra 0.35s var(--ease-fonella) both; animation-delay: calc(var(--d, 0) * 45ms); }
+.gh-acordeon { animation: gh-entra 0.3s var(--ease-fonella) both; }
+@media (prefers-reduced-motion: reduce) {
+  .gh-cita, .gh-item, .gh-acordeon { animation: none; }
+  .gh-libre:active, .gh-nav:active, .gh-dia:active { transform: none; }
+}
+
+/* ===== Inventario (gi-) ===== */
+@keyframes gi-tab-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes gi-trazo { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes gi-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gi-barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes gi-pulso { 0%, 100% { box-shadow: 0 0 0 0 var(--gi-halo, rgba(245,158,11,0.45)); } 50% { box-shadow: 0 0 0 5px rgba(0,0,0,0); } }
+.gi-tab { animation: gi-tab-in 0.3s ease-out both; }
+.gi-trazo { animation: gi-trazo 0.9s ease-out both; }
+.gi-aparece { animation: gi-aparece 0.8s ease-out 0.3s both; }
+.gi-barra { transform-origin: left center; animation: gi-barra 0.7s ease-out both; }
+.gi-pulso-ambar { --gi-halo: rgba(245,158,11,0.5); animation: gi-pulso 2.4s ease-in-out infinite; }
+.gi-pulso-rojo { --gi-halo: rgba(244,63,94,0.4); animation: gi-pulso 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .gi-tab, .gi-trazo, .gi-aparece, .gi-barra, .gi-pulso-ambar, .gi-pulso-rojo { animation: none !important; }
+}
+
+/* Avatares con iniciales: degradado turquesa */
+.gp-avatar {
+  background: linear-gradient(135deg, #CFEFE8, #9ED8D0);
+  color: #094A57;
+  border: 1px solid rgba(19, 106, 123, 0.25);
+  transition: transform 0.25s var(--ease-fonella), box-shadow 0.25s ease;
+}
+tr:hover .gp-avatar { transform: scale(1.07); box-shadow: 0 4px 10px -2px rgba(19, 106, 123, 0.3); }
+html.dark .gp-avatar { background: linear-gradient(135deg, #136A7B, #0AA896); color: #fff; border-color: rgba(255,255,255,0.25); }
+
+/* Botones de acción de fila */
+.gp-accion { transition: transform 0.2s var(--ease-fonella), box-shadow 0.2s ease, background-color 0.2s ease; }
+.gp-accion:hover { transform: translateY(-1px); }
+.gp-accion:active { transform: scale(0.96); }
+.gp-accion:focus-visible { outline: 2px solid #0AA896; outline-offset: 2px; }
+
+/* Skeleton con shimmer suave */
+.gp-skel {
+  background: linear-gradient(90deg, #e6eef0 25%, #f4f8f9 50%, #e6eef0 75%);
+  background-size: 200% 100%;
+  animation: gp-shimmer 1.4s ease-in-out infinite;
+}
+html.dark .gp-skel { background: linear-gradient(90deg, rgba(255,255,255,0.07) 25%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.07) 75%); background-size: 200% 100%; }
+@keyframes gp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Icono de estado vacío */
+.gp-vacio-ico {
+  width: 56px; height: 56px; border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center;
+  background: #E6F5F1;
+  animation: gp-flota 3.2s ease-in-out infinite;
+}
+@keyframes gp-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+html.dark .gp-vacio-ico { background: rgba(10, 168, 150, 0.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-skel, .gp-vacio-ico { animation: none; }
+  .gp-accion:hover, .gp-accion:active, tr:hover .gp-avatar { transform: none; }
+}
+
+/* ===== Inventario (gi-) · chips, acciones y skeleton ===== */
+.gi-chip { border-width: 1px; border-style: solid; }
+.gi-chip-amber { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.gi-chip-rose { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+.gi-chip-slate { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+.gi-chip-emerald { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.gi-chip-sky { background: #f0f9ff; border-color: #7dd3fc; color: #075985; }
+.gi-chip-purple { background: #faf5ff; border-color: #d8b4fe; color: #6b21a8; }
+html.dark .gi-chip-amber { background: rgba(245,158,11,0.18) !important; border-color: rgba(252,211,77,0.45); color: #fde68a !important; }
+html.dark .gi-chip-rose { background: rgba(244,63,94,0.18) !important; border-color: rgba(253,164,175,0.45); color: #fecdd3 !important; }
+html.dark .gi-chip-slate { background: rgba(148,163,184,0.18) !important; border-color: rgba(203,213,225,0.35); color: #e2e8f0 !important; }
+html.dark .gi-chip-emerald { background: rgba(16,185,129,0.18) !important; border-color: rgba(110,231,183,0.45); color: #a7f3d0 !important; }
+html.dark .gi-chip-sky { background: rgba(14,165,233,0.18) !important; border-color: rgba(125,211,252,0.45); color: #bae6fd !important; }
+html.dark .gi-chip-purple { background: rgba(168,85,247,0.2) !important; border-color: rgba(216,180,254,0.45); color: #e9d5ff !important; }
+.gi-accion { transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease; }
+.gi-accion:hover { transform: translateY(-1px); box-shadow: 0 6px 14px -4px rgba(9,74,87,0.35); }
+.gi-accion:active { transform: translateY(0); }
+@keyframes gi-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.gi-skel { background: linear-gradient(90deg, rgba(148,163,184,0.18) 25%, rgba(148,163,184,0.34) 50%, rgba(148,163,184,0.18) 75%); background-size: 200% 100%; animation: gi-shimmer 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gi-skel { animation: none; } .gi-accion { transition: none; } .gi-accion:hover { transform: none; } }

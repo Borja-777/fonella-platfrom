@@ -507,7 +507,7 @@ export default function PersonalPage() {
           {/* Botón de Registrar Nueva Secretaria */}
           <button
             onClick={abrirModalCrear}
-            className="h-[42px] bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            className="btn-sheen h-[42px] bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white px-5 rounded-2xl font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Registrar Nueva Secretaria</span>
@@ -555,7 +555,15 @@ export default function PersonalPage() {
       <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden w-full">
         {loading ? (
           <div className="p-16 text-center text-gray-500">
-            <div className="w-8 h-8 border-4 border-[#0AA896] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <div className="space-y-3 mb-5 max-w-2xl mx-auto" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="gp-skel h-9 w-9 rounded-full shrink-0" />
+                  <div className="gp-skel h-4 flex-1 rounded-full" />
+                  <div className="gp-skel h-4 w-20 rounded-full" />
+                </div>
+              ))}
+            </div>
             <p className="text-xs font-semibold text-[#136A7B]">
               Cargando cuentas de personal desde PostgreSQL...
             </p>
@@ -621,7 +629,7 @@ export default function PersonalPage() {
                               className="w-9 h-9 rounded-full object-cover border border-[#136A7B]/30 shadow-xs ring-2 ring-emerald-50 shrink-0 bg-white"
                             />
                           ) : (
-                            <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs bg-[#DF9B78]/15 text-[#B86E47] border border-[#DF9B78]/30 shrink-0">
+                            <div className="gp-avatar w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0">
                               {u.nombreCompleto.charAt(0)}
                             </div>
                           )}
@@ -668,7 +676,7 @@ export default function PersonalPage() {
                       {/* Estado */}
                       <td className="py-3 px-2 sm:px-3 whitespace-nowrap">
                         {activo ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">
+                          <span className="pop-in inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                             <span>ACTIVO</span>
                           </span>
@@ -707,7 +715,7 @@ export default function PersonalPage() {
                             <button
                               type="button"
                               onClick={() => abrirModalEditar(u)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#136A7B]/40 text-[#094A57] hover:bg-[#F2F9F8] transition-all text-xs font-bold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] cursor-pointer bg-white"
+                              className="gp-accion inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#136A7B]/40 text-[#094A57] hover:bg-[#F2F9F8] transition-all text-xs font-bold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] cursor-pointer bg-white"
                               title="Editar información"
                             >
                               <Pencil className="w-3.5 h-3.5 text-[#094A57]" />

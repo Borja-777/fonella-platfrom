@@ -35,6 +35,7 @@ import ModalAccionCita from './components/ModalAccionCita';
 import ModalAgendarCita from './components/ModalAgendarCita';
 import ModalDetalleCita from './components/ModalDetalleCita';
 import VistaSemanalAgenda from './components/VistaSemanalAgenda';
+import ContadorAnimado from '@/components/ui/ContadorAnimado';
 import {
   calcularEdadDesdeFecha,
   desplazarFecha,
@@ -301,7 +302,7 @@ export default function AgendaPage() {
                   desplazarFecha(f, vistaActiva === 'SEMANA' ? -7 : -1),
                 )
               }
-              className="p-1.5 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
+              className="gh-nav p-1.5 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
               title={vistaActiva === 'SEMANA' ? 'Semana anterior' : 'Día anterior'}
             >
               <ChevronLeft className="w-4 h-4" />
@@ -319,7 +320,7 @@ export default function AgendaPage() {
                   desplazarFecha(f, vistaActiva === 'SEMANA' ? 7 : 1),
                 )
               }
-              className="p-1.5 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
+              className="gh-nav p-1.5 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
               title={vistaActiva === 'SEMANA' ? 'Semana siguiente' : 'Día siguiente'}
             >
               <ChevronRight className="w-4 h-4" />
@@ -329,7 +330,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => setFechaSeleccionada(obtenerHoyColombia())}
-            className="h-[42px] px-5 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-[#136A7B]/35 text-teal-900 text-xs sm:text-sm font-bold shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.28)] transition-all flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
+            className="gh-nav h-[42px] px-5 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-[#136A7B]/35 text-teal-900 text-xs sm:text-sm font-bold shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20),0_2px_6px_-1px_rgba(9,74,87,0.12)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.28)] transition-all flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
           >
             Hoy
           </button>
@@ -337,7 +338,7 @@ export default function AgendaPage() {
           <button
             type="button"
             onClick={() => abrirModalConHora(undefined)}
-            className="h-[42px] px-5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+            className="btn-sheen h-[42px] px-5 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nueva Cita
@@ -355,7 +356,7 @@ export default function AgendaPage() {
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-extrabold text-xl shrink-0">
-                {citas.length}
+                <ContadorAnimado valor={citas.length} duracion={600} />
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -376,7 +377,7 @@ export default function AgendaPage() {
           >
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-extrabold text-xl shrink-0">
-                {citasSemana.length}
+                <ContadorAnimado valor={citasSemana.length} duracion={600} />
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -412,7 +413,7 @@ export default function AgendaPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white/95 rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
                 <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-extrabold text-lg">
-                  {citas.length}
+                  <ContadorAnimado valor={citas.length} duracion={600} />
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -462,7 +463,7 @@ export default function AgendaPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white/95 rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
                 <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-extrabold text-lg">
-                  {citasSemana.length}
+                  <ContadorAnimado valor={citasSemana.length} duracion={600} />
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">

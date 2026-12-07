@@ -354,10 +354,11 @@ export default function BandejaRecordatorios({
               </div>
             ) : (
               <div className="space-y-3">
-                {proximas.map((item) => (
+                {proximas.map((item, idx) => (
                   <div
                     key={item.id}
-                    className={`p-4 rounded-2xl border transition-all ${
+                    style={{ '--d': Math.min(idx, 8) } as React.CSSProperties}
+                    className={`gh-item p-4 rounded-2xl border transition-all ${
                       item.falloNotificacion
                         ? 'bg-rose-50/40 border-rose-200'
                         : 'bg-slate-50/70 border-slate-200'

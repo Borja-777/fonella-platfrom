@@ -33,6 +33,7 @@ import {
   validarTelefonoColombia,
   validarTextoPersonaColombia,
 } from '@/utils/validaciones-colombia';
+import ContadorAnimado from '@/components/ui/ContadorAnimado';
 import FormularioPaciente from '@/components/pacientes/FormularioPaciente';
 
 export default function PacientesPage() {
@@ -342,7 +343,7 @@ export default function PacientesPage() {
               <Users size={17} className="text-[#0AA896]" />
               <span>Pacientes</span>
               <span className="rounded-full bg-[#E6F5F1] px-2 py-0.5 text-xs font-black text-[#094A57]">
-                {pacientes.length}
+                <ContadorAnimado valor={pacientes.length} duracion={600} />
               </span>
             </div>
 
@@ -366,7 +367,7 @@ export default function PacientesPage() {
             <button
               type="button"
               onClick={() => setModalNuevoPaciente(true)}
-              className="h-[42px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
+              className="btn-sheen h-[42px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
             >
               <Plus size={18} />
               Nuevo paciente
@@ -379,10 +380,10 @@ export default function PacientesPage() {
         {/* Buscador */}
         <div className="rounded-2xl border border-[#136A7B]/25 bg-white p-4 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] md:p-6">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
+            <div className="relative flex-1 group">
               <Search
                 size={20}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#0AA896] transition-colors"
               />
 
               <input
@@ -443,13 +444,18 @@ export default function PacientesPage() {
           </div>
 
           {cargando ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
-              <LoaderCircle size={32} className="animate-spin text-[#0AA896]" />
-              <p className="text-sm">Cargando pacientes...</p>
+            <div className="p-5 space-y-3" aria-busy="true" aria-label="Cargando pacientes">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="gp-skel h-10 w-10 rounded-full shrink-0" />
+                  <div className="gp-skel h-4 flex-1 rounded-full" />
+                  <div className="gp-skel h-4 w-24 rounded-full hidden sm:block" />
+                </div>
+              ))}
             </div>
           ) : pacientes.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#E6F5F1] text-[#0AA896]">
+              <div className="gp-vacio-ico mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#E6F5F1] text-[#0AA896]">
                 <UserRound size={30} />
               </div>
               <h3 className="font-semibold text-gray-700">
@@ -527,7 +533,7 @@ export default function PacientesPage() {
                       >
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6F5F1] text-sm font-bold text-[#136A7B]">
+                            <div className="gp-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold">
                               {paciente.nombres.charAt(0)}
                               {paciente.apellidos.charAt(0)}
                             </div>
@@ -576,7 +582,7 @@ export default function PacientesPage() {
 
                         <td className="px-5 py-4">
                           {paciente.estado === 'ACTIVO' ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">
+                            <span className="pop-in inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                               <span>ACTIVO</span>
                             </span>
@@ -591,7 +597,7 @@ export default function PacientesPage() {
                       <button
                         type="button"
                         onClick={() => setPacienteEditar(paciente)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
+                        className="gp-accion inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
                       >
                         <Pencil size={13} />
                         Editar
