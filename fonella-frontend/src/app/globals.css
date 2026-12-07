@@ -967,3 +967,53 @@ html.dark .gi-chip-purple { background: rgba(168,85,247,0.2) !important; border-
 @keyframes gi-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .gi-skel { background: linear-gradient(90deg, rgba(148,163,184,0.18) 25%, rgba(148,163,184,0.34) 50%, rgba(148,163,184,0.18) 75%); background-size: 200% 100%; animation: gi-shimmer 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .gi-skel { animation: none; } .gi-accion { transition: none; } .gi-accion:hover { transform: none; } }
+
+/* ===== Pantalla de bienvenida estilo iPhone ("hello") ===== */
+@keyframes bienvenida-overlay {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes bienvenida-trazo {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translateY(6px) scale(0.98);
+  }
+  20% {
+    opacity: 1;
+  }
+  58% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0);
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(1.015);
+  }
+}
+.bienvenida-iphone-overlay {
+  animation: bienvenida-overlay 2.7s ease-in-out forwards;
+}
+.bienvenida-iphone-texto {
+  font-family: var(--font-bienvenida), cursive;
+  color: #ffffff;
+  font-weight: 400;
+  -webkit-text-stroke: 0.75px #ffffff;
+  letter-spacing: 0.015em;
+  animation: bienvenida-trazo 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bienvenida-iphone-overlay,
+  .bienvenida-iphone-texto {
+    animation: none;
+    clip-path: none;
+    opacity: 1;
+  }
+}

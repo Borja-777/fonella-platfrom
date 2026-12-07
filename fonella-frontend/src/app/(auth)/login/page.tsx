@@ -85,6 +85,11 @@ export default function LoginPage() {
       // Guardamos la cookie de rol para el middleware de Next.js
       document.cookie = `fonella_rol=${data.usuario.rol}; path=/; max-age=86400; SameSite=Strict`;
 
+      // Activar saludo de bienvenida al entrar al panel
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('fonella_bienvenida_pendiente', '1');
+      }
+
       // Redirigir según el rol
       if (data.usuario.rol === 'FONOAUDIOLOGA') {
         router.push('/personal');
