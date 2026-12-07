@@ -1,5 +1,12 @@
 ﻿import type { Metadata } from "next";
+import { Sacramento } from "next/font/google";
 import "./globals.css";
+
+const fuenteBienvenida = Sacramento({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400"],
+  variable: "--font-bienvenida",
+});
 
 export const metadata: Metadata = {
   title: "FONELLA | Centro Integral de FonoaudiologÃ­a",
@@ -13,7 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className={fuenteBienvenida.variable} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

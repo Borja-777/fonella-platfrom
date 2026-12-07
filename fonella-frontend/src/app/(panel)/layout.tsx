@@ -21,6 +21,7 @@ import {
   BarChart3,
   History,
   ChevronDown,
+  Sparkles,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 import { useInactividad } from '@/hooks/useInactividad';
@@ -37,6 +38,40 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const [consultasJuguetesCount, setConsultasJuguetesCount] = useState(0);
   const [inventarioTab, setInventarioTab] = useState<'catalogo' | 'graficas' | 'historial' | 'consultas'>('catalogo');
   const [inventarioMenuAbierto, setInventarioMenuAbierto] = useState(false);
+  const [bienvenida, setBienvenida] = useState<{
+    saludo: string;
+    subtitulo: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!usuario || typeof window === 'undefined') return;
+    if (window.sessionStorage.getItem('fonella_bienvenida_pendiente') !== '1') return;
+    window.sessionStorage.removeItem('fonella_bienvenida_pendiente');
+
+    const completo = (usuario.nombreCompleto || '').trim();
+    const sinTitulo = completo.replace(/^(dra\.?|dr\.?|lic\.?|sr\.?|sra\.?)\s+/i, '').trim();
+    const nombrePila = sinTitulo.split(/\s+/)[0] || 'Especialista';
+    const esFemenino =
+      /^dra\.?\b/i.test(completo) ||
+      usuario.rol === 'FONOAUDIOLOGA' ||
+      /a$/i.test(nombrePila);
+
+    const hora = new Date().getHours();
+    const momento =
+      hora < 12
+        ? '¡Buenos días! Que tengas una excelente jornada en FONELLA.'
+        : hora < 19
+        ? '¡Buenas tardes! Todo listo para continuar tu jornada en FONELLA.'
+        : '¡Buenas noches! Tu panel clínico está listo.';
+
+    setBienvenida({
+      saludo: `${esFemenino ? 'Bienvenida' : 'Bienvenido'} de nuevo, ${nombrePila}`,
+      subtitulo: momento,
+    });
+
+    const timer = window.setTimeout(() => setBienvenida(null), 2700);
+    return () => window.clearTimeout(timer);
+  }, [usuario]);
 
   useEffect(() => {
     if (pathname.startsWith('/inventario')) {
@@ -650,6 +685,17 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </div>
       )}
 
+
+      {bienvenida && (
+        <div
+          onClick={() => setBienvenida(null)}
+          className="bienvenida-iphone-overlay fixed inset-0 z-[90] flex items-center justify-center bg-gradient-to-br from-[#07262E]/70 via-[#0E4A56]/60 to-[#06181F]/75 backdrop-blur-2xl px-6 select-none cursor-pointer"
+        >
+          <p className="bienvenida-iphone-texto text-center text-white text-5xl sm:text-6xl md:text-7xl leading-tight px-4 py-2">
+            {bienvenida.saludo}
+          </p>
+        </div>
+      )}
 
       {alertaNuevaSolicitud && (
         <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full rounded-2xl border border-[#0AA896]/40 bg-white p-4 shadow-2xl">
