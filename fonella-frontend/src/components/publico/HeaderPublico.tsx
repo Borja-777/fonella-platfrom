@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Calendar, Lock } from 'lucide-react';
+import SelectorTema from '../ui/SelectorTema';
 
 const ENLACES = [
   { id: 'seccion-servicios', texto: 'Servicios Clínicos' },
@@ -169,6 +170,8 @@ export default function HeaderPublico() {
             <Lock className="w-3.5 h-3.5 text-[#0AA896]" />
             <span>Portal Especialista</span>
           </Link>
+
+          <SelectorTema variante="publico" />
         </nav>
 
       </div>

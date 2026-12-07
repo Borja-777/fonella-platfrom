@@ -5,10 +5,16 @@ import {
   ConflictException,
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { RolUsuario, TipoMovimientoInventario } from "@prisma/client";
+import {
+  EstadoConsultaJuguete,
+  RolUsuario,
+  TipoMovimientoInventario,
+} from "@prisma/client";
 import { CrearJugueteDto } from "./dto/crear-juguete.dto";
 import { ActualizarJugueteDto } from "./dto/actualizar-juguete.dto";
 import { RegistrarVentaDto } from "./dto/registrar-venta.dto";
+import { CrearConsultaJugueteDto } from "./dto/crear-consulta-juguete.dto";
+import { ConvertirConsultaVentaDto } from "./dto/convertir-consulta-venta.dto";
 
 @Injectable()
 export class InventarioService {
@@ -362,5 +368,235 @@ export class InventarioService {
         rol: v.vendidoPor.rol,
       },
     }));
+  }
+
+  /**
+   * Registrar una consulta web pública desde la Vitrina de Juguetes Didácticos.
+   * Si el juguete no tiene stock, queda automáticamente en LISTA_ESPERA.
+   */
+  async crearConsultaPublica(dto: CrearConsultaJugueteDto) {
+    const juguete = await this.prisma.jugueteDidactico.findFirst({
+      where: {
+        id: dto.jugueteId,
+        estado: "ACTIVO",
+        publicadoCatalogo: true,
+      },
+    });
+
+    if (!juguete) {
+      throw new NotFoundException(
+        "El juguete didáctico seleccionado no está disponible en el catálogo.",
+      );
+    }
+
+    const estadoInicial =
+      juguete.stockDisponible > 0
+        ? EstadoConsultaJuguete.PENDIENTE
+        : EstadoConsultaJuguete.LISTA_ESPERA;
+
+    const consulta = await this.prisma.consultaJuguete.create({
+      data: {
+        jugueteId: juguete.id,
+        nombreInteresado: dto.nombreInteresado.trim(),
+        telefono: dto.telefono.trim(),
+        cantidadSolicitada: dto.cantidadSolicitada,
+        nota: dto.nota?.trim() || null,
+        estado: estadoInicial,
+      },
+      include: {
+        juguete: {
+          select: {
+            id: true,
+            codigoSku: true,
+            nombre: true,
+            imagenUrl: true,
+            stockDisponible: true,
+            precioVenta: true,
+            areaEstimulacion: true,
+          },
+        },
+      },
+    });
+
+    return {
+      ...consulta,
+      juguete: {
+        ...consulta.juguete,
+        precioVenta: Number(consulta.juguete.precioVenta),
+      },
+      mensaje:
+        estadoInicial === EstadoConsultaJuguete.LISTA_ESPERA
+          ? "Consulta registrada en lista de espera para avisarte cuando llegue stock."
+          : "Consulta registrada exitosamente. Nuestro equipo recibió tu solicitud.",
+    };
+  }
+
+  /**
+   * Listar consultas web de juguetes para la bandeja del panel clínico.
+   */
+  async listarConsultas() {
+    const consultas = await this.prisma.consultaJuguete.findMany({
+      orderBy: { createdAt: "desc" },
+      include: {
+        juguete: {
+          select: {
+            id: true,
+            codigoSku: true,
+            nombre: true,
+            imagenUrl: true,
+            stockDisponible: true,
+            precioVenta: true,
+            areaEstimulacion: true,
+          },
+        },
+        atendidoPor: {
+          select: {
+            id: true,
+            nombreCompleto: true,
+          },
+        },
+      },
+    });
+
+    return consultas.map((c) => ({
+      id: c.id,
+      jugueteId: c.jugueteId,
+      nombreInteresado: c.nombreInteresado,
+      telefono: c.telefono,
+      cantidadSolicitada: c.cantidadSolicitada,
+      nota: c.nota,
+      estado: c.estado,
+      ventaId: c.ventaId,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+      juguete: {
+        ...c.juguete,
+        precioVenta: Number(c.juguete.precioVenta),
+      },
+      atendidoPor: c.atendidoPor,
+    }));
+  }
+
+  /**
+   * Marcar una consulta web como atendida sin venta directa.
+   */
+  async marcarConsultaAtendida(id: string, usuarioId: string) {
+    const consulta = await this.prisma.consultaJuguete.findUnique({
+      where: { id },
+    });
+
+    if (!consulta) {
+      throw new NotFoundException("La consulta web no existe.");
+    }
+
+    if (consulta.estado === EstadoConsultaJuguete.CONVERTIDA_VENTA) {
+      throw new BadRequestException(
+        "Esta consulta ya fue convertida en venta.",
+      );
+    }
+
+    return this.prisma.consultaJuguete.update({
+      where: { id },
+      data: {
+        estado: EstadoConsultaJuguete.ATENDIDA,
+        atendidoPorId: usuarioId,
+      },
+    });
+  }
+
+  /**
+   * Convertir una consulta web en venta real (1 clic):
+   * descuenta stock, crea movimiento de inventario, registra VentaJuguete y cierra la consulta.
+   */
+  async convertirConsultaEnVenta(
+    id: string,
+    dto: ConvertirConsultaVentaDto,
+    usuarioId: string,
+  ) {
+    const consulta = await this.prisma.consultaJuguete.findUnique({
+      where: { id },
+      include: { juguete: true },
+    });
+
+    if (!consulta) {
+      throw new NotFoundException("La consulta web no existe.");
+    }
+
+    if (consulta.estado === EstadoConsultaJuguete.CONVERTIDA_VENTA) {
+      throw new BadRequestException(
+        "Esta consulta ya fue convertida en venta anteriormente.",
+      );
+    }
+
+    const cantidad = dto.cantidad ?? consulta.cantidadSolicitada;
+    const juguete = consulta.juguete;
+
+    if (juguete.stockDisponible < cantidad) {
+      throw new BadRequestException(
+        `Stock insuficiente para convertir en venta. Solo quedan ${juguete.stockDisponible} unidades disponibles.`,
+      );
+    }
+
+    const costo = Number(juguete.costoUnitario);
+    const precio = Number(juguete.precioVenta);
+    const totalVenta = precio * cantidad;
+    const gananciaNeta = (precio - costo) * cantidad;
+
+    return this.prisma.$transaction(async (tx) => {
+      const jugueteActualizado = await tx.jugueteDidactico.update({
+        where: { id: juguete.id },
+        data: {
+          stockDisponible: {
+            decrement: cantidad,
+          },
+        },
+      });
+
+      await tx.movimientoInventario.create({
+        data: {
+          jugueteId: juguete.id,
+          usuarioId,
+          tipoMovimiento: TipoMovimientoInventario.SALIDA_VENTA,
+          cantidad,
+          stockAnterior: juguete.stockDisponible,
+          stockResultante: jugueteActualizado.stockDisponible,
+          observacion: `Venta convertida desde consulta web de ${consulta.nombreInteresado}`,
+        },
+      });
+
+      const venta = await tx.ventaJuguete.create({
+        data: {
+          jugueteId: juguete.id,
+          pacienteId: dto.pacienteId || null,
+          vendidoPorId: usuarioId,
+          cantidad,
+          metodoPago: dto.metodoPago,
+          costoUnitarioSnapshot: juguete.costoUnitario,
+          precioUnitarioVenta: juguete.precioVenta,
+          totalVenta,
+          gananciaNeta,
+        },
+      });
+
+      const consultaActualizada = await tx.consultaJuguete.update({
+        where: { id },
+        data: {
+          estado: EstadoConsultaJuguete.CONVERTIDA_VENTA,
+          ventaId: venta.id,
+          atendidoPorId: usuarioId,
+        },
+      });
+
+      return {
+        consultaId: consultaActualizada.id,
+        ventaId: venta.id,
+        jugueteId: juguete.id,
+        nombre: juguete.nombre,
+        cantidadVendida: cantidad,
+        stockRestante: jugueteActualizado.stockDisponible,
+        totalVenta,
+        mensaje: `Consulta de ${consulta.nombreInteresado} convertida en venta (${cantidad} un. de "${juguete.nombre}").`,
+      };
+    });
   }
 }

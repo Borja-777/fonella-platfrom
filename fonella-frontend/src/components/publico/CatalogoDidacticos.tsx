@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import CirculoInteractivo from '@/components/ui/CirculoInteractivo';
 import { Loader2, Package } from 'lucide-react';
 import { apiService, JuguetePublico } from '@/services/api';
@@ -175,12 +176,12 @@ export default function CatalogoDidacticos() {
                     ${Number(producto.precioVenta).toLocaleString('es-CO')} COP
                   </span>
 
-                  <a
-                    href="#contacto"
+                  <Link
+                    href={`/consultar-juguete?id=${producto.id}`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#5A96C8] to-[#4580B2] hover:from-[#4b88bc] hover:to-[#3a72a0] px-4 py-2 text-xs font-black text-white shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer"
                   >
                     Consultar
-                  </a>
+                  </Link>
                 </div>
               </article>
               </Reveal>

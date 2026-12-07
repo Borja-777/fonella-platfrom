@@ -45,6 +45,46 @@ export interface JuguetePublico {
   precioVenta: number;
 }
 
+export type EstadoConsultaJuguete =
+  | 'PENDIENTE'
+  | 'LISTA_ESPERA'
+  | 'ATENDIDA'
+  | 'CONVERTIDA_VENTA';
+
+export interface ConsultaJuguete {
+  id: string;
+  jugueteId: string;
+  nombreInteresado: string;
+  telefono: string;
+  cantidadSolicitada: number;
+  nota?: string | null;
+  estado: EstadoConsultaJuguete;
+  ventaId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  juguete: {
+    id: string;
+    codigoSku: string;
+    nombre: string;
+    imagenUrl?: string;
+    stockDisponible: number;
+    precioVenta: number;
+    areaEstimulacion: string;
+  };
+  atendidoPor?: {
+    id: string;
+    nombreCompleto: string;
+  } | null;
+}
+
+export interface CrearConsultaJugueteData {
+  jugueteId: string;
+  nombreInteresado: string;
+  telefono: string;
+  cantidadSolicitada: number;
+  nota?: string;
+}
+
 export interface CrearJugueteData {
   codigoSku: string;
   nombre: string;
@@ -797,6 +837,84 @@ export const apiService = {
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.message || 'Error al consultar catálogo público de juguetes');
+    }
+    return data;
+  },
+
+  async crearConsultaJuguetePublica(
+    datos: CrearConsultaJugueteData,
+  ): Promise<ConsultaJuguete & { mensaje: string }> {
+    const res = await fetch(`${API_URL}/inventario/publico/consultas`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(datos),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al registrar consulta de juguete');
+    }
+    return data;
+  },
+
+  async listarConsultasJuguetes(): Promise<ConsultaJuguete[]> {
+    const res = await fetch(`${API_URL}/inventario/consultas`, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al consultar solicitudes de juguetes');
+    }
+    return data;
+  },
+
+  async marcarConsultaJugueteAtendida(id: string): Promise<ConsultaJuguete> {
+    const res = await fetch(`${API_URL}/inventario/consultas/${id}/atender`, {
+      method: 'PATCH',
+      credentials: 'include',
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al marcar consulta como atendida');
+    }
+    return data;
+  },
+
+  async convertirConsultaJugueteEnVenta(
+    id: string,
+    datos: {
+      metodoPago: 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA';
+      cantidad?: number;
+      pacienteId?: string;
+    },
+  ): Promise<{
+    consultaId: string;
+    ventaId: string;
+    jugueteId: string;
+    nombre: string;
+    cantidadVendida: number;
+    stockRestante: number;
+    totalVenta: number;
+    mensaje: string;
+  }> {
+    const res = await fetch(`${API_URL}/inventario/consultas/${id}/convertir-venta`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(datos),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al convertir consulta en venta');
     }
     return data;
   },
