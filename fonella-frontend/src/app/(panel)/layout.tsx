@@ -18,10 +18,14 @@ import {
   BellRing,
   X,
   Snowflake,
+  BarChart3,
+  History,
+  ChevronDown,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 import { useInactividad } from '@/hooks/useInactividad';
 import NieveEstacional, { EscarchaSidebar, esTemporadaNavidena } from '@/components/ui/NieveEstacional';
+import SelectorTema from '@/components/ui/SelectorTema';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -30,6 +34,42 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
   const [modalConfirmarLogout, setModalConfirmarLogout] = useState(false);
   const [solicitudesPendientesCount, setSolicitudesPendientesCount] = useState(0);
+  const [consultasJuguetesCount, setConsultasJuguetesCount] = useState(0);
+  const [inventarioTab, setInventarioTab] = useState<'catalogo' | 'graficas' | 'historial' | 'consultas'>('catalogo');
+  const [inventarioMenuAbierto, setInventarioMenuAbierto] = useState(false);
+
+  useEffect(() => {
+    if (pathname.startsWith('/inventario')) {
+      setInventarioMenuAbierto(true);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncTab = () => {
+      const t = new URLSearchParams(window.location.search).get('tab');
+      if (t === 'graficas' || t === 'historial' || t === 'consultas') {
+        setInventarioTab(t);
+      } else if (t === 'ventas') {
+        setInventarioTab('historial');
+      } else {
+        setInventarioTab('catalogo');
+      }
+    };
+    syncTab();
+    const onTabEvent = (e: Event) => {
+      const det = (e as CustomEvent<string>).detail;
+      if (det === 'catalogo' || det === 'graficas' || det === 'historial' || det === 'consultas') {
+        setInventarioTab(det);
+      }
+    };
+    window.addEventListener('fonella-inventario-tab', onTabEvent);
+    window.addEventListener('popstate', syncTab);
+    return () => {
+      window.removeEventListener('fonella-inventario-tab', onTabEvent);
+      window.removeEventListener('popstate', syncTab);
+    };
+  }, [pathname]);
   const [enTemporadaNavidena, setEnTemporadaNavidena] = useState(false);
   const [nieveActiva, setNieveActiva] = useState(false);
   const logoClicksRef = useRef<{ count: number; ultimoMs: number }>({ count: 0, ultimoMs: 0 });
@@ -77,6 +117,16 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   } | null>(null);
   const idsNotificadosRef = useRef<Set<string>>(new Set());
   const cargaInicialRef = useRef(true);
+
+  const [alertaNuevaConsultaJuguete, setAlertaNuevaConsultaJuguete] = useState<{
+    id: string;
+    interesado: string;
+    juguete: string;
+    cantidad: number;
+    enListaEspera: boolean;
+  } | null>(null);
+  const idsConsultasNotificadasRef = useRef<Set<string>>(new Set());
+  const cargaInicialConsultasRef = useRef(true);
 
   useEffect(() => {
     async function cargarSesion() {
@@ -126,11 +176,59 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
       }
     };
 
+    const revisarConsultasJuguetes = async () => {
+      try {
+        const lista = await apiService.listarConsultasJuguetes();
+        if (!activo) return;
+        const pendientes = lista.filter(
+          (c) => c.estado === 'PENDIENTE' || c.estado === 'LISTA_ESPERA',
+        );
+        setConsultasJuguetesCount(pendientes.length);
+
+        if (cargaInicialConsultasRef.current) {
+          pendientes.forEach((c) => idsConsultasNotificadasRef.current.add(c.id));
+          cargaInicialConsultasRef.current = false;
+          return;
+        }
+
+        const nueva = pendientes.find(
+          (c) => !idsConsultasNotificadasRef.current.has(c.id),
+        );
+        if (nueva) {
+          pendientes.forEach((c) => idsConsultasNotificadasRef.current.add(c.id));
+          setAlertaNuevaConsultaJuguete({
+            id: nueva.id,
+            interesado: nueva.nombreInteresado,
+            juguete: nueva.juguete?.nombre || 'Juguete didáctico',
+            cantidad: nueva.cantidadSolicitada,
+            enListaEspera: nueva.estado === 'LISTA_ESPERA',
+          });
+        }
+      } catch {
+        // Ignorar errores transitorios de red en polling
+      }
+    };
+
     revisarSolicitudes();
-    const intervalo = setInterval(revisarSolicitudes, 15000);
+    revisarConsultasJuguetes();
+    const onConsultasActualizadas = () => {
+      revisarConsultasJuguetes();
+    };
+    window.addEventListener(
+      'fonella-consultas-juguetes-actualizadas',
+      onConsultasActualizadas,
+    );
+    const intervalo = setInterval(() => {
+      revisarSolicitudes();
+      revisarConsultasJuguetes();
+    }, 15000);
     return () => {
       activo = false;
       clearInterval(intervalo);
+      window.removeEventListener(
+        'fonella-consultas-juguetes-actualizadas',
+        onConsultasActualizadas,
+      );
     };
   }, [usuario]);
 
@@ -174,13 +272,13 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
       className="min-h-screen w-full flex bg-[#FAF6F0]"
     >
       {enTemporadaNavidena && <NieveEstacional activo={nieveActiva} />}
-      <aside className="w-64 lg:w-72 fixed inset-y-0 left-0 h-screen bg-gradient-to-b from-[#094A57] via-[#106A7C] via-65% to-[#EAF5F6] text-white flex flex-col justify-between p-5 lg:p-6 border-r border-[#136A7B]/20 shadow-2xl z-30 overflow-y-auto">
+      <aside className="w-64 lg:w-72 fixed inset-y-0 left-0 h-screen bg-gradient-to-b from-[#094A57] via-[#106A7C] via-65% to-[#EAF5F6] text-white flex flex-col justify-between p-5 lg:p-6 border-r border-[#136A7B]/20 shadow-2xl z-30 overflow-hidden">
         <EscarchaSidebar activo={enTemporadaNavidena && nieveActiva} />
-        <div className="relative z-10 space-y-5 lg:space-y-6">
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col space-y-4 lg:space-y-5">
           <div className="flex flex-col items-center pb-3 border-b border-white/20">
             <div
               onClick={handleLogoEasterEggClick}
-              className={`shadow-sm px-4 lg:px-5 py-2 rounded-2xl flex items-center justify-center gap-1.5 transition-all ${
+              className={`fonella-logo-pill shadow-sm px-4 lg:px-5 py-2 rounded-2xl flex items-center justify-center gap-1.5 transition-all ${
                 enTemporadaNavidena && nieveActiva
                   ? 'bg-gradient-to-r from-[#F5ECDD] via-[#F0F9FF] to-[#F5ECDD] border border-sky-300 ring-2 ring-sky-200/70 cursor-pointer select-none'
                   : enTemporadaNavidena
@@ -325,25 +423,117 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               )}
             </Link>
 
-            <Link
-              href="/inventario"
-              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/inventario')
-                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
-                : 'text-white hover:bg-white/15'
-                }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Package className="w-4 h-4 text-[#0AA896]" />
-                <span>Inventario Juguetes</span>
-              </span>
-              {pathname.startsWith('/inventario') && (
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
+            <div className="flex flex-col min-h-0">
+              <Link
+                href="/inventario?tab=catalogo"
+                onClick={() => {
+                  setInventarioTab('catalogo');
+                  setInventarioMenuAbierto(true);
+                  window.dispatchEvent(
+                    new CustomEvent('fonella-inventario-tab', { detail: 'catalogo' }),
+                  );
+                }}
+                className={`px-3 py-2.5 rounded-2xl flex items-center justify-between gap-1.5 transition-all ${pathname.startsWith('/inventario')
+                  ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                  : 'text-white hover:bg-white/15'
+                  }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Package className="w-4 h-4 text-[#0AA896] shrink-0" />
+                  <span className="whitespace-nowrap">Inventario Juguetes</span>
+                </span>
+                <span className="flex items-center gap-1 shrink-0">
+                  {consultasJuguetesCount > 0 && (
+                    <span
+                      title="Consultas web de juguetes pendientes"
+                      className="rounded-full bg-[#0AA896] px-1.5 py-0.5 text-[10px] font-black text-white shadow-xs"
+                    >
+                      {consultasJuguetesCount}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={
+                      inventarioMenuAbierto
+                        ? 'Ocultar submenú de inventario'
+                        : 'Mostrar submenú de inventario'
+                    }
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setInventarioMenuAbierto((prev) => !prev);
+                    }}
+                    className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                      pathname.startsWith('/inventario')
+                        ? 'hover:bg-teal-50 text-[#0AA896]'
+                        : 'hover:bg-white/15 text-white/80'
+                    }`}
+                  >
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        inventarioMenuAbierto ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </span>
+              </Link>
+
+              {inventarioMenuAbierto && (
+                <div className="mt-1.5 ml-3 pl-2 border-l border-white/25 space-y-1.5">
+                  {(
+                    [
+                      { id: 'catalogo', label: 'Catálogo de Juguetes', Icon: Package },
+                      { id: 'graficas', label: 'Gráficas de Ventas', Icon: BarChart3 },
+                      { id: 'historial', label: 'Historial de Transacciones', Icon: History },
+                      { id: 'consultas', label: 'Consultas Web', Icon: BellRing },
+                    ] as const
+                  ).map(({ id, label, Icon }) => {
+                    const activo = pathname.startsWith('/inventario') && inventarioTab === id;
+                    return (
+                      <Link
+                        key={id}
+                        href={`/inventario?tab=${id}`}
+                        onClick={() => {
+                          setInventarioTab(id);
+                          window.dispatchEvent(
+                            new CustomEvent('fonella-inventario-tab', { detail: id }),
+                          );
+                        }}
+                        className={`px-2.5 py-2 rounded-2xl flex items-center justify-between text-[11px] transition-all ${
+                          activo
+                            ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                            : 'text-white/85 hover:bg-white/15 hover:text-white font-semibold'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <Icon
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              activo ? 'text-[#0AA896]' : 'text-teal-200'
+                            }`}
+                          />
+                          <span className="whitespace-nowrap">{label}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          {id === 'consultas' && consultasJuguetesCount > 0 && (
+                            <span className="ml-1.5 rounded-full bg-[#0AA896] px-1.5 py-0.5 text-[9.5px] font-black text-white shrink-0">
+                              {consultasJuguetesCount}
+                            </span>
+                          )}
+                          {activo && (
+                            <span className="w-2 h-2 rounded-full bg-[#0AA896] shadow-xs shrink-0" />
+                          )}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            </Link>
+            </div>
           </nav>
         </div>
 
         <div className="relative z-10 mt-6 pt-4 border-t border-[#136A7B]/20 shrink-0">
+          <SelectorTema variante="panel" />
           <div className="flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-[#0E5666] mb-2.5 whitespace-nowrap">
             <Clock className="w-3.5 h-3.5 text-[#0AA896] animate-pulse shrink-0" />
             <span>Cierre por inactividad: 30m</span>
@@ -498,6 +688,51 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                   className="rounded-xl bg-[#136A7B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0E5664]"
                 >
                   Revisar en bandeja
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {alertaNuevaConsultaJuguete && (
+        <div
+          className={`fixed right-5 z-50 max-w-sm w-full rounded-2xl border border-[#DF9B78]/50 bg-white p-4 shadow-2xl ${
+            alertaNuevaSolicitud ? 'bottom-44' : 'bottom-5'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#DF9B78]">
+              <Package className="h-5 w-5 animate-bounce" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-[#DF9B78]">
+                  {alertaNuevaConsultaJuguete.enListaEspera
+                    ? 'Nueva lista de espera web'
+                    : 'Nueva consulta web de juguete'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAlertaNuevaConsultaJuguete(null)}
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-0.5 text-sm font-bold text-[#094A57] truncate">
+                {alertaNuevaConsultaJuguete.interesado}
+              </p>
+              <p className="text-xs text-slate-600 truncate">
+                {alertaNuevaConsultaJuguete.juguete} · {alertaNuevaConsultaJuguete.cantidad} un.
+              </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <Link
+                  href="/inventario?tab=consultas"
+                  onClick={() => setAlertaNuevaConsultaJuguete(null)}
+                  className="rounded-xl bg-[#0AA896] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#099686]"
+                >
+                  Ir a Consultas Web
                 </Link>
               </div>
             </div>
