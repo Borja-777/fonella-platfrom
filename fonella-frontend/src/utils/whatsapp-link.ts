@@ -32,9 +32,84 @@ export function generarLinkConsultaServicio(nombreServicio: string): string {
   return `https://wa.me/${WHATSAPP_FONELLA}?text=${encodeURIComponent(mensaje)}`;
 }
 
-export function generarLinkConsultaJuguete(nombreJuguete: string, codigoSku: string): string {
-  const mensaje = `Hola Fonella, me interesa adquirir el juguete didáctico *${nombreJuguete}* (Ref: ${codigoSku}). ¿Tienen unidades disponibles?`;
+export function generarLinkConsultaJuguete(
+  nombreJuguete: string,
+  codigoSku: string,
+  opciones?: {
+    cantidad?: number;
+    nombreInteresado?: string;
+    telefono?: string;
+    enListaEspera?: boolean;
+    precioUnitario?: number;
+  },
+): string {
+  const cant = opciones?.cantidad ?? 1;
+  const quien = opciones?.nombreInteresado
+    ? `Soy *${opciones.nombreInteresado}*. `
+    : '';
+  const telLinea = opciones?.telefono
+    ? `\n• *Tel. registrado:* ${opciones.telefono}`
+    : '';
+
+  if (opciones?.enListaEspera) {
+    const mensaje = `Hola Fonella, ${quien}me interesa el juguete didáctico *${nombreJuguete}* (Ref: ${codigoSku}), pero actualmente aparece agotado. ¿Podrían avisarme cuando llegue nuevo stock? (Cantidad deseada: ${cant}).${telLinea}`;
+    return `https://wa.me/${WHATSAPP_FONELLA}?text=${encodeURIComponent(mensaje)}`;
+  }
+
+  const precioTxt =
+    opciones?.precioUnitario !== undefined
+      ? ` ($${(opciones.precioUnitario * cant).toLocaleString('es-CO')} COP total)`
+      : '';
+  const mensaje = `Hola Fonella, ${quien}me interesa adquirir *${cant} unidad(es)* del juguete didáctico *${nombreJuguete}* (Ref: ${codigoSku})${precioTxt}. ¿Cómo podemos coordinar la entrega?${telLinea}`;
   return `https://wa.me/${WHATSAPP_FONELLA}?text=${encodeURIComponent(mensaje)}`;
+}
+
+export function generarLinkNotificarDisponibilidadJuguete(
+  telefonoDestino: string,
+  nombreInteresado: string,
+  nombreJuguete: string,
+  precioVenta: number,
+): string {
+  const soloDigitos = telefonoDestino.replace(/\D/g, '');
+  const numero = soloDigitos.startsWith('57')
+    ? soloDigitos
+    : `57${soloDigitos}`;
+  const mensaje = `¡Hola ${nombreInteresado}! Te saludamos de *FONELLA*. Queremos avisarte que ya tenemos nuevamente unidades disponibles de *${nombreJuguete}* ($${Number(precioVenta).toLocaleString('es-CO')} COP). ¿Te gustaría apartar el tuyo?`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+}
+
+export type TipoPlantillaSeguimientoJuguete =
+  | 'CONFIRMAR_DISPONIBILIDAD'
+  | 'RECORDATORIO_RECOGIDA'
+  | 'ALTERNATIVA_TERAPEUTICA';
+
+export function generarLinkSeguimientoConsultaJuguete(
+  tipo: TipoPlantillaSeguimientoJuguete,
+  datos: {
+    telefono: string;
+    nombreInteresado: string;
+    nombreJuguete: string;
+    cantidad: number;
+    precioVenta: number;
+    areaEstimulacion: string;
+  },
+): string {
+  const soloDigitos = datos.telefono.replace(/\D/g, '');
+  const numero = soloDigitos.startsWith('57')
+    ? soloDigitos
+    : `57${soloDigitos}`;
+  const totalTxt = (Number(datos.precioVenta) * datos.cantidad).toLocaleString('es-CO');
+
+  let mensaje = '';
+  if (tipo === 'CONFIRMAR_DISPONIBILIDAD') {
+    mensaje = `¡Hola ${datos.nombreInteresado}! Te saludamos de *FONELLA*. Recibimos tu consulta por *${datos.nombreJuguete}* (${datos.cantidad} un., total $${totalTxt} COP). Lo tenemos disponible en consultorio. ¿Qué día te queda bien pasar o coordinar la entrega?`;
+  } else if (tipo === 'RECORDATORIO_RECOGIDA') {
+    mensaje = `¡Hola ${datos.nombreInteresado}! Te recordamos desde *FONELLA* que tenemos apartado tu juguete *${datos.nombreJuguete}* (${datos.cantidad} un.). Nuestro horario de atención es de lunes a viernes (9:00 a.m.–12:00 m. y 2:00–6:00 p.m.) y sábados (9:00 a.m.–12:00 m.).`;
+  } else {
+    mensaje = `¡Hola ${datos.nombreInteresado}! Te saludamos de *FONELLA*. Mientras nos llega nuevamente *${datos.nombreJuguete}*, contamos con material terapéutico similar para el área de *${datos.areaEstimulacion}*. ¿Te gustaría que te recomendemos una alternativa?`;
+  }
+
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 
 export function generarLinkSolicitudCitaAsistida(

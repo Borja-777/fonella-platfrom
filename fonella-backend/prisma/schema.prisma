@@ -105,8 +105,9 @@ model Usuario {
   historiasAbiertas     HistoriaClinica[]
   notasFirmadas         NotaEvolucion[]
   archivosSubidos       ArchivoAdjunto[]
-  movimientosInventario MovimientoInventario[]
-  ventasRegistradas     VentaJuguete[]
+  movimientosInventario       MovimientoInventario[]
+  ventasRegistradas           VentaJuguete[]
+  consultasJugueteAtendidas   ConsultaJuguete[]
 
   @@map("usuarios")
 }
@@ -336,6 +337,7 @@ model JugueteDidactico {
 
   movimientos MovimientoInventario[]
   ventas      VentaJuguete[]
+  consultas   ConsultaJuguete[]
 
   @@map("juguetes_didacticos")
 }
@@ -370,12 +372,41 @@ model VentaJuguete {
   gananciaNeta          Decimal    @map("ganancia_neta") @db.Decimal(10, 2)
   fechaVenta            DateTime   @default(now()) @map("fecha_venta")
 
-  juguete    JugueteDidactico @relation(fields: [jugueteId], references: [id])
-  paciente   Paciente?        @relation(fields: [pacienteId], references: [id])
-  vendidoPor Usuario          @relation(fields: [vendidoPorId], references: [id])
+  juguete    JugueteDidactico  @relation(fields: [jugueteId], references: [id])
+  paciente   Paciente?         @relation(fields: [pacienteId], references: [id])
+  vendidoPor Usuario           @relation(fields: [vendidoPorId], references: [id])
+  consultas  ConsultaJuguete[]
 
   @@index([fechaVenta])
   @@map("ventas_juguetes")
+}
+
+enum EstadoConsultaJuguete {
+  PENDIENTE
+  LISTA_ESPERA
+  ATENDIDA
+  CONVERTIDA_VENTA
+}
+
+model ConsultaJuguete {
+  id                 String                @id @default(uuid()) @db.Uuid
+  jugueteId          String                @map("juguete_id") @db.Uuid
+  nombreInteresado   String                @map("nombre_interesado") @db.VarChar(120)
+  telefono           String                @db.VarChar(30)
+  cantidadSolicitada Int                   @default(1) @map("cantidad_solicitada")
+  nota               String?               @db.Text
+  estado             EstadoConsultaJuguete @default(PENDIENTE)
+  ventaId            String?               @map("venta_id") @db.Uuid
+  atendidoPorId      String?               @map("atendido_por_id") @db.Uuid
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  juguete     JugueteDidactico @relation(fields: [jugueteId], references: [id])
+  venta       VentaJuguete?    @relation(fields: [ventaId], references: [id])
+  atendidoPor Usuario?         @relation(fields: [atendidoPorId], references: [id])
+
+  @@index([estado, createdAt])
+  @@map("consultas_juguetes")
 }
 
 

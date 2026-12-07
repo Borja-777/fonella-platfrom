@@ -489,3 +489,268 @@ body {
 [data-invierno="true"] aside nav a.bg-white::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 220 6'%3E%3Cpath d='M0 6 C8 2 18 1.5 29 3.6 C41 1.2 54 1.4 66 3.5 C80 0.9 95 1.3 108 3.2 C121 1.1 135 1.4 148 3.6 C162 1.2 176 1.5 190 3.5 C201 1.8 212 2.4 220 6 Z' fill='%23e0f2fe'/%3E%3C/svg%3E");
 }
+
+/* ============================================================
+   MODO OSCURO / FONDO NEGRO (html.dark)
+   Aplica tanto al portal público como al dashboard de Bárbara
+   ============================================================ */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #070b10 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Superficies principales y fondos crema/pastel -> negro/grafito */
+html.dark .bg-fonella-fondo,
+html.dark .bg-\[\#FAF6F0\],
+html.dark .bg-\[\#FAF8F5\],
+html.dark .bg-\[\#FAF6F0\]\/50,
+html.dark .bg-\[\#FAF6F0\]\/40,
+html.dark .bg-\[\#FAF6F0\]\/70,
+html.dark .bg-\[\#FAF6F0\]\/80,
+html.dark .bg-\[\#F5ECDD\],
+html.dark #seccion-juguetes,
+html.dark .bg-gradient-to-b.from-\[\#F6EEE2\].to-\[\#FCEEE4\],
+html.dark .bg-gradient-to-br.from-\[\#FFF9F5\].to-\[\#F7ECE4\],
+html.dark .bg-gradient-to-br.from-\[\#FAF6F0\]\/75 {
+  background-color: #0b1118 !important;
+  background-image: none !important;
+}
+
+html.dark #seccion-juguetes {
+  background-image: linear-gradient(to bottom, #0b1118, #0f1722) !important;
+  border-color: #1e293b !important;
+}
+
+html.dark #contacto {
+  background-color: #070b10 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark main > div[style*="background-color"] svg path {
+  fill: #0b1118 !important;
+}
+
+html.dark main > div[style*="background-color"] {
+  background-color: #070b10 !important;
+}
+
+/* Onda previa al footer y footer en modo oscuro */
+html.dark main + div[style*="background-color"] {
+  background-color: #070b10 !important;
+}
+
+html.dark main + div[style*="background-color"] svg path {
+  fill: #115b66 !important;
+}
+
+html.dark footer {
+  background-color: #115b66 !important;
+}
+
+/* Fondo de imagen del panel con velo oscuro elegante */
+html.dark .bg-gradient-to-br.from-\[\#FAF6F0\]\/75.via-\[\#F5ECDD\]\/60 {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(7, 11, 16, 0.88),
+    rgba(10, 18, 26, 0.84),
+    rgba(7, 11, 16, 0.92)
+  ) !important;
+}
+
+/* Header público y tarjetas blancas / glassmorphism */
+html.dark header.sticky,
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70 {
+  background-color: rgba(15, 23, 34, 0.94) !important;
+  border-color: rgba(51, 65, 85, 0.75) !important;
+}
+
+/* Fondos secundarios claros */
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-200,
+html.dark .bg-gray-50,
+html.dark .bg-gray-100 {
+  background-color: #16202c !important;
+  border-color: #263547 !important;
+}
+
+/* Hover de filas y botones */
+html.dark tr:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-\[\#F2F9F8\]:hover,
+html.dark .hover\:bg-\[\#FAF6F0\]\/80:hover {
+  background-color: #1c2938 !important;
+}
+
+/* Textos oscuros -> claros legibles */
+html.dark .text-\[\#094A57\],
+html.dark .text-\[\#094A57\]\/70,
+html.dark .text-\[\#094A57\]\/60,
+html.dark .text-\[\#08424E\],
+html.dark .text-\[\#0E5666\],
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700 {
+  color: #f1f5f9 !important;
+}
+
+html.dark #contacto .text-\[\#136A7B\] {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-gray-700,
+html.dark .text-gray-600,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-gray-500,
+html.dark .text-gray-400,
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Bordes y divisores */
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #233042 !important;
+}
+
+/* Inputs, selects y textareas */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0b121b !important;
+  color: #f1f5f9 !important;
+  border-color: #2b3b4e !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Sidebar en modo oscuro: degradado nocturno profundo con acento teal */
+html.dark aside {
+  background-image: linear-gradient(
+    to bottom,
+    #061a20 0%,
+    #082730 58%,
+    #0d1722 100%
+  ) !important;
+  border-right-color: rgba(45, 212, 191, 0.16) !important;
+}
+
+html.dark aside nav a.bg-white {
+  background-color: #132836 !important;
+  color: #5eead4 !important;
+  border-color: rgba(45, 212, 191, 0.35) !important;
+}
+
+html.dark aside .text-\[\#0E5666\] {
+  color: #94a3b8 !important;
+}
+
+html.dark aside .selector-tema-panel {
+  background-color: rgba(13, 22, 32, 0.55) !important;
+  border-color: rgba(45, 212, 191, 0.25) !important;
+}
+
+html.dark aside .selector-tema-panel button[aria-pressed="true"] {
+  background-image: linear-gradient(to right, #0aa896, #136a7b) !important;
+  color: #ffffff !important;
+}
+
+html.dark aside .selector-tema-panel button[aria-pressed="false"] {
+  color: #cbd5e1 !important;
+}
+
+html.dark aside .selector-tema-panel button[aria-pressed="false"]:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+/* Mantener contraste en badges de estado y botones con texto blanco */
+html.dark .text-white,
+html.dark .text-white span {
+  color: #ffffff !important;
+}
+
+/* Cápsula del logo FONELLA en modo oscuro + colores vivos de sus letras */
+html.dark .fonella-logo-pill {
+  background-color: #0b1a24 !important;
+  background-image: none !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.14) !important;
+}
+
+html.dark .fonella-logo-pill span.text-\[\#0AA896\],
+html.dark .text-white span.text-\[\#0AA896\],
+html.dark .text-\[\#0AA896\] {
+  color: #2dd4bf !important;
+}
+
+html.dark .fonella-logo-pill span.text-\[\#5A96C8\],
+html.dark .text-white span.text-\[\#5A96C8\],
+html.dark .text-\[\#5A96C8\] {
+  color: #60a5fa !important;
+}
+
+html.dark .fonella-logo-pill span.text-\[\#DF9B78\],
+html.dark .text-white span.text-\[\#DF9B78\],
+html.dark .text-\[\#DF9B78\] {
+  color: #f5a67e !important;
+}
+
+html.dark .bg-\[\#00E676\] {
+  color: #05331c !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html.dark .bg-sky-50,
+html.dark .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.15) !important;
+}
+
+html.dark .bg-orange-100 {
+  background-color: rgba(249, 115, 22, 0.2) !important;
+}
+
+html.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.2) !important;
+}
+
+html.dark .bg-rose-100,
+html.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}

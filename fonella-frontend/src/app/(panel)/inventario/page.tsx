@@ -31,8 +31,27 @@ import {
   Eye,
   EyeOff,
   ChevronDown,
+  ChevronRight,
+  MessageCircle,
+  BellRing,
+  Check,
+  FileSpreadsheet,
+  Printer,
 } from 'lucide-react';
-import { apiService, Juguete, Usuario, CrearJugueteData, VentaHistorial } from '@/services/api';
+import {
+  apiService,
+  Juguete,
+  Usuario,
+  CrearJugueteData,
+  VentaHistorial,
+  ConsultaJuguete,
+} from '@/services/api';
+import {
+  generarLinkNotificarDisponibilidadJuguete,
+  generarLinkSeguimientoConsultaJuguete,
+  TipoPlantillaSeguimientoJuguete,
+} from '@/utils/whatsapp-link';
+import GraficasVentasBento from './components/GraficasVentasBento';
 
 function JugueteThumbnail({ url, nombre }: { url?: string; nombre: string }) {
   const [error, setError] = useState(false);
@@ -70,8 +89,15 @@ export default function InventarioPage() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [juguetes, setJuguetes] = useState<Juguete[]>([]);
   const [ventas, setVentas] = useState<VentaHistorial[]>([]);
+  const [consultas, setConsultas] = useState<ConsultaJuguete[]>([]);
   const [loading, setLoading] = useState(true);
-  const [vistaActiva, setVistaActiva] = useState<'catalogo' | 'ventas'>('catalogo');
+  const [vistaActiva, setVistaActiva] = useState<'catalogo' | 'graficas' | 'historial' | 'consultas'>('catalogo');
+  const [filtroConsulta, setFiltroConsulta] = useState<'TODAS' | 'PENDIENTES' | 'CONVERTIDAS'>('TODAS');
+  const [consultaAConvertir, setConsultaAConvertir] = useState<ConsultaJuguete | null>(null);
+  const [metodoPagoConversion, setMetodoPagoConversion] = useState<'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA'>('EFECTIVO');
+  const [cantidadConversion, setCantidadConversion] = useState(1);
+  const [procesandoConsultaId, setProcesandoConsultaId] = useState<string | null>(null);
+  const [menuPlantillaWaId, setMenuPlantillaWaId] = useState<string | null>(null);
   const [filtroBusqueda, setFiltroBusqueda] = useState('');
   const [filtroVenta, setFiltroVenta] = useState('');
   const [filtroEstadoStock, setFiltroEstadoStock] = useState<'TODOS' | 'BAJO_STOCK' | 'DISPONIBLES'>('TODOS');
@@ -111,6 +137,7 @@ export default function InventarioPage() {
   const [editPrecio, setEditPrecio] = useState<number | ''>(25000);
   const [editImagenUrl, setEditImagenUrl] = useState('');
   const fileInputRefEditar = useRef<HTMLInputElement>(null);
+  const [modalCapitalAbierto, setModalCapitalAbierto] = useState(false);
 
   // Formulario de Venta
   const [cantidadVenta, setCantidadVenta] = useState<number>(1);
@@ -129,25 +156,258 @@ export default function InventarioPage() {
   };
 
   useEffect(() => {
+    const syncDesdeUrl = () => {
+      if (typeof window === 'undefined') return;
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'consultas') setVistaActiva('consultas');
+      else if (tab === 'graficas') setVistaActiva('graficas');
+      else if (tab === 'historial' || tab === 'ventas') setVistaActiva('historial');
+      else setVistaActiva('catalogo');
+    };
+    const onTabEvent = (e: Event) => {
+      const det = (e as CustomEvent<string>).detail;
+      if (det === 'catalogo' || det === 'graficas' || det === 'historial' || det === 'consultas') {
+        setVistaActiva(det);
+      }
+    };
+    syncDesdeUrl();
     cargarDatos();
+    window.addEventListener('fonella-inventario-tab', onTabEvent);
+    window.addEventListener('popstate', syncDesdeUrl);
+    return () => {
+      window.removeEventListener('fonella-inventario-tab', onTabEvent);
+      window.removeEventListener('popstate', syncDesdeUrl);
+    };
   }, []);
 
   const cargarDatos = async () => {
     try {
       setLoading(true);
-      const [perfilRes, juguetesRes, ventasRes] = await Promise.all([
+      const [perfilRes, juguetesRes, ventasRes, consultasRes] = await Promise.all([
         apiService.getMe(),
         apiService.getJuguetes(),
         apiService.listarVentas().catch(() => []),
+        apiService.listarConsultasJuguetes().catch(() => []),
       ]);
       setUsuario(perfilRes.usuario);
       setJuguetes(juguetesRes);
       setVentas(ventasRes);
+      setConsultas(consultasRes);
     } catch (err: any) {
       console.error('Error cargando inventario:', err);
     } finally {
       setLoading(false);
     }
+  };
+
+  const consultasPendientesCount = useMemo(
+    () =>
+      consultas.filter(
+        (c) => c.estado === 'PENDIENTE' || c.estado === 'LISTA_ESPERA',
+      ).length,
+    [consultas],
+  );
+
+  const consultasFiltradas = useMemo(() => {
+    if (filtroConsulta === 'PENDIENTES') {
+      return consultas.filter(
+        (c) => c.estado === 'PENDIENTE' || c.estado === 'LISTA_ESPERA',
+      );
+    }
+    if (filtroConsulta === 'CONVERTIDAS') {
+      return consultas.filter(
+        (c) => c.estado === 'CONVERTIDA_VENTA' || c.estado === 'ATENDIDA',
+      );
+    }
+    return consultas;
+  }, [consultas, filtroConsulta]);
+
+  const handleMarcarConsultaAtendida = async (consulta: ConsultaJuguete) => {
+    try {
+      setProcesandoConsultaId(consulta.id);
+      await apiService.marcarConsultaJugueteAtendida(consulta.id);
+      mostrarAlerta(
+        'exito',
+        `Consulta de ${consulta.nombreInteresado} marcada como atendida.`,
+      );
+      await cargarDatos();
+      window.dispatchEvent(new Event('fonella-consultas-juguetes-actualizadas'));
+    } catch (err: any) {
+      mostrarAlerta('error', err.message || 'No se pudo actualizar la consulta.');
+    } finally {
+      setProcesandoConsultaId(null);
+    }
+  };
+
+  const abrirModalConvertirVenta = (consulta: ConsultaJuguete) => {
+    setConsultaAConvertir(consulta);
+    setCantidadConversion(
+      Math.min(
+        Math.max(1, consulta.cantidadSolicitada),
+        Math.max(1, consulta.juguete.stockDisponible),
+      ),
+    );
+    setMetodoPagoConversion('EFECTIVO');
+  };
+
+  const handleConfirmarConvertirVenta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!consultaAConvertir) return;
+    try {
+      setProcesandoConsultaId(consultaAConvertir.id);
+      const res = await apiService.convertirConsultaJugueteEnVenta(
+        consultaAConvertir.id,
+        {
+          metodoPago: metodoPagoConversion,
+          cantidad: cantidadConversion,
+        },
+      );
+      setConsultaAConvertir(null);
+      mostrarAlerta('exito', res.mensaje);
+      await cargarDatos();
+      window.dispatchEvent(new Event('fonella-consultas-juguetes-actualizadas'));
+    } catch (err: any) {
+      mostrarAlerta('error', err.message || 'No se pudo convertir en venta.');
+    } finally {
+      setProcesandoConsultaId(null);
+    }
+  };
+
+  const descargarCsv = (nombreArchivo: string, encabezados: string[], filas: (string | number)[][]) => {
+    const escapar = (val: string | number) => {
+      const txt = String(val ?? '').replace(/"/g, '""');
+      return `"${txt}"`;
+    };
+    const contenido = [
+      encabezados.map(escapar).join(','),
+      ...filas.map((fila) => fila.map(escapar).join(',')),
+    ].join('\n');
+    const blob = new Blob(['\uFEFF' + contenido], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = nombreArchivo;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportarVentasCsv = () => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const encabezados = [
+      'Código SKU',
+      'Juguete',
+      'Fecha',
+      'Hora',
+      'Cantidad',
+      'Método de Pago',
+      'Precio Unitario',
+      'Total Venta',
+      ...(esFonoaudiologa ? ['Ganancia Neta'] : []),
+      'Vendido Por',
+    ];
+    const filas = ventasFiltradas.map((v) => {
+      const f = new Date(v.fechaVenta);
+      return [
+        v.juguete?.codigoSku || '',
+        v.juguete?.nombre || '',
+        f.toLocaleDateString('es-CO'),
+        f.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }),
+        v.cantidad,
+        v.metodoPago,
+        v.precioUnitarioVenta,
+        v.totalVenta,
+        ...(esFonoaudiologa ? [v.gananciaNeta || 0] : []),
+        v.vendidoPor?.nombreCompleto || '',
+      ];
+    });
+    descargarCsv(`Ventas_Juguetes_Fonella_${hoy}.csv`, encabezados, filas);
+    mostrarAlerta('exito', 'Reporte de ventas exportado en formato CSV/Excel.');
+  };
+
+  const handleImprimirComprobanteVenta = (v: VentaHistorial) => {
+    const ventana = window.open('', '_blank', 'width=720,height=820');
+    if (!ventana) {
+      mostrarAlerta('error', 'Permite ventanas emergentes para generar el comprobante PDF.');
+      return;
+    }
+    const fechaObj = new Date(v.fechaVenta);
+    const fechaTxt = fechaObj.toLocaleDateString('es-CO', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    });
+    const horaTxt = fechaObj.toLocaleTimeString('es-CO', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    ventana.document.write(`
+      <!doctype html>
+      <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <title>Comprobante de Venta - FONELLA</title>
+        <style>
+          body { font-family: system-ui, -apple-system, sans-serif; color: #094a57; padding: 36px; margin: 0; background: #fff; }
+          .card { max-width: 580px; margin: 0 auto; border: 1.5px solid #cde4e7; border-radius: 20px; padding: 28px; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0aa896; padding-bottom: 16px; margin-bottom: 20px; }
+          .brand { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #0aa896; }
+          .sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+          .badge { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; font-size: 12px; }
+          .label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; font-weight: 700; }
+          .val { font-weight: 700; margin-top: 2px; }
+          table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 12px; }
+          th { background: #094a57; color: #fff; text-align: left; padding: 10px 12px; font-size: 10px; text-transform: uppercase; }
+          td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+          .total-box { display: flex; justify-content: space-between; align-items: center; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 14px; padding: 14px 18px; margin-top: 16px; }
+          .total-val { font-size: 20px; font-weight: 900; color: #094a57; }
+          .footer { margin-top: 24px; text-align: center; font-size: 11px; color: #64748b; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="header">
+            <div>
+              <div class="brand">FONELLA</div>
+              <div class="sub">Centro Integral de Fonoaudiología · Palmira, Colombia</div>
+            </div>
+            <span class="badge">Comprobante de Venta</span>
+          </div>
+          <div class="grid">
+            <div><div class="label">Fecha de emisión</div><div class="val">${fechaTxt} · ${horaTxt}</div></div>
+            <div><div class="label">Método de pago</div><div class="val">${v.metodoPago}</div></div>
+            <div><div class="label">Referencia SKU</div><div class="val">${v.juguete?.codigoSku || 'N/A'}</div></div>
+            <div><div class="label">Atendido por</div><div class="val">${v.vendidoPor?.nombreCompleto || 'Equipo FONELLA'}</div></div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Juguete Didáctico</th><th>Cant.</th><th>Valor Unit.</th><th>Subtotal</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>${v.juguete?.nombre || 'Juguete Didáctico'}</strong></td>
+                <td>${v.cantidad} un.</td>
+                <td>$${v.precioUnitarioVenta.toLocaleString('es-CO')}</td>
+                <td><strong>$${v.totalVenta.toLocaleString('es-CO')}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="total-box">
+            <span style="font-size:12px;font-weight:800;">TOTAL PAGADO</span>
+            <span class="total-val">$${v.totalVenta.toLocaleString('es-CO')} COP</span>
+          </div>
+          <div class="footer">Gracias por apoyar el desarrollo comunicativo en casa · FONELLA</div>
+        </div>
+        <script>window.onload = () => { window.print(); };</script>
+      </body>
+      </html>
+    `);
+    ventana.document.close();
   };
 
   const mostrarAlerta = (tipo: 'exito' | 'error', texto: string) => {
@@ -639,34 +899,6 @@ export default function InventarioPage() {
         )}
       </div>
 
-      {/* Selector de Pestañas: Catálogo vs Historial y Gráficas de Ventas */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setVistaActiva('catalogo')}
-          className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
-            vistaActiva === 'catalogo'
-              ? 'bg-[#094A57] text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.28),0_2px_6px_-1px_rgba(9,74,87,0.16)]'
-              : 'bg-white text-[#094A57] hover:bg-slate-50 border border-[#136A7B]/25 shadow-[0_4px_12px_-3px_rgba(9,74,87,0.12)] hover:shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20)]'
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          <span>Catálogo de Juguetes ({totalProductos})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setVistaActiva('ventas')}
-          className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
-            vistaActiva === 'ventas'
-              ? 'bg-[#094A57] text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.28),0_2px_6px_-1px_rgba(9,74,87,0.16)]'
-              : 'bg-white text-[#094A57] hover:bg-slate-50 border border-[#136A7B]/25 shadow-[0_4px_12px_-3px_rgba(9,74,87,0.12)] hover:shadow-[0_6px_16px_-3px_rgba(9,74,87,0.20)]'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4" />
-          <span>Historial y Gráficas de Ventas ({ventas.length})</span>
-        </button>
-      </div>
-
       {vistaActiva === 'catalogo' && (
         <>
           {/* 3. Tarjetas Resumen de Métricas (KPIs Catálogo) */}
@@ -695,17 +927,27 @@ export default function InventarioPage() {
 
         {/* Valor Total Inventario (Solo Fonoaudióloga) */}
         {esFonoaudiologa ? (
-          <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 font-black text-sm">
-              <DollarSign className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Inversión Costo</div>
-              <div className="text-sm font-black text-emerald-700">
-                ${valorTotalCosto.toLocaleString('es-CO')}
+          <button
+            type="button"
+            onClick={() => setModalCapitalAbierto(true)}
+            title="Ver desglose de dónde proviene este valor"
+            className="bg-white/95 hover:bg-white backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 hover:border-emerald-400 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.20)] transition-all flex items-center justify-between gap-3 text-left group cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 font-black text-sm shrink-0">
+                <DollarSign className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+                  Capital en Stock
+                </div>
+                <div className="text-sm font-black text-emerald-700">
+                  ${valorTotalCosto.toLocaleString('es-CO')}
+                </div>
               </div>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
         ) : (
           <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 font-black text-sm">
@@ -789,17 +1031,29 @@ export default function InventarioPage() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                <th className="py-3.5 px-3 whitespace-nowrap w-14">Imagen</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Código</th>
                 <th className="py-3.5 px-3 whitespace-nowrap">
                   <div className="flex items-center gap-2">
                     <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Producto y SKU</span>
+                    <span>Producto</span>
+                  </div>
+                </th>
+                <th className="py-3.5 px-3 whitespace-nowrap w-14">
+                  <div className="flex items-center gap-2">
+                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                    <span>Imagen</span>
                   </div>
                 </th>
                 <th className="py-3.5 px-3 whitespace-nowrap">
                   <div className="flex items-center gap-2">
                     <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Área y Edad</span>
+                    <span>Área</span>
+                  </div>
+                </th>
+                <th className="py-3.5 px-3 whitespace-nowrap">
+                  <div className="flex items-center gap-2">
+                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                    <span>Edad</span>
                   </div>
                 </th>
                 <th className="py-3.5 px-3 whitespace-nowrap">
@@ -823,12 +1077,26 @@ export default function InventarioPage() {
                   </div>
                 </th>
                 {esFonoaudiologa && (
-                  <th className="py-3.5 px-3 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                      <span>Rentabilidad</span>
-                    </div>
-                  </th>
+                  <>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Ganancia</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Margen</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Rentabilidad</span>
+                      </div>
+                    </th>
+                  </>
                 )}
                 {esFonoaudiologa && (
                   <th className="py-3.5 px-3 whitespace-nowrap">
@@ -849,7 +1117,7 @@ export default function InventarioPage() {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={esFonoaudiologa ? 9 : 6} className="py-12 text-center text-gray-400">
+                  <td colSpan={esFonoaudiologa ? 13 : 8} className="py-12 text-center text-gray-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <div className="w-8 h-8 border-3 border-[#0AA896] border-t-transparent rounded-full animate-spin" />
                       <span className="font-semibold text-xs">Cargando inventario didáctico...</span>
@@ -858,7 +1126,7 @@ export default function InventarioPage() {
                 </tr>
               ) : juguetesFiltrados.length === 0 ? (
                 <tr>
-                  <td colSpan={esFonoaudiologa ? 9 : 6} className="py-16 text-center">
+                  <td colSpan={esFonoaudiologa ? 13 : 8} className="py-16 text-center">
                     <div className="max-w-md mx-auto space-y-3">
                       <div className="w-14 h-14 bg-teal-50 border border-teal-200/80 rounded-2xl flex items-center justify-center text-[#0AA896] mx-auto shadow-xs">
                         <Package className="w-7 h-7" />
@@ -892,32 +1160,36 @@ export default function InventarioPage() {
 
                   return (
                     <tr key={j.id} className="hover:bg-teal-50/40 transition-colors">
+                      {/* Código SKU */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md font-semibold border border-gray-200">
+                          {j.codigoSku}
+                        </span>
+                      </td>
+
+                      {/* Producto */}
+                      <td className="py-3 px-3 font-bold text-gray-900 min-w-[170px]">
+                        <div className="font-extrabold text-gray-900 leading-tight">{j.nombre}</div>
+                        {!j.publicadoCatalogo && (
+                          <span className="mt-1 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                            Oculto en portal
+                          </span>
+                        )}
+                      </td>
+
                       {/* Imagen */}
                       <td className="py-3 px-3">
                         <JugueteThumbnail url={j.imagenUrl} nombre={j.nombre} />
                       </td>
 
-                      {/* Producto y SKU */}
-                      <td className="py-3 px-3 font-bold text-gray-900">
-                        <div>
-                          <div className="font-extrabold text-gray-900 leading-tight">{j.nombre}</div>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-md font-semibold border border-gray-200">
-                              {j.codigoSku}
-                            </span>
-                            {!j.publicadoCatalogo && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                                Oculto en portal
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                      {/* Área */}
+                      <td className="py-3.5 px-3 text-gray-800 font-semibold min-w-[130px]">
+                        {j.areaEstimulacion}
                       </td>
 
-                      {/* Área y Edad */}
-                      <td className="py-3.5 px-4 text-gray-700">
-                        <div className="font-semibold text-gray-800">{j.areaEstimulacion}</div>
-                        <div className="text-[10px] text-gray-400 font-medium">{j.edadSugerida}</div>
+                      {/* Edad */}
+                      <td className="py-3.5 px-3 text-gray-500 font-medium whitespace-nowrap">
+                        {j.edadSugerida}
                       </td>
 
                       {/* Stock Disponible con Alertas (HU-002) */}
@@ -952,40 +1224,38 @@ export default function InventarioPage() {
                       </td>
 
                       {/* Ganancia, Margen Comercial y Rentabilidad sobre el Costo (Solo Fonoaudióloga) */}
-                      {esFonoaudiologa && (
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {(() => {
-                            const costoItem = j.costoUnitario || 0;
-                            const gananciaItem = j.gananciaNetaUnitaria || 0;
-                            const rentabilidadCosto =
-                              costoItem > 0
-                                ? Number(((gananciaItem / costoItem) * 100).toFixed(1))
-                                : 0;
-                            return (
-                              <div className="flex flex-col gap-1">
-                                <span className="font-mono font-extrabold text-emerald-700 text-xs">
-                                  +${gananciaItem.toLocaleString('es-CO')}
-                                </span>
-                                <div className="flex items-center gap-1.5">
-                                  <span
-                                    title="Margen de ganancia sobre el precio de venta"
-                                    className="px-1.5 py-0.5 rounded-md bg-teal-100 text-[#0E5666] font-mono font-black text-[10px] border border-teal-200 flex items-center gap-0.5"
-                                  >
-                                    <TrendingUp className="w-2.5 h-2.5 text-[#0AA896]" />
-                                    <span>Margen {j.margenPorcentual}%</span>
-                                  </span>
-                                  <span
-                                    title="Rentabilidad sobre el costo de compra (Markup)"
-                                    className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono font-black text-[10px] border border-emerald-200"
-                                  >
-                                    Rent. {rentabilidadCosto}%
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })()}
-                        </td>
-                      )}
+                      {esFonoaudiologa && (() => {
+                        const costoItem = j.costoUnitario || 0;
+                        const gananciaItem = j.gananciaNetaUnitaria || 0;
+                        const rentabilidadCosto =
+                          costoItem > 0
+                            ? Number(((gananciaItem / costoItem) * 100).toFixed(1))
+                            : 0;
+                        return (
+                          <>
+                            <td className="py-3.5 px-3 whitespace-nowrap font-mono font-extrabold text-emerald-700 text-xs">
+                              +${gananciaItem.toLocaleString('es-CO')}
+                            </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span
+                                title="Margen de ganancia sobre el precio de venta"
+                                className="px-2 py-0.5 rounded-md bg-teal-100 text-[#0E5666] font-mono font-black text-[10px] border border-teal-200 inline-flex items-center gap-1"
+                              >
+                                <TrendingUp className="w-2.5 h-2.5 text-[#0AA896]" />
+                                <span>{j.margenPorcentual}%</span>
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span
+                                title="Rentabilidad sobre el costo de compra (Markup)"
+                                className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono font-black text-[10px] border border-emerald-200"
+                              >
+                                {rentabilidadCosto}%
+                              </span>
+                            </td>
+                          </>
+                        );
+                      })()}
 
                       {/* Columna Editar (agrupa Mostrar/Ocultar, Editar y Eliminar en un solo cajón) */}
                       {esFonoaudiologa && (
@@ -1061,309 +1331,12 @@ export default function InventarioPage() {
       )}
 
       {/* VISTA: HISTORIAL Y GRÁFICAS DE VENTAS */}
-      {vistaActiva === 'ventas' && (
-        <div className="space-y-5 animate-fade-in">
-          {/* 1. KPIs de Ventas */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {/* Total Ingresos */}
-            <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 font-black text-sm">
-                <DollarSign className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Total Ingresos</div>
-                <div className="text-sm font-black text-emerald-700">
-                  ${metricasVentas.totalRecaudado.toLocaleString('es-CO')}
-                </div>
-              </div>
-            </div>
+      {vistaActiva === 'graficas' && (
+        <GraficasVentasBento ventas={ventas} esFonoaudiologa={esFonoaudiologa} />
+      )}
 
-            {/* Ganancia Neta (Solo Fonoaudióloga) o Transacciones */}
-            {esFonoaudiologa ? (
-              <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0AA896] font-black text-sm">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Margen Neto</div>
-                  <div className="text-sm font-black text-[#0AA896]">
-                    +${metricasVentas.totalGanancia.toLocaleString('es-CO')}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 font-black text-sm">
-                  <Receipt className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Transacciones</div>
-                  <div className="text-sm font-black text-purple-800">
-                    {metricasVentas.transacciones} Ventas
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Unidades Totales Vendidas */}
-            <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 font-black text-sm">
-                <Package className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Unidades Salidas</div>
-                <div className="text-sm font-black text-sky-800">
-                  {metricasVentas.totalUnidadesVendidas} Vendidas
-                </div>
-              </div>
-            </div>
-
-            {/* Ticket Promedio */}
-            <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 font-black text-sm">
-                <CreditCard className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Ticket Promedio</div>
-                <div className="text-sm font-black text-amber-800">
-                  ${metricasVentas.ticketPromedio.toLocaleString('es-CO')}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Sección de Gráficas: General y Por Producto */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* GRÁFICA GENERAL DE VENTAS */}
-            <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-teal-50 text-[#0AA896] flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-[#094A57]">Gráfica General de Ventas</h3>
-                    <p className="text-[10px] text-gray-400">Ingresos cronológicos y desglose por canal de pago</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-                  {metricasVentas.ventasPorFecha.length} período(s)
-                </span>
-              </div>
-
-              {/* Visualización de Barras de Ventas por Fecha */}
-              {metricasVentas.ventasPorFecha.length === 0 ? (
-                <div className="py-10 text-center text-gray-400 text-xs">
-                  No hay ventas registradas aún para trazar la gráfica.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-[#FAF6F0]/50 p-4 rounded-xl border border-gray-100">
-                    <div className="h-40 flex items-end gap-3 justify-around pt-6 pb-2 px-2">
-                      {metricasVentas.ventasPorFecha.map((f, idx) => {
-                        const porcentaje = Math.max(
-                          15,
-                          Math.round((f.total / metricasVentas.maxVentaFecha) * 100)
-                        );
-                        return (
-                          <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
-                            {/* Monto tooltip */}
-                            <div className="opacity-80 group-hover:opacity-100 transition-opacity text-[10px] font-mono font-bold text-gray-700 bg-white px-1.5 py-0.5 rounded shadow-xs border border-gray-200 whitespace-nowrap">
-                              ${f.total.toLocaleString('es-CO')}
-                            </div>
-                            {/* Barra vertical interactiva */}
-                            <div
-                              style={{ height: `${porcentaje}%` }}
-                              className="w-full max-w-[42px] bg-gradient-to-t from-[#136A7B] to-[#0AA896] rounded-t-lg transition-all duration-500 shadow-xs group-hover:brightness-110 flex items-end justify-center pb-1"
-                            >
-                              <span className="text-[9px] font-bold text-white drop-shadow-sm">
-                                {f.unidades}u
-                              </span>
-                            </div>
-                            {/* Etiqueta de fecha */}
-                            <span className="text-[10px] font-bold text-gray-500 capitalize">
-                              {f.fecha}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Canales y Métodos de Pago */}
-                  <div className="grid grid-cols-3 gap-2 text-xs pt-1">
-                    {/* Efectivo */}
-                    <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
-                        <span>💵 Efectivo</span>
-                        <span className="font-mono">{metricasVentas.porMetodo.EFECTIVO.cantidad} un.</span>
-                      </div>
-                      <div className="text-xs font-mono font-black text-emerald-900 mt-1">
-                        ${metricasVentas.porMetodo.EFECTIVO.total.toLocaleString('es-CO')}
-                      </div>
-                    </div>
-
-                    {/* Transferencia */}
-                    <div className="p-2.5 rounded-xl bg-sky-50/60 border border-sky-100">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-sky-800">
-                        <span>📱 Transfer.</span>
-                        <span className="font-mono">{metricasVentas.porMetodo.TRANSFERENCIA.cantidad} un.</span>
-                      </div>
-                      <div className="text-xs font-mono font-black text-sky-900 mt-1">
-                        ${metricasVentas.porMetodo.TRANSFERENCIA.total.toLocaleString('es-CO')}
-                      </div>
-                    </div>
-
-                    {/* Tarjeta */}
-                    <div className="p-2.5 rounded-xl bg-purple-50/60 border border-purple-100">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-purple-800">
-                        <span>💳 Tarjeta</span>
-                        <span className="font-mono">{metricasVentas.porMetodo.TARJETA.cantidad} un.</span>
-                      </div>
-                      <div className="text-xs font-mono font-black text-purple-900 mt-1">
-                        ${metricasVentas.porMetodo.TARJETA.total.toLocaleString('es-CO')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* GRÁFICA DE VENTAS POR PRODUCTO */}
-            <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-                    <BarChart3 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-[#094A57]">Gráfica de Ventas por Producto</h3>
-                    <p className="text-[10px] text-gray-400">Rendimiento comercial y unidades vendidas por juguete</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
-                  {metricasVentas.productosVendidos.length} producto(s) vendidos
-                </span>
-              </div>
-
-              {metricasVentas.productosVendidos.length === 0 ? (
-                <div className="py-10 text-center text-gray-400 text-xs">
-                  No se han registrado ventas de juguetes aún.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Visualización de Barras de Ventas por Producto */}
-                  <div className="bg-[#FAF6F0]/50 p-4 rounded-xl border border-gray-100">
-                    <div className="h-40 flex items-end gap-3 justify-around pt-6 pb-2 px-2">
-                      {metricasVentas.productosVendidos.map((prod, idx) => {
-                        const porcentaje = Math.max(
-                          15,
-                          Math.round((prod.totalDinero / metricasVentas.maxVentaProducto) * 100)
-                        );
-                        return (
-                          <div
-                            key={prod.id || idx}
-                            className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group min-w-0"
-                          >
-                            {/* Monto recaudado */}
-                            <div className="opacity-80 group-hover:opacity-100 transition-opacity text-[10px] font-mono font-bold text-gray-700 bg-white px-1.5 py-0.5 rounded shadow-xs border border-gray-200 whitespace-nowrap">
-                              ${prod.totalDinero.toLocaleString('es-CO')}
-                            </div>
-                            {/* Barra vertical de producto */}
-                            <div
-                              style={{ height: `${porcentaje}%` }}
-                              className="w-full max-w-[42px] bg-gradient-to-t from-[#0E5666] to-[#5A96C8] rounded-t-lg transition-all duration-500 shadow-xs group-hover:brightness-110 flex items-end justify-center pb-1 cursor-pointer"
-                              title={`${prod.nombre} (${prod.codigoSku}): ${prod.unidades} un. vendidas ($${prod.totalDinero.toLocaleString('es-CO')})`}
-                            >
-                              <span className="text-[9px] font-bold text-white drop-shadow-sm">
-                                {prod.unidades}u
-                              </span>
-                            </div>
-                            {/* Etiqueta con Nombre Amigable y SKU */}
-                            <div className="flex flex-col items-center text-center max-w-[125px] leading-tight mt-0.5">
-                              <span
-                                className="text-[11px] font-extrabold text-[#094A57] line-clamp-1"
-                                title={prod.nombre}
-                              >
-                                {obtenerNombreAmigable(prod.nombre)}
-                              </span>
-                              <span className="text-[9px] font-mono font-bold text-gray-400">
-                                {prod.codigoSku}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Desglose detallado por producto */}
-                  <div className="space-y-2.5 max-h-[140px] overflow-y-auto pr-1">
-                    {metricasVentas.productosVendidos.map((prod, index) => {
-                      const porcentaje = Math.max(
-                        8,
-                        Math.round((prod.totalDinero / metricasVentas.maxVentaProducto) * 100)
-                      );
-                      return (
-                        <div
-                          key={prod.id || index}
-                          className="p-2.5 rounded-xl bg-[#FAF6F0]/40 border border-gray-100 hover:border-teal-200 transition-all space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <JugueteThumbnail url={prod.imagenUrl} nombre={prod.nombre} />
-                              <div className="min-w-0">
-                                <h4 className="font-extrabold text-xs text-gray-900 truncate">
-                                  {prod.nombre}
-                                </h4>
-                                <div className="flex items-center gap-1.5 text-[10px] text-gray-500 font-mono">
-                                  <span>{prod.codigoSku}</span>
-                                  {prod.areaEstimulacion && (
-                                    <>
-                                      <span>•</span>
-                                      <span className="truncate">{prod.areaEstimulacion}</span>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="text-right shrink-0">
-                              <div className="font-mono font-black text-xs text-[#094A57]">
-                                ${prod.totalDinero.toLocaleString('es-CO')}
-                              </div>
-                              <div className="text-[10px] font-bold text-gray-500">
-                                {prod.unidades} unidad{prod.unidades > 1 ? 'es' : ''}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Barra de progreso comparativa */}
-                          <div className="space-y-0.5">
-                            <div className="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-                              <div
-                                style={{ width: `${porcentaje}%` }}
-                                className="bg-gradient-to-r from-[#0AA896] to-[#5A96C8] h-full rounded-full transition-all duration-500"
-                              />
-                            </div>
-                            <div className="flex items-center justify-between text-[9px] text-gray-400">
-                              <span>Participación: {porcentaje}%</span>
-                              {esFonoaudiologa && prod.gananciaTotal > 0 && (
-                                <span className="font-bold text-emerald-700 font-mono">
-                                  Ganancia: +${prod.gananciaTotal.toLocaleString('es-CO')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
+      {vistaActiva === 'historial' && (
+        <div className="space-y-6 animate-fade-in">
           {/* 3. Tabla Detallada del Historial de Ventas */}
           <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
@@ -1374,16 +1347,27 @@ export default function InventarioPage() {
                 </h3>
               </div>
 
-              {/* Búsqueda en historial */}
-              <div className="relative min-w-[220px]">
-                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={filtroVenta}
-                  onChange={(e) => setFiltroVenta(e.target.value)}
-                  placeholder="Buscar por juguete, SKU o método..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-slate-100/90 rounded-xl text-xs border border-slate-300 text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
-                />
+              {/* Búsqueda en historial + Exportar CSV */}
+              <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+                <div className="relative w-full sm:w-80 md:w-96">
+                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={filtroVenta}
+                    onChange={(e) => setFiltroVenta(e.target.value)}
+                    placeholder="Buscar por juguete, SKU o método de pago..."
+                    className="w-full pl-9 pr-3 py-1.5 bg-slate-100/90 rounded-xl text-xs border border-slate-300 text-slate-800 placeholder:text-slate-400 outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExportarVentasCsv}
+                  disabled={ventasFiltradas.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/25 bg-white hover:bg-teal-50 px-3 py-1.5 text-xs font-bold text-[#094A57] transition-all cursor-pointer disabled:opacity-40"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#0AA896]" />
+                  <span>Exportar CSV</span>
+                </button>
               </div>
             </div>
 
@@ -1391,11 +1375,29 @@ export default function InventarioPage() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                    <th className="py-3.5 px-4 whitespace-nowrap">Fecha y Hora</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Código</th>
                     <th className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                        <span>Juguete y SKU</span>
+                        <span>Juguete</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Imagen</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Fecha</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Hora</span>
                       </div>
                     </th>
                     <th className="py-3.5 px-4 whitespace-nowrap">
@@ -1436,12 +1438,18 @@ export default function InventarioPage() {
                         <span>Vendido Por</span>
                       </div>
                     </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Recibo</span>
+                      </div>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {ventasFiltradas.length === 0 ? (
                     <tr>
-                      <td colSpan={esFonoaudiologa ? 8 : 7} className="py-12 text-center text-gray-400">
+                      <td colSpan={esFonoaudiologa ? 12 : 11} className="py-12 text-center text-gray-400">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <ShoppingCart className="w-8 h-8 text-gray-300" />
                           <span className="font-semibold text-xs">No se encontraron ventas registradas.</span>
@@ -1456,31 +1464,37 @@ export default function InventarioPage() {
                     </tr>
                   ) : (
                     ventasFiltradas.map((v) => {
-                      const fechaFormateada = new Date(v.fechaVenta).toLocaleString('es-CO', {
+                      const fechaObj = new Date(v.fechaVenta);
+                      const fechaSolo = fechaObj.toLocaleDateString('es-CO', {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',
+                      });
+                      const horaSolo = fechaObj.toLocaleTimeString('es-CO', {
                         hour: '2-digit',
                         minute: '2-digit',
                       });
                       return (
                         <tr key={v.id} className="hover:bg-teal-50/20 transition-colors">
-                          <td className="py-3.5 px-4 whitespace-nowrap text-gray-600 font-mono text-[11px]">
-                            {fechaFormateada}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-[10px] font-bold text-slate-600">
+                              {v.juguete?.codigoSku || 'SKU'}
+                            </span>
                           </td>
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-2.5">
-                              <JugueteThumbnail
-                                url={v.juguete?.imagenUrl}
-                                nombre={v.juguete?.nombre || 'Juguete'}
-                              />
-                              <div>
-                                <div className="font-bold text-gray-900">{v.juguete?.nombre || 'Producto'}</div>
-                                <span className="font-mono text-[10px] text-gray-400">
-                                  {v.juguete?.codigoSku || 'SKU'}
-                                </span>
-                              </div>
-                            </div>
+                          <td className="py-3.5 px-4 font-bold text-gray-900 min-w-[160px]">
+                            {v.juguete?.nombre || 'Producto'}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <JugueteThumbnail
+                              url={v.juguete?.imagenUrl}
+                              nombre={v.juguete?.nombre || 'Juguete'}
+                            />
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap text-gray-700 font-mono text-[11px]">
+                            {fechaSolo}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap text-gray-500 font-mono text-[11px]">
+                            {horaSolo}
                           </td>
                           <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <span className="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 font-bold font-mono text-xs border border-teal-200">
@@ -1519,6 +1533,17 @@ export default function InventarioPage() {
                               {v.vendidoPor?.rol?.toLowerCase() || 'Equipo'}
                             </div>
                           </td>
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleImprimirComprobanteVenta(v)}
+                              title="Imprimir o guardar comprobante PDF"
+                              className="inline-flex items-center gap-1 rounded-xl border border-[#136A7B]/25 bg-white hover:bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-[#094A57] transition-colors cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5 text-[#0AA896]" />
+                              <span>PDF</span>
+                            </button>
+                          </td>
                         </tr>
                       );
                     })
@@ -1526,6 +1551,433 @@ export default function InventarioPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {vistaActiva === 'consultas' && (
+        <div className="space-y-4 animate-fade-in">
+          <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-[#136A7B]/25 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <BellRing className="w-4 h-4 text-[#0AA896]" />
+                <h3 className="font-black text-xs sm:text-sm text-[#094A57]">
+                  Consultas Web y Lista de Espera ({consultasFiltradas.length})
+                </h3>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'TODAS', label: `Todas (${consultas.length})` },
+                    { id: 'PENDIENTES', label: `Por atender (${consultasPendientesCount})` },
+                    {
+                      id: 'CONVERTIDAS',
+                      label: `Cerradas (${consultas.length - consultasPendientesCount})`,
+                    },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFiltroConsulta(f.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      filtroConsulta === f.id
+                        ? 'bg-[#094A57] text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                    <th className="py-3.5 px-4 whitespace-nowrap">Código</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Juguete</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Imagen</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Fecha</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Hora</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Interesado</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Teléfono</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Cantidad</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Estado</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-4 whitespace-nowrap text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Acciones</span>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {consultasFiltradas.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="py-12 text-center text-gray-400">
+                        <Package className="w-10 h-10 mx-auto mb-2 text-gray-300" />
+                        No hay consultas web registradas en esta vista.
+                      </td>
+                    </tr>
+                  ) : (
+                    consultasFiltradas.map((c) => {
+                      const fechaObj = new Date(c.createdAt);
+                      const fechaTxt = fechaObj.toLocaleDateString('es-CO', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      });
+                      const horaTxt = fechaObj.toLocaleTimeString('es-CO', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      });
+                      const esPendiente =
+                        c.estado === 'PENDIENTE' || c.estado === 'LISTA_ESPERA';
+                      const puedeConvertir =
+                        c.estado !== 'CONVERTIDA_VENTA' &&
+                        c.juguete.stockDisponible > 0;
+                      const puedeAvisarEspera =
+                        c.estado === 'LISTA_ESPERA' &&
+                        c.juguete.stockDisponible > 0;
+
+                      return (
+                        <tr key={c.id} className="hover:bg-teal-50/20 transition-colors">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-[10px] font-bold text-slate-600">
+                              {c.juguete.codigoSku}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 min-w-[160px]">
+                            <div className="font-bold text-gray-900">
+                              {c.juguete.nombre}
+                            </div>
+                            <div className="text-[10px] text-gray-400">
+                              Stock actual:{' '}
+                              <span
+                                className={
+                                  c.juguete.stockDisponible > 0
+                                    ? 'font-bold text-emerald-700'
+                                    : 'font-bold text-rose-600'
+                                }
+                              >
+                                {c.juguete.stockDisponible} un.
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <JugueteThumbnail
+                              url={c.juguete.imagenUrl}
+                              nombre={c.juguete.nombre}
+                            />
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap text-gray-700 font-mono text-[11px]">
+                            {fechaTxt}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap text-gray-500 font-mono text-[11px]">
+                            {horaTxt}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-[#094A57] whitespace-nowrap">
+                              {c.nombreInteresado}
+                            </div>
+                            {c.nota && (
+                              <div className="mt-0.5 text-[10.5px] text-slate-500 italic max-w-[180px] truncate">
+                                &ldquo;{c.nota}&rdquo;
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap font-mono text-[11px] text-gray-700">
+                            {c.telefono}
+                          </td>
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 font-bold font-mono text-xs border border-teal-200">
+                              {c.cantidadSolicitada} un.
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {c.estado === 'PENDIENTE' && (
+                              <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-black text-amber-700">
+                                Pendiente
+                              </span>
+                            )}
+                            {c.estado === 'LISTA_ESPERA' && (
+                              <span className="inline-flex items-center rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[10.5px] font-black text-rose-700">
+                                Lista de espera
+                              </span>
+                            )}
+                            {c.estado === 'ATENDIDA' && (
+                              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-black text-slate-600">
+                                Atendida
+                              </span>
+                            )}
+                            {c.estado === 'CONVERTIDA_VENTA' && (
+                              <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-black text-emerald-700">
+                                Vendida
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              {puedeAvisarEspera && (
+                                <a
+                                  href={generarLinkNotificarDisponibilidadJuguete(
+                                    c.telefono,
+                                    c.nombreInteresado,
+                                    c.juguete.nombre,
+                                    c.juguete.precioVenta,
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-[#00E676] hover:bg-[#00d46a] px-2.5 py-1.5 text-[11px] font-black text-[#05331c] shadow-xs"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  Avisar stock
+                                </a>
+                              )}
+                              {puedeConvertir && (
+                                <button
+                                  type="button"
+                                  disabled={procesandoConsultaId === c.id}
+                                  onClick={() => abrirModalConvertirVenta(c)}
+                                  className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs cursor-pointer disabled:opacity-50"
+                                >
+                                  <ShoppingCart className="w-3.5 h-3.5" />
+                                  Convertir en Venta
+                                </button>
+                              )}
+                              {esPendiente && (
+                                <div className="relative">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setMenuPlantillaWaId(
+                                        menuPlantillaWaId === c.id ? null : c.id,
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 cursor-pointer"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                    <span>Plantillas WA</span>
+                                    <ChevronDown className="w-3 h-3" />
+                                  </button>
+                                  {menuPlantillaWaId === c.id && (
+                                    <div className="absolute right-0 mt-1.5 w-60 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl z-30 text-left">
+                                      {(
+                                        [
+                                          {
+                                            tipo: 'CONFIRMAR_DISPONIBILIDAD',
+                                            label: 'Confirmar disponibilidad',
+                                          },
+                                          {
+                                            tipo: 'RECORDATORIO_RECOGIDA',
+                                            label: 'Recordatorio de recogida',
+                                          },
+                                          {
+                                            tipo: 'ALTERNATIVA_TERAPEUTICA',
+                                            label: 'Sugerir alternativa',
+                                          },
+                                        ] as {
+                                          tipo: TipoPlantillaSeguimientoJuguete;
+                                          label: string;
+                                        }[]
+                                      ).map((tpl) => (
+                                        <a
+                                          key={tpl.tipo}
+                                          href={generarLinkSeguimientoConsultaJuguete(
+                                            tpl.tipo,
+                                            {
+                                              telefono: c.telefono,
+                                              nombreInteresado: c.nombreInteresado,
+                                              nombreJuguete: c.juguete.nombre,
+                                              cantidad: c.cantidadSolicitada,
+                                              precioVenta: c.juguete.precioVenta,
+                                              areaEstimulacion:
+                                                c.juguete.areaEstimulacion,
+                                            },
+                                          )}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={() => setMenuPlantillaWaId(null)}
+                                          className="block rounded-xl px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                        >
+                                          {tpl.label}
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              {esPendiente && (
+                                <button
+                                  type="button"
+                                  disabled={procesandoConsultaId === c.id}
+                                  onClick={() => handleMarcarConsultaAtendida(c)}
+                                  title="Marcar consulta como atendida"
+                                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 cursor-pointer disabled:opacity-50"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  Atendida
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Conversión a Venta en 1 Clic desde Consulta Web */}
+      {consultaAConvertir && (
+        <div className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full border border-slate-100 overflow-hidden">
+            <div className="bg-gradient-to-r from-[#0AA896] to-[#136A7B] p-5 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <ShoppingCart className="w-5 h-5" />
+                <div>
+                  <h3 className="font-bold text-sm">Convertir Consulta en Venta</h3>
+                  <p className="text-[11px] text-white/80">
+                    Descuenta stock y registra el ingreso automáticamente
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConsultaAConvertir(null)}
+                className="p-1.5 rounded-full hover:bg-white/20 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmarConvertirVenta} className="p-5 space-y-4">
+              <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-xs space-y-1">
+                <div className="font-bold text-[#094A57]">
+                  {consultaAConvertir.juguete.nombre}
+                </div>
+                <div className="text-slate-600">
+                  Cliente: <span className="font-semibold">{consultaAConvertir.nombreInteresado}</span> ({consultaAConvertir.telefono})
+                </div>
+                <div className="text-slate-500">
+                  Stock disponible: {consultaAConvertir.juguete.stockDisponible} un. · Valor unitario: $
+                  {Number(consultaAConvertir.juguete.precioVenta).toLocaleString('es-CO')}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Cantidad a vender
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={consultaAConvertir.juguete.stockDisponible}
+                    value={cantidadConversion}
+                    onChange={(e) =>
+                      setCantidadConversion(
+                        Math.max(1, Number(e.target.value) || 1),
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Método de pago
+                  </label>
+                  <select
+                    value={metodoPagoConversion}
+                    onChange={(e) =>
+                      setMetodoPagoConversion(
+                        e.target.value as 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA',
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800"
+                  >
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="TARJETA">Tarjeta</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3">
+                <span className="text-xs font-bold text-emerald-900">Total a registrar</span>
+                <span className="text-lg font-black text-emerald-700">
+                  $
+                  {(
+                    Number(consultaAConvertir.juguete.precioVenta) * cantidadConversion
+                  ).toLocaleString('es-CO')}{' '}
+                  COP
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setConsultaAConvertir(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={procesandoConsultaId === consultaAConvertir.id}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] text-white text-xs font-bold shadow-md hover:opacity-95 disabled:opacity-50 cursor-pointer"
+                >
+                  Confirmar venta
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -2251,6 +2703,116 @@ export default function InventarioPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: Desglose de Capital en Stock */}
+      {modalCapitalAbierto && (
+        <div
+          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5 sm:p-7"
+          onClick={() => setModalCapitalAbierto(false)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] p-5 text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <DollarSign className="w-5 h-5" />
+                <div>
+                  <h3 className="font-extrabold text-base text-white">
+                    Desglose de Capital en Stock
+                  </h3>
+                  <p className="text-xs text-teal-100">
+                    Cálculo detallado del valor invertido en las unidades disponibles
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalCapitalAbierto(false)}
+                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-4">
+              <div className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#DF9B78]/30 text-xs text-slate-700 flex items-center justify-between gap-3 flex-wrap">
+                <span>
+                  <strong className="text-[#094A57]">Fórmula:</strong> Suma de{' '}
+                  <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px]">
+                    Stock disponible × Costo de compra
+                  </code>{' '}
+                  de cada juguete.
+                </span>
+                <span className="font-black text-emerald-700 text-sm">
+                  Total: ${valorTotalCosto.toLocaleString('es-CO')}
+                </span>
+              </div>
+
+              <div className="overflow-x-auto border border-gray-100 rounded-2xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                      <th className="py-3.5 px-4 whitespace-nowrap">Producto</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                          <span>Stock</span>
+                        </div>
+                      </th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                          <span>Costo Unit.</span>
+                        </div>
+                      </th>
+                      <th className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-2">
+                          <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                          <span>Subtotal</span>
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {juguetes.map((item) => {
+                      const costoItem = item.costoUnitario || 0;
+                      const subtotal = costoItem * item.stockDisponible;
+                      return (
+                        <tr key={item.id} className="hover:bg-[#FAF6F0]/80 transition-colors">
+                          <td className="py-3 px-4 font-bold text-[#094A57]">
+                            <div>{item.nombre}</div>
+                            <div className="text-[10px] font-mono text-gray-400">{item.codigoSku}</div>
+                          </td>
+                          <td className="py-3 px-4 text-gray-700 font-semibold whitespace-nowrap">
+                            {item.stockDisponible} un.
+                          </td>
+                          <td className="py-3 px-4 text-gray-700 font-mono whitespace-nowrap">
+                            ${costoItem.toLocaleString('es-CO')}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-black text-emerald-700 whitespace-nowrap">
+                            ${subtotal.toLocaleString('es-CO')}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-end pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setModalCapitalAbierto(false)}
+                  className="px-5 py-2.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors text-xs cursor-pointer"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
