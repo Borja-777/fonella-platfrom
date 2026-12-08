@@ -89,6 +89,7 @@ export default function SolicitarCitaPage() {
     email: '',
     ciudad: 'Palmira',
     direccion: '',
+    modalidadAtencion: 'CONSULTORIO' as 'CONSULTORIO' | 'DOMICILIO',
     tipoRemision: 'PARTICULAR' as TipoRemision,
     institucionRemitente: '',
     acudienteTipoDocumento: 'CC' as TipoDocumento,
@@ -405,6 +406,8 @@ export default function SolicitarCitaPage() {
       jornadaPreferida: formData.jornadaPreferida,
       fechaPreferida: formData.fechaPreferida || undefined,
       horaSugerida: formatearHora12h(formData.horaSugerida),
+      direccion: formData.direccion.trim() || undefined,
+      modalidadAtencion: formData.direccion.trim() ? formData.modalidadAtencion : undefined,
     });
   }, [formData, edadCalculada, telefonoContactoFinal]);
 
@@ -1198,6 +1201,69 @@ export default function SolicitarCitaPage() {
                         </p>
                       )}
                     </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className={labelClass}>
+                      Dirección de residencia{' '}
+                      <span className="font-semibold text-slate-400">(opcional)</span>
+                      <input
+                        type="text"
+                        value={formData.direccion}
+                        onChange={(e) =>
+                          actualizarCampo('direccion', e.target.value)
+                        }
+                        placeholder="Ej. Cra 19 # 22-31, Barrio Centro"
+                        className={inputClass}
+                      />
+                    </label>
+
+                    {formData.direccion.trim().length > 0 && (
+                      <div className="rounded-2xl border border-[#0AA896]/30 bg-teal-50/60 p-3.5">
+                        <span className="block text-[11px] font-black uppercase tracking-wider text-[#094A57]">
+                          Modalidad de atención (para confirmar en WhatsApp)
+                        </span>
+                        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <label
+                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer transition ${
+                              formData.modalidadAtencion === 'CONSULTORIO'
+                                ? 'border-[#0AA896] bg-white text-[#094A57] shadow-2xs'
+                                : 'border-[#136A7B]/20 bg-white/70 text-slate-600 hover:bg-white'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="modalidadAtencion"
+                              checked={formData.modalidadAtencion === 'CONSULTORIO'}
+                              onChange={() =>
+                                actualizarCampo('modalidadAtencion', 'CONSULTORIO')
+                              }
+                              className="accent-[#0AA896]"
+                            />
+                            <span>En consultorio (oficina)</span>
+                          </label>
+
+                          <label
+                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer transition ${
+                              formData.modalidadAtencion === 'DOMICILIO'
+                                ? 'border-[#0AA896] bg-white text-[#094A57] shadow-2xs'
+                                : 'border-[#136A7B]/20 bg-white/70 text-slate-600 hover:bg-white'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="modalidadAtencion"
+                              checked={formData.modalidadAtencion === 'DOMICILIO'}
+                              onChange={() =>
+                                actualizarCampo('modalidadAtencion', 'DOMICILIO')
+                              }
+                              className="accent-[#0AA896]"
+                            />
+                            <span>A domicilio</span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <label className={labelClass}>

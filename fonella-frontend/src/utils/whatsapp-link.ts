@@ -20,6 +20,8 @@ export interface DatosSolicitudCita {
   jornadaPreferida: string;
   fechaPreferida?: string;
   horaSugerida?: string;
+  direccion?: string;
+  modalidadAtencion?: 'CONSULTORIO' | 'DOMICILIO';
 }
 
 export function generarLinkContactoGeneral(): string {
@@ -152,6 +154,16 @@ export function generarLinkSolicitudCitaAsistida(
     ? `• *Hora disponible:* ${datos.horaSugerida}\n`
     : '';
 
+  const direccionLimpia = datos.direccion?.trim();
+  const modalidadTexto =
+    datos.modalidadAtencion === 'DOMICILIO'
+      ? '\u{1F3E0} *A DOMICILIO*'
+      : '\u{1F3E5} *EN CONSULTORIO (OFICINA)*';
+
+  const lineaDireccion = direccionLimpia
+    ? `• *Dirección:* ${direccionLimpia}\n• *Modalidad:* ${modalidadTexto}\n`
+    : '';
+
   const mensaje =
     `Hola Consultorio FONELLA 👋.\n` +
     `Deseo agendar una cita fonoaudiológica:\n\n` +
@@ -165,6 +177,7 @@ export function generarLinkSolicitudCitaAsistida(
     `• *Jornada preferida:* ${datos.jornadaPreferida}\n` +
     lineaFecha +
     lineaHora +
+    lineaDireccion +
     `• *Motivo:* ${datos.motivoBreve}\n\n` +
     `Quedo atento(a) a la disponibilidad en agenda. ¡Gracias!`;
 

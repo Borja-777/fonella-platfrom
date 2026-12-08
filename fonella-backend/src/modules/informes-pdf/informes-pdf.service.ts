@@ -208,7 +208,7 @@ export class InformesPdfService {
       .fillColor('#374151')
       .font('Helvetica')
       .fontSize(8)
-      .text('Fonoaudióloga. Bárbara Ccucho Delgado', 50, 734, {
+      .text('Fonoaudióloga. Bárbara Ccucho Delgado', 50, 740, {
         width: pageWidth - 100,
         align: 'center',
         lineBreak: false,
@@ -216,7 +216,7 @@ export class InformesPdfService {
       .text(
         'Universidad Santiago de Cali • T.P. 1113688962 • TEL. 3104686733',
         50,
-        744,
+        750,
         {
           width: pageWidth - 100,
           align: 'center',
@@ -226,7 +226,7 @@ export class InformesPdfService {
       .text(
         'E-mail: barbarafono20@gmail.com • Palmira - Valle del Cauca - Colombia',
         50,
-        754,
+        760,
         {
           width: pageWidth - 100,
           align: 'center',
@@ -244,49 +244,58 @@ export class InformesPdfService {
    */
   private dibujarFirmaRealBarbara(doc: any, x: number, y: number): void {
     doc.save();
-    doc.strokeColor('#1F2937');
+    doc.strokeColor('#111827');
     doc.lineCap('round');
     doc.lineJoin('round');
 
-    // Trazo vertical inicial + lazo izquierdo cruzado
+    // 1. Asta vertical alta izquierda + lazo inferior en U + bucle horizontal largo que cruza hacia la derecha
     doc
-      .lineWidth(1.35)
-      .moveTo(x + 28, y + 4)
-      .lineTo(x + 33, y + 36)
-      .bezierCurveTo(x + 34, y + 44, x + 42, y + 44, x + 44, y + 35)
-      .bezierCurveTo(x + 45, y + 26, x + 2, y + 26, x + 2, y + 32)
-      .bezierCurveTo(x + 2, y + 36, x + 42, y + 35, x + 98, y + 33)
+      .lineWidth(0.95)
+      .moveTo(x + 31, y + 2)
+      .lineTo(x + 36, y + 36)
+      .bezierCurveTo(x + 37, y + 43, x + 44, y + 43, x + 45, y + 35)
+      .bezierCurveTo(x + 46, y + 26, x + 2, y + 26, x + 2, y + 31)
+      .bezierCurveTo(x + 2, y + 35, x + 45, y + 34, x + 106, y + 32)
       .stroke();
 
-    // Letras medias + primer bucle alto entrelazado
+    // 2. Tres ondas minúsculas ("u / m") pegadas al asta + subida al primer óvalo alto
     doc
-      .lineWidth(1.25)
-      .moveTo(x + 33, y + 23)
-      .bezierCurveTo(x + 35, y + 33, x + 41, y + 33, x + 43, y + 23)
-      .bezierCurveTo(x + 44, y + 32, x + 50, y + 32, x + 52, y + 23)
-      .bezierCurveTo(x + 54, y + 34, x + 64, y + 32, x + 66, y + 18)
-      .bezierCurveTo(x + 68, y + 4, x + 56, y + 4, x + 56, y + 20)
-      .bezierCurveTo(x + 56, y + 38, x + 64, y + 45, x + 74, y + 43)
+      .lineWidth(0.88)
+      .moveTo(x + 36, y + 22)
+      .bezierCurveTo(x + 38, y + 31, x + 44, y + 31, x + 46, y + 21)
+      .bezierCurveTo(x + 48, y + 30, x + 53, y + 30, x + 55, y + 21)
+      .bezierCurveTo(x + 57, y + 31, x + 69, y + 31, x + 72, y + 17)
+      .bezierCurveTo(x + 74, y + 5, x + 60, y + 5, x + 60, y + 21)
+      .bezierCurveTo(x + 60, y + 38, x + 68, y + 45, x + 78, y + 43)
       .stroke();
 
-    // Segundo y tercer bucle alto + rúbrica final envolvente
+    // 3. Segundo óvalo alto + trazo interno en pico ("A") que baja hacia el tercer óvalo
     doc
-      .lineWidth(1.25)
-      .moveTo(x + 74, y + 43)
-      .bezierCurveTo(x + 84, y + 40, x + 86, y + 12, x + 78, y + 11)
-      .bezierCurveTo(x + 71, y + 10, x + 71, y + 34, x + 78, y + 42)
-      .bezierCurveTo(x + 83, y + 38, x + 81, y + 22, x + 82, y + 20)
-      .bezierCurveTo(x + 83, y + 33, x + 91, y + 36, x + 97, y + 25)
-      .bezierCurveTo(x + 102, y + 15, x + 95, y + 9, x + 92, y + 15)
-      .bezierCurveTo(x + 90, y + 23, x + 105, y + 32, x + 124, y + 42)
-      .bezierCurveTo(x + 132, y + 46, x + 85, y + 46, x + 8, y + 46)
+      .lineWidth(0.88)
+      .moveTo(x + 78, y + 43)
+      .bezierCurveTo(x + 90, y + 41, x + 94, y + 10, x + 84, y + 9)
+      .bezierCurveTo(x + 74, y + 8, x + 74, y + 36, x + 82, y + 43)
+      .bezierCurveTo(x + 86, y + 36, x + 85, y + 21, x + 86, y + 18)
+      .bezierCurveTo(x + 87, y + 29, x + 93, y + 34, x + 97, y + 31)
       .stroke();
 
-    // Trazo base largo de rúbrica
+    // 4. Tercer óvalo alto con lazo interno + caída diagonal hacia la punta derecha y retorno inferior
     doc
-      .lineWidth(1.15)
-      .moveTo(x + 14, y + 45)
-      .lineTo(x + 134, y + 40)
+      .lineWidth(0.88)
+      .moveTo(x + 97, y + 31)
+      .bezierCurveTo(x + 106, y + 25, x + 107, y + 9, x + 99, y + 9)
+      .bezierCurveTo(x + 92, y + 9, x + 94, y + 34, x + 104, y + 36)
+      .bezierCurveTo(x + 108, y + 36, x + 106, y + 14, x + 102, y + 14)
+      .bezierCurveTo(x + 99, y + 14, x + 106, y + 26, x + 138, y + 41)
+      .bezierCurveTo(x + 144, y + 44, x + 139, y + 45, x + 128, y + 45)
+      .lineTo(x + 9, y + 45)
+      .stroke();
+
+    // 5. Línea recta final de rúbrica que cruza toda la base de izquierda a derecha
+    doc
+      .lineWidth(0.82)
+      .moveTo(x + 16, y + 44)
+      .lineTo(x + 146, y + 39)
       .stroke();
 
     doc.restore();
@@ -360,7 +369,7 @@ export class InformesPdfService {
     const buffer = await new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({
         size: 'LETTER',
-        margins: { top: 45, bottom: 62, left: 50, right: 50 },
+        margins: { top: 45, bottom: 74, left: 50, right: 50 },
         info: {
           Title: `${tituloInforme} - ${historia.paciente.nombres} ${historia.paciente.apellidos}`,
           Author: 'Fonoaudióloga Bárbara Ccucho Delgado - Fonella',
@@ -856,6 +865,7 @@ export class InformesPdfService {
 
       // 7. ACTA DE ALTA TERAPÉUTICA (SI APLICA)
       if (tipo === 'ALTA' || notaAlta) {
+        if (doc.y > 605) doc.addPage();
         dibujarEncabezadoSeccion(
           `${numeroSeccionActual}. RESUMEN DE EGRESO Y ALTA TERAPÉUTICA`,
         );
@@ -868,10 +878,26 @@ export class InformesPdfService {
           notaAlta?.desempenoObservado ||
           'El usuario(a) consolida habilidades comunicativas, articulatorias y lingüísticas acordes a sus necesidades funcionales y etapa de desarrollo.';
 
+        doc.font('Helvetica-Bold').fontSize(9.3);
+        const hMotivo = doc.heightOfString(
+          `Motivo de egreso clínico: ${motivoAltaTexto}`,
+          { width: contentWidth - 24 },
+        );
+        doc.font('Helvetica').fontSize(9);
+        const hLogros = doc.heightOfString(
+          `Estado comunicativo al alta: ${logrosAltaTexto}`,
+          { width: contentWidth - 24 },
+        );
+        const altoCajaAlta = Math.max(62, hMotivo + hLogros + 26);
+
+        if (doc.y + altoCajaAlta > 712) {
+          doc.addPage();
+        }
+
         const yAlta = doc.y;
         doc.save();
         doc.opacity(0.92);
-        doc.roundedRect(50, yAlta, contentWidth, 62, 4).fill('#ECFDF5');
+        doc.roundedRect(50, yAlta, contentWidth, altoCajaAlta, 4).fill('#ECFDF5');
         doc.restore();
 
         doc
@@ -885,10 +911,15 @@ export class InformesPdfService {
           .fillColor(TEXTO)
           .font('Helvetica')
           .fontSize(9)
-          .text(`Estado comunicativo al alta: ${logrosAltaTexto}`, 62, yAlta + 26, {
-            width: contentWidth - 24,
-          });
-        doc.y = yAlta + 70;
+          .text(
+            `Estado comunicativo al alta: ${logrosAltaTexto}`,
+            62,
+            yAlta + 14 + hMotivo,
+            {
+              width: contentWidth - 24,
+            },
+          );
+        doc.y = yAlta + altoCajaAlta + 10;
       }
 
       // 8. RECOMENDACIONES PARA EL ACUDIENTE Y ENTORNO EDUCATIVO
