@@ -8,6 +8,7 @@ import {
   Users,
   LoaderCircle,
   AlertCircle,
+  AlertTriangle,
   UserRound,
   RefreshCw,
   Plus,
@@ -51,6 +52,22 @@ export default function PacientesPage() {
   const [menuPacientePos, setMenuPacientePos] = useState<{ top: number; left: number } | null>(null);
   const [pacienteAEliminar, setPacienteAEliminar] = useState<Paciente | null>(null);
   const [eliminandoPaciente, setEliminandoPaciente] = useState(false);
+  const [filtroEstado, setFiltroEstado] = useState<'TODOS' | 'ACTIVO' | 'INACTIVO'>('TODOS');
+  const [cambiandoEstadoId, setCambiandoEstadoId] = useState<string | null>(null);
+
+  const handleToggleEstadoPaciente = async (paciente: Paciente) => {
+    const nuevoEstado = paciente.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    setCambiandoEstadoId(paciente.id);
+    setError('');
+    try {
+      await apiService.cambiarEstadoPaciente(paciente.id, nuevoEstado);
+      await cargarPacientes(busqueda.trim() || undefined);
+    } catch (err: any) {
+      setError(err?.message || 'No se pudo cambiar el estado del paciente.');
+    } finally {
+      setCambiandoEstadoId(null);
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -142,7 +159,7 @@ export default function PacientesPage() {
         setCargando(true);
       }
 
-      const respuesta = await apiService.buscarPacientes(termino || undefined);
+      const respuesta = await apiService.buscarPacientes(termino || undefined, true);
       setPacientes(respuesta);
     } catch (err) {
       console.error('Error al cargar pacientes:', err);
@@ -489,7 +506,7 @@ export default function PacientesPage() {
 
         {/* Tabla */}
         <div className="overflow-hidden rounded-3xl border border-[#136A7B]/25 bg-white shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
-          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
             <div>
               <h2 className="font-semibold text-[#136A7B]">
                 Pacientes registrados
@@ -497,6 +514,34 @@ export default function PacientesPage() {
               <p className="mt-1 text-xs text-gray-400">
                 Información general del directorio
               </p>
+            </div>
+            <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+              {(
+                [
+                  { id: 'TODOS', label: `Todos (${pacientes.length})` },
+                  {
+                    id: 'ACTIVO',
+                    label: `Activos (${pacientes.filter((p) => p.estado === 'ACTIVO').length})`,
+                  },
+                  {
+                    id: 'INACTIVO',
+                    label: `Inactivos (${pacientes.filter((p) => p.estado === 'INACTIVO').length})`,
+                  },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFiltroEstado(f.id)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    filtroEstado === f.id
+                      ? 'bg-[#094A57] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#094A57]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -578,7 +623,9 @@ export default function PacientesPage() {
                 </thead>
 
                 <tbody className="divide-y divide-gray-100">
-                  {pacientes.map((paciente) => {
+                  {pacientes
+                    .filter((p) => filtroEstado === 'TODOS' || p.estado === filtroEstado)
+                    .map((paciente) => {
                     const acudientePrincipal =
                       paciente.acudientes?.find((a) => a.esPrincipal) ||
                       paciente.acudientes?.[0];
@@ -672,10 +719,10 @@ export default function PacientesPage() {
                               } else {
                                 const splitButton = e.currentTarget.parentElement || e.currentTarget;
                                 const rect = splitButton.getBoundingClientRect();
-                                const abrirArriba = window.innerHeight - rect.bottom < 90;
+                                const abrirArriba = window.innerHeight - rect.bottom < 120;
                                 setMenuPacienteId(paciente.id);
                                 setMenuPacientePos({
-                                  top: abrirArriba ? Math.round(rect.top - 52) : Math.round(rect.bottom + 4),
+                                  top: abrirArriba ? Math.round(rect.top - 96) : Math.round(rect.bottom + 4),
                                   left: Math.round(rect.right - 176),
                                 });
                               }
@@ -1201,20 +1248,53 @@ export default function PacientesPage() {
                 left: `${menuPacientePos.left}px`,
                 width: '176px',
               }}
-              className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left animate-fade-in menu-paciente-acciones"
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left divide-y divide-slate-100 animate-fade-in menu-paciente-acciones"
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuPacienteId(null);
-                  setMenuPacientePos(null);
-                  setPacienteAEliminar(pSel);
-                }}
-                className="w-full px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span>Eliminar paciente</span>
-              </button>
+              <div className="py-0.5">
+                {pSel.estado === 'ACTIVO' ? (
+                  <button
+                    type="button"
+                    disabled={cambiandoEstadoId === pSel.id}
+                    onClick={() => {
+                      setMenuPacienteId(null);
+                      setMenuPacientePos(null);
+                      handleToggleEstadoPaciente(pSel);
+                    }}
+                    className="w-full px-3.5 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Desactivar</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={cambiandoEstadoId === pSel.id}
+                    onClick={() => {
+                      setMenuPacienteId(null);
+                      setMenuPacientePos(null);
+                      handleToggleEstadoPaciente(pSel);
+                    }}
+                    className="w-full px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Activar</span>
+                  </button>
+                )}
+              </div>
+              <div className="py-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuPacienteId(null);
+                    setMenuPacientePos(null);
+                    setPacienteAEliminar(pSel);
+                  }}
+                  className="w-full px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Eliminar paciente</span>
+                </button>
+              </div>
             </div>
           );
         })(),
