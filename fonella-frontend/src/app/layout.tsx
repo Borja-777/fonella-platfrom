@@ -1,9 +1,9 @@
 ﻿import type { Metadata } from "next";
-import { Sacramento } from "next/font/google";
+import { Pacifico } from "next/font/google";
 import "./globals.css";
 
-const fuenteBienvenida = Sacramento({
-  subsets: ["latin", "latin-ext"],
+const fuenteBienvenida = Pacifico({
+  subsets: ["latin"],
   weight: ["400"],
   variable: "--font-bienvenida",
 });

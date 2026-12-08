@@ -72,12 +72,15 @@ export default function HomePage() {
       <SeparadorOnda fondo="#FAF8F5" relleno="#08424E" />
 
       {/* Pie de página integrado con el azul petróleo profundo */}
-      <footer className="bg-[#08424E] py-8 text-center text-xs text-teal-100/70">
+      <footer className="bg-[#08424E] py-8 px-4 text-center text-xs text-teal-100/70">
         <p className="font-medium text-white/95">
           © 2026 FONELLA · Todos los derechos reservados · Dra. Bárbara Ccucho Delgado
         </p>
         <p className="text-[10px] text-teal-200/80 mt-1">
           Centro Integral de Fonoaudiología · Palmira, Colombia
+        </p>
+        <p className="text-[11px] text-teal-100/75 mt-3">
+          Hecho por <strong className="font-extrabold text-white">InnovaCode</strong>
         </p>
       </footer>
 

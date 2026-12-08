@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -72,6 +72,60 @@ function validarHoraEnJornada(hora24: string, jornada: string): string | null {
 
 export default function SolicitarCitaPage() {
   const [pasoActual, setPasoActual] = useState(1);
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      const formEl = formRef.current;
+      if (!formEl) return;
+      const primero = formEl.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+      );
+      primero?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [pasoActual]);
+
+  const handleFormKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.altKey && e.key === 'ArrowRight' && !esUltimoPaso) {
+      e.preventDefault();
+      avanzarPaso();
+      return;
+    }
+    if (e.altKey && e.key === 'ArrowLeft' && pasoActual > 1) {
+      e.preventDefault();
+      retrocederPaso();
+      return;
+    }
+
+    if (e.key === 'Enter' && !e.shiftKey) {
+      const target = e.target as HTMLElement;
+      const tag = target.tagName;
+      if (tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      if (tag !== 'INPUT' && tag !== 'SELECT') return;
+
+      const formEl = formRef.current;
+      if (!formEl) return;
+
+      const campos = Array.from(
+        formEl.querySelectorAll<HTMLElement>(
+          'input:not([type="hidden"]):not(:disabled), select:not([type="hidden"]):not(:disabled), textarea:not(:disabled)',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+
+      const idxActual = campos.indexOf(target);
+      if (idxActual !== -1 && idxActual < campos.length - 1) {
+        e.preventDefault();
+        campos[idxActual + 1].focus();
+        return;
+      }
+
+      if (!esUltimoPaso) {
+        e.preventDefault();
+        avanzarPaso();
+      }
+    }
+  };
   const [servicios, setServicios] = useState<ServicioTerapeutico[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
@@ -88,7 +142,6 @@ export default function SolicitarCitaPage() {
     telefono: '',
     email: '',
     ciudad: 'Palmira',
-    direccion: '',
     tipoRemision: 'PARTICULAR' as TipoRemision,
     institucionRemitente: '',
     acudienteTipoDocumento: 'CC' as TipoDocumento,
@@ -450,7 +503,6 @@ export default function SolicitarCitaPage() {
             ? formData.acudienteEmail.trim() || formData.email.trim()
             : formData.email.trim()) || undefined,
         ciudad: formData.ciudad.trim() || 'Palmira',
-        direccion: formData.direccion.trim() || undefined,
         tipoRemision: formData.tipoRemision,
         institucionRemitente:
           formData.tipoRemision !== 'PARTICULAR'
@@ -646,7 +698,13 @@ export default function SolicitarCitaPage() {
               </div>
             )}
 
-            <form key={pasoActual} onSubmit={handleSubmit} className="formulario-animado paso-entra space-y-5">
+            <form
+              ref={formRef}
+              key={pasoActual}
+              onSubmit={handleSubmit}
+              onKeyDown={handleFormKeyDown}
+              className="formulario-animado paso-entra space-y-5"
+            >
               {/* PASO 1: PACIENTE */}
               {pasoActual === 1 && (
                 <>
@@ -655,9 +713,24 @@ export default function SolicitarCitaPage() {
                       ¿Para quién es la valoración o terapia?
                     </label>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div
+                      role="radiogroup"
+                      aria-label="Tipo de paciente"
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          cambiarModoPaciente(false);
+                        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          cambiarModoPaciente(true);
+                        }
+                      }}
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    >
                       <button
                         type="button"
+                        role="radio"
+                        aria-checked={formData.esMenorEdad}
                         onClick={() => cambiarModoPaciente(true)}
                         className={`group rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer flex items-start gap-3.5 ${
                           formData.esMenorEdad
@@ -686,6 +759,8 @@ export default function SolicitarCitaPage() {
 
                       <button
                         type="button"
+                        role="radio"
+                        aria-checked={!formData.esMenorEdad}
                         onClick={() => cambiarModoPaciente(false)}
                         className={`group rounded-2xl p-4 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer flex items-start gap-3.5 ${
                           !formData.esMenorEdad
@@ -1264,6 +1339,10 @@ export default function SolicitarCitaPage() {
                   </button>
                 )}
               </div>
+
+              <p className="text-center text-[11px] font-medium text-slate-400">
+                Navegación rápida: <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">Tab</kbd> / <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">Enter</kbd> para avanzar · <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">Alt</kbd> + <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">←</kbd>/<kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">→</kbd> cambiar de paso
+              </p>
             </form>
           </section>
 

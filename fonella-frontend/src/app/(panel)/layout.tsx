@@ -22,11 +22,13 @@ import {
   History,
   ChevronDown,
   Sparkles,
+  Inbox,
 } from 'lucide-react';
 import { apiService, Usuario } from '@/services/api';
 import { useInactividad } from '@/hooks/useInactividad';
 import NieveEstacional, { EscarchaSidebar, esTemporadaNavidena } from '@/components/ui/NieveEstacional';
 import SelectorTema from '@/components/ui/SelectorTema';
+import BienvenidaApple from '@/components/ui/BienvenidaApple';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -38,50 +40,52 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const [consultasJuguetesCount, setConsultasJuguetesCount] = useState(0);
   const [inventarioTab, setInventarioTab] = useState<'catalogo' | 'graficas' | 'historial' | 'consultas'>('catalogo');
   const [inventarioMenuAbierto, setInventarioMenuAbierto] = useState(false);
-  const [bienvenida, setBienvenida] = useState<{
-    saludo: string;
-    subtitulo: string;
-  } | null>(null);
+  const [pacientesTab, setPacientesTab] = useState<'directorio' | 'solicitudes'>('directorio');
+  const [pacientesMenuAbierto, setPacientesMenuAbierto] = useState(false);
+  const [bienvenidaSaludo, setBienvenidaSaludo] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const pendiente = window.sessionStorage.getItem('fonella_bienvenida_pendiente');
+    if (pendiente) {
+      window.sessionStorage.removeItem('fonella_bienvenida_pendiente');
+      return pendiente;
+    }
+    return null;
+  });
+  const [bienvenidaSaliendo, setBienvenidaSaliendo] = useState(false);
+
+  const cerrarBienvenida = () => {
+    setBienvenidaSaliendo(true);
+    window.setTimeout(() => {
+      setBienvenidaSaludo(null);
+      setBienvenidaSaliendo(false);
+    }, 520);
+  };
 
   useEffect(() => {
-    if (!usuario || typeof window === 'undefined') return;
-    if (window.sessionStorage.getItem('fonella_bienvenida_pendiente') !== '1') return;
-    window.sessionStorage.removeItem('fonella_bienvenida_pendiente');
-
-    const completo = (usuario.nombreCompleto || '').trim();
-    const sinTitulo = completo.replace(/^(dra\.?|dr\.?|lic\.?|sr\.?|sra\.?)\s+/i, '').trim();
-    const nombrePila = sinTitulo.split(/\s+/)[0] || 'Especialista';
-    const esFemenino =
-      /^dra\.?\b/i.test(completo) ||
-      usuario.rol === 'FONOAUDIOLOGA' ||
-      /a$/i.test(nombrePila);
-
-    const hora = new Date().getHours();
-    const momento =
-      hora < 12
-        ? '¡Buenos días! Que tengas una excelente jornada en FONELLA.'
-        : hora < 19
-        ? '¡Buenas tardes! Todo listo para continuar tu jornada en FONELLA.'
-        : '¡Buenas noches! Tu panel clínico está listo.';
-
-    setBienvenida({
-      saludo: `${esFemenino ? 'Bienvenida' : 'Bienvenido'} de nuevo, ${nombrePila}`,
-      subtitulo: momento,
-    });
-
-    const timer = window.setTimeout(() => setBienvenida(null), 2700);
-    return () => window.clearTimeout(timer);
-  }, [usuario]);
+    if (!bienvenidaSaludo) return;
+    const tSalida = window.setTimeout(() => setBienvenidaSaliendo(true), 2900);
+    const tFin = window.setTimeout(() => {
+      setBienvenidaSaludo(null);
+      setBienvenidaSaliendo(false);
+    }, 3450);
+    return () => {
+      window.clearTimeout(tSalida);
+      window.clearTimeout(tFin);
+    };
+  }, [bienvenidaSaludo]);
 
   useEffect(() => {
     if (pathname.startsWith('/inventario')) {
       setInventarioMenuAbierto(true);
     }
+    if (pathname.startsWith('/pacientes')) {
+      setPacientesMenuAbierto(true);
+    }
   }, [pathname]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncTab = () => {
+    const syncTabs = () => {
       const t = new URLSearchParams(window.location.search).get('tab');
       if (t === 'graficas' || t === 'historial' || t === 'consultas') {
         setInventarioTab(t);
@@ -90,19 +94,31 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
       } else {
         setInventarioTab('catalogo');
       }
+
+      if (pathname.startsWith('/pacientes')) {
+        setPacientesTab(t === 'solicitudes' ? 'solicitudes' : 'directorio');
+      }
     };
-    syncTab();
-    const onTabEvent = (e: Event) => {
+    syncTabs();
+    const onInvTabEvent = (e: Event) => {
       const det = (e as CustomEvent<string>).detail;
       if (det === 'catalogo' || det === 'graficas' || det === 'historial' || det === 'consultas') {
         setInventarioTab(det);
       }
     };
-    window.addEventListener('fonella-inventario-tab', onTabEvent);
-    window.addEventListener('popstate', syncTab);
+    const onPacTabEvent = (e: Event) => {
+      const det = (e as CustomEvent<string>).detail;
+      if (det === 'directorio' || det === 'solicitudes') {
+        setPacientesTab(det);
+      }
+    };
+    window.addEventListener('fonella-inventario-tab', onInvTabEvent);
+    window.addEventListener('fonella-pacientes-tab', onPacTabEvent);
+    window.addEventListener('popstate', syncTabs);
     return () => {
-      window.removeEventListener('fonella-inventario-tab', onTabEvent);
-      window.removeEventListener('popstate', syncTab);
+      window.removeEventListener('fonella-inventario-tab', onInvTabEvent);
+      window.removeEventListener('fonella-pacientes-tab', onPacTabEvent);
+      window.removeEventListener('popstate', syncTabs);
     };
   }, [pathname]);
   const [enTemporadaNavidena, setEnTemporadaNavidena] = useState(false);
@@ -286,30 +302,44 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     activo: !loading && !!usuario,
   });
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-[#0AA896] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm font-semibold text-[#136A7B]">
-            Verificando credenciales clínicas...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const esFonoaudiologa = usuario?.rol === 'FONOAUDIOLOGA';
 
   return (
+    <>
+      {bienvenidaSaludo && (
+        <BienvenidaApple
+          saludo={bienvenidaSaludo}
+          saliendo={bienvenidaSaliendo}
+          onCerrar={cerrarBienvenida}
+        />
+      )}
+
+      {loading ? (
+        bienvenidaSaludo ? (
+          <div className="min-h-screen w-full bg-[#061E25]" />
+        ) : (
+          <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center">
+            <div className="text-center">
+              <div className="w-10 h-10 border-4 border-[#0AA896] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <p className="text-sm font-semibold text-[#136A7B]">
+                Verificando credenciales clínicas...
+              </p>
+            </div>
+          </div>
+        )
+      ) : (
     <div
       data-invierno={enTemporadaNavidena && nieveActiva ? 'true' : undefined}
-      className="min-h-screen w-full flex bg-[#FAF6F0]"
+      className={`min-h-screen w-full flex bg-[#FAF6F0] ${
+        bienvenidaSaludo
+          ? `transition-[filter] duration-500 ease-out ${bienvenidaSaliendo ? '' : 'blur-xl'}`
+          : ''
+      }`}
     >
       {enTemporadaNavidena && <NieveEstacional activo={nieveActiva} />}
-      <aside className="w-64 lg:w-72 fixed inset-y-0 left-0 h-screen bg-gradient-to-b from-[#094A57] via-[#106A7C] via-65% to-[#EAF5F6] text-white flex flex-col justify-between p-5 lg:p-6 border-r border-[#136A7B]/20 shadow-2xl z-30 overflow-hidden">
+      <aside className="w-64 lg:w-72 fixed inset-y-0 left-0 h-screen bg-gradient-to-b from-[#094A57] via-[#106A7C] via-65% to-[#EAF5F6] text-white flex flex-col justify-between p-4 lg:p-5 border-r border-[#136A7B]/20 shadow-2xl z-30 overflow-hidden">
         <EscarchaSidebar activo={enTemporadaNavidena && nieveActiva} />
-        <div className="relative z-10 flex-1 min-h-0 flex flex-col space-y-4 lg:space-y-5">
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col space-y-3 lg:space-y-3.5">
           <div className="flex flex-col items-center pb-3 border-b border-white/20">
             <div
               onClick={handleLogoEasterEggClick}
@@ -364,11 +394,11 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
 
-          <nav className="space-y-2 text-xs font-bold">
+          <nav className="space-y-1.5 text-xs font-bold">
             {esFonoaudiologa && (
               <Link
                 href="/personal"
-                className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/personal')
+                className={`px-3.5 py-2.5 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/personal')
                   ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
                   : 'text-white hover:bg-white/15'
                   }`}
@@ -384,7 +414,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             )}
             <Link
               href="/agenda"
-              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/agenda')
+              className={`px-3.5 py-2.5 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/agenda')
                 ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
                 : 'text-white hover:bg-white/15'
                 }`}
@@ -398,36 +428,124 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               )}
             </Link>
 
-            <Link
-              href="/pacientes"
-              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/pacientes')
-                ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
-                : 'text-white hover:bg-white/15'
-                }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <ContactRound className="w-4 h-4 text-[#0AA896]" />
-                <span>Directorio de Pacientes</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                {solicitudesPendientesCount > 0 && (
-                  <span
-                    title="Solicitudes web pendientes"
-                    className="rounded-full bg-[#0AA896] px-2 py-0.5 text-[10px] font-black text-white shadow-xs"
+            <div className="flex flex-col min-h-0">
+              <Link
+                href="/pacientes?tab=directorio"
+                onClick={() => {
+                  setPacientesTab('directorio');
+                  setPacientesMenuAbierto(true);
+                  window.dispatchEvent(
+                    new CustomEvent('fonella-pacientes-tab', { detail: 'directorio' }),
+                  );
+                }}
+                className={`px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-1.5 transition-all ${pathname.startsWith('/pacientes')
+                  ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                  : 'text-white hover:bg-white/15'
+                  }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <ContactRound className="w-4 h-4 text-[#0AA896] shrink-0" />
+                  <span className="whitespace-nowrap">Directorio de Pacientes</span>
+                </span>
+                <span className="flex items-center gap-1 shrink-0">
+                  {solicitudesPendientesCount > 0 && (
+                    <span
+                      title="Solicitudes web pendientes"
+                      className="rounded-full bg-[#0AA896] px-1.5 py-0.5 text-[10px] font-black text-white shadow-xs"
+                    >
+                      {solicitudesPendientesCount}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-expanded={pacientesMenuAbierto}
+                    aria-label={
+                      pacientesMenuAbierto
+                        ? 'Ocultar submenú de pacientes'
+                        : 'Mostrar submenú de pacientes'
+                    }
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setPacientesMenuAbierto((prev) => !prev);
+                    }}
+                    className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                      pathname.startsWith('/pacientes')
+                        ? 'hover:bg-teal-50/80 dark:hover:bg-white/15 text-[#0AA896]'
+                        : 'hover:bg-white/15 text-white/80'
+                    }`}
                   >
-                    {solicitudesPendientesCount}
-                  </span>
-                )}
-                {pathname.startsWith('/pacientes') && (
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0AA896] shadow-xs" />
-                )}
-              </span>
-            </Link>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                        pacientesMenuAbierto ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </span>
+              </Link>
+
+              <div
+                className="sidebar-submenu"
+                data-open={pacientesMenuAbierto ? 'true' : 'false'}
+                aria-hidden={!pacientesMenuAbierto}
+              >
+                <div className="sidebar-submenu-inner">
+                  <div className="ml-3 pl-2 border-l border-white/25 space-y-1.5 py-0.5">
+                    {(
+                      [
+                        { id: 'directorio', label: 'Pacientes', Icon: Users },
+                        { id: 'solicitudes', label: 'Solicitudes Web', Icon: Inbox },
+                      ] as const
+                    ).map(({ id, label, Icon }, idx) => {
+                      const activo = pathname.startsWith('/pacientes') && pacientesTab === id;
+                      return (
+                        <Link
+                          key={id}
+                          href={`/pacientes?tab=${id}`}
+                          tabIndex={pacientesMenuAbierto ? 0 : -1}
+                          style={{ '--d': idx } as React.CSSProperties}
+                          onClick={() => {
+                            setPacientesTab(id);
+                            window.dispatchEvent(
+                              new CustomEvent('fonella-pacientes-tab', { detail: id }),
+                            );
+                          }}
+                          className={`sidebar-subitem px-2.5 py-2 rounded-2xl flex items-center justify-between text-[11px] ${
+                            activo
+                              ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                              : 'text-white/85 hover:bg-white/15 hover:text-white font-semibold'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <Icon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                activo ? 'text-[#0AA896]' : 'text-teal-200'
+                              }`}
+                            />
+                            <span className="whitespace-nowrap">{label}</span>
+                          </span>
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            {id === 'solicitudes' && solicitudesPendientesCount > 0 && (
+                              <span className="ml-1.5 rounded-full bg-[#0AA896] px-1.5 py-0.5 text-[9.5px] font-black text-white shrink-0">
+                                {solicitudesPendientesCount}
+                              </span>
+                            )}
+                            {activo && (
+                              <span className="w-2 h-2 rounded-full bg-[#0AA896] shadow-xs shrink-0" />
+                            )}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
 
             {esFonoaudiologa && (
               <Link
                 href="/historias-clinicas"
-                className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/historias-clinicas')
+                className={`px-3.5 py-2.5 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/historias-clinicas')
                   ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
                   : 'text-white hover:bg-white/15'
                   }`}
@@ -444,7 +562,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
             <Link
               href="/servicios"
-              className={`px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/servicios')
+              className={`px-3.5 py-2.5 rounded-2xl flex items-center justify-between transition-all ${pathname.startsWith('/servicios')
                 ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
                 : 'text-white hover:bg-white/15'
                 }`}
@@ -488,6 +606,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                   )}
                   <button
                     type="button"
+                    aria-expanded={inventarioMenuAbierto}
                     aria-label={
                       inventarioMenuAbierto
                         ? 'Ocultar submenú de inventario'
@@ -500,12 +619,12 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                     }}
                     className={`p-1 rounded-lg transition-colors cursor-pointer ${
                       pathname.startsWith('/inventario')
-                        ? 'hover:bg-teal-50 text-[#0AA896]'
+                        ? 'hover:bg-teal-50/80 dark:hover:bg-white/15 text-[#0AA896]'
                         : 'hover:bg-white/15 text-white/80'
                     }`}
                   >
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform ${
+                      className={`w-3.5 h-3.5 transition-transform duration-300 ${
                         inventarioMenuAbierto ? 'rotate-180' : ''
                       }`}
                     />
@@ -513,61 +632,69 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 </span>
               </Link>
 
-              {inventarioMenuAbierto && (
-                <div className="mt-1.5 ml-3 pl-2 border-l border-white/25 space-y-1.5">
-                  {(
-                    [
-                      { id: 'catalogo', label: 'Catálogo de Juguetes', Icon: Package },
-                      { id: 'graficas', label: 'Gráficas de Ventas', Icon: BarChart3 },
-                      { id: 'historial', label: 'Historial de Transacciones', Icon: History },
-                      { id: 'consultas', label: 'Consultas Web', Icon: BellRing },
-                    ] as const
-                  ).map(({ id, label, Icon }) => {
-                    const activo = pathname.startsWith('/inventario') && inventarioTab === id;
-                    return (
-                      <Link
-                        key={id}
-                        href={`/inventario?tab=${id}`}
-                        onClick={() => {
-                          setInventarioTab(id);
-                          window.dispatchEvent(
-                            new CustomEvent('fonella-inventario-tab', { detail: id }),
-                          );
-                        }}
-                        className={`px-2.5 py-2 rounded-2xl flex items-center justify-between text-[11px] transition-all ${
-                          activo
-                            ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
-                            : 'text-white/85 hover:bg-white/15 hover:text-white font-semibold'
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <Icon
-                            className={`w-3.5 h-3.5 shrink-0 ${
-                              activo ? 'text-[#0AA896]' : 'text-teal-200'
-                            }`}
-                          />
-                          <span className="whitespace-nowrap">{label}</span>
-                        </span>
-                        <span className="flex items-center gap-1.5 shrink-0">
-                          {id === 'consultas' && consultasJuguetesCount > 0 && (
-                            <span className="ml-1.5 rounded-full bg-[#0AA896] px-1.5 py-0.5 text-[9.5px] font-black text-white shrink-0">
-                              {consultasJuguetesCount}
-                            </span>
-                          )}
-                          {activo && (
-                            <span className="w-2 h-2 rounded-full bg-[#0AA896] shadow-xs shrink-0" />
-                          )}
-                        </span>
-                      </Link>
-                    );
-                  })}
+              <div
+                className="sidebar-submenu"
+                data-open={inventarioMenuAbierto ? 'true' : 'false'}
+                aria-hidden={!inventarioMenuAbierto}
+              >
+                <div className="sidebar-submenu-inner">
+                  <div className="ml-3 pl-2 border-l border-white/25 space-y-1.5 py-0.5">
+                    {(
+                      [
+                        { id: 'catalogo', label: 'Catálogo de Juguetes', Icon: Package },
+                        { id: 'graficas', label: 'Gráficas de Ventas', Icon: BarChart3 },
+                        { id: 'historial', label: 'Historial de Transacciones', Icon: History },
+                        { id: 'consultas', label: 'Consultas Web', Icon: BellRing },
+                      ] as const
+                    ).map(({ id, label, Icon }, idx) => {
+                      const activo = pathname.startsWith('/inventario') && inventarioTab === id;
+                      return (
+                        <Link
+                          key={id}
+                          href={`/inventario?tab=${id}`}
+                          tabIndex={inventarioMenuAbierto ? 0 : -1}
+                          style={{ '--d': idx } as React.CSSProperties}
+                          onClick={() => {
+                            setInventarioTab(id);
+                            window.dispatchEvent(
+                              new CustomEvent('fonella-inventario-tab', { detail: id }),
+                            );
+                          }}
+                          className={`sidebar-subitem px-2.5 py-2 rounded-2xl flex items-center justify-between text-[11px] ${
+                            activo
+                              ? 'bg-white text-[#0E5666] shadow-lg border border-white font-extrabold'
+                              : 'text-white/85 hover:bg-white/15 hover:text-white font-semibold'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <Icon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                activo ? 'text-[#0AA896]' : 'text-teal-200'
+                              }`}
+                            />
+                            <span className="whitespace-nowrap">{label}</span>
+                          </span>
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            {id === 'consultas' && consultasJuguetesCount > 0 && (
+                              <span className="ml-1.5 rounded-full bg-[#0AA896] px-1.5 py-0.5 text-[9.5px] font-black text-white shrink-0">
+                                {consultasJuguetesCount}
+                              </span>
+                            )}
+                            {activo && (
+                              <span className="w-2 h-2 rounded-full bg-[#0AA896] shadow-xs shrink-0" />
+                            )}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           </nav>
         </div>
 
-        <div className="relative z-10 mt-6 pt-4 border-t border-[#136A7B]/20 shrink-0">
+        <div className="relative z-10 mt-3 pt-3 border-t border-[#136A7B]/20 shrink-0">
           <SelectorTema variante="panel" />
           <div className="flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-[#0E5666] mb-2.5 whitespace-nowrap">
             <Clock className="w-3.5 h-3.5 text-[#0AA896] animate-pulse shrink-0" />
@@ -686,17 +813,6 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
       )}
 
 
-      {bienvenida && (
-        <div
-          onClick={() => setBienvenida(null)}
-          className="bienvenida-iphone-overlay fixed inset-0 z-[90] flex items-center justify-center bg-gradient-to-br from-[#07262E]/70 via-[#0E4A56]/60 to-[#06181F]/75 backdrop-blur-2xl px-6 select-none cursor-pointer"
-        >
-          <p className="bienvenida-iphone-texto text-center text-white text-5xl sm:text-6xl md:text-7xl leading-tight px-4 py-2">
-            {bienvenida.saludo}
-          </p>
-        </div>
-      )}
-
       {alertaNuevaSolicitud && (
         <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full rounded-2xl border border-[#0AA896]/40 bg-white p-4 shadow-2xl">
           <div className="flex items-start gap-3">
@@ -729,8 +845,14 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               )}
               <div className="mt-2.5 flex items-center gap-2">
                 <Link
-                  href="/pacientes"
-                  onClick={() => setAlertaNuevaSolicitud(null)}
+                  href="/pacientes?tab=solicitudes"
+                  onClick={() => {
+                    setAlertaNuevaSolicitud(null);
+                    setPacientesTab('solicitudes');
+                    window.dispatchEvent(
+                      new CustomEvent('fonella-pacientes-tab', { detail: 'solicitudes' }),
+                    );
+                  }}
                   className="rounded-xl bg-[#136A7B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0E5664]"
                 >
                   Revisar en bandeja
@@ -802,5 +924,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </main>
       </div>
     </div>
+      )}
+    </>
   );
 }

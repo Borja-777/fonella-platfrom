@@ -508,7 +508,7 @@ export default function BandejaRecordatorios({
                   No hay envíos registrados para el filtro seleccionado.
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <div className="overflow-x-auto border border-slate-200 rounded-3xl">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase tracking-wider">
