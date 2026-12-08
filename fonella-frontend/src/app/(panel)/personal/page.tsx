@@ -42,6 +42,38 @@ export default function PersonalPage() {
     left: number;
   } | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
+  const [eliminandoUsuario, setEliminandoUsuario] = useState(false);
+
+  const esPerfilBarbara = (u: Usuario) => {
+    const norm = (u.nombreCompleto || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return (
+      u.email?.toLowerCase() === 'barbara.ccucho@fonella.co' ||
+      u.email?.toLowerCase().includes('barbara') ||
+      norm.includes('barbara')
+    );
+  };
+
+  const handleConfirmarEliminarUsuario = async () => {
+    if (!usuarioAEliminar) return;
+    setEliminandoUsuario(true);
+    try {
+      const res = await apiService.eliminarPersonal(usuarioAEliminar.id);
+      setUsuarioAEliminar(null);
+      setFeedback({ tipo: 'exito', texto: res.mensaje });
+      await cargarPersonal();
+    } catch (err: any) {
+      setFeedback({
+        tipo: 'error',
+        texto: err?.message || 'Error al eliminar la cuenta de personal.',
+      });
+    } finally {
+      setEliminandoUsuario(false);
+    }
+  };
 
   const [feedback, setFeedback] = useState<{
     tipo: 'exito' | 'error';
@@ -552,7 +584,7 @@ export default function PersonalPage() {
       )}
 
       {/* 3. Tabla de Personal con Ajuste Dinámico de Altura (Responsive a los datos) */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden w-full">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden w-full">
         {loading ? (
           <div className="p-16 text-center text-gray-500">
             <div className="space-y-3 mb-5 max-w-2xl mx-auto" aria-hidden="true">
@@ -698,20 +730,9 @@ export default function PersonalPage() {
 
                       {/* Acciones Integradas */}
                       <td className="py-3 pl-3 pr-5 sm:pl-4 sm:pr-7 text-left whitespace-nowrap relative">
-                        {esFonoaudiologa ? (
-                          /* Rol Fonoaudióloga: Botón Editar y Reenviar si está pendiente */
+                        {esPerfilBarbara(u) ? (
+                          /* Perfil principal Dra. Bárbara: solo Editar (protegido contra eliminación) */
                           <div className="flex items-center justify-start gap-1.5">
-                            {!activo && u.pendienteActivacion && (
-                              <button
-                                type="button"
-                                onClick={() => handleReenviarActivacion(u)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all text-xs font-semibold shadow-[0_4px_10px_-2px_rgba(9,74,87,0.18)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.26)] cursor-pointer"
-                                title="Reenviar enlace de activación por correo"
-                              >
-                                <Mail className="w-3.5 h-3.5 text-amber-600" />
-                                <span>Reenviar</span>
-                              </button>
-                            )}
                             <button
                               type="button"
                               onClick={() => abrirModalEditar(u)}
@@ -723,7 +744,7 @@ export default function PersonalPage() {
                             </button>
                           </div>
                         ) : (
-                          /* Rol Asistente: Botón Split Editar con Menú Apilado */
+                          /* Asistente o nueva Fonoaudióloga: Botón Split Editar con Menú Apilado */
                           <div className="relative inline-block text-left menu-acciones-container">
                             <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
                               <button
@@ -745,12 +766,12 @@ export default function PersonalPage() {
                                     const splitButton = e.currentTarget.parentElement || e.currentTarget;
                                     const rect = splitButton.getBoundingClientRect();
                                     const espacioAbajo = window.innerHeight - rect.bottom;
-                                    const abrirArriba = espacioAbajo < 145;
+                                    const abrirArriba = espacioAbajo < 180;
 
                                     setMenuAbiertoId(u.id);
                                     setMenuPosicion({
-                                      top: abrirArriba ? Math.round(rect.top - 138) : Math.round(rect.bottom + 1),
-                                      left: Math.round(rect.right - 176),
+                                      top: abrirArriba ? Math.round(rect.top - 165) : Math.round(rect.bottom + 1),
+                                      left: Math.round(rect.right - 184),
                                     });
                                   }
                                 }}
@@ -789,7 +810,7 @@ export default function PersonalPage() {
                 position: 'fixed',
                 top: `${menuPosicion.top}px`,
                 left: `${menuPosicion.left}px`,
-                width: '176px',
+                width: '184px',
               }}
               className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left divide-y divide-slate-100 animate-fade-in menu-acciones-container"
             >
@@ -811,57 +832,131 @@ export default function PersonalPage() {
                 </div>
               )}
 
-              {/* 3. Activar / Desactivar */}
-              <div className="py-0.5">
-                {activo ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuAbiertoId(null);
-                      setMenuPosicion(null);
-                      handleToggleEstado(u);
-                    }}
-                    className="w-full px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
-                    <span>Desactivar</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuAbiertoId(null);
-                      setMenuPosicion(null);
-                      handleToggleEstado(u);
-                    }}
-                    className="w-full px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Activar</span>
-                  </button>
-                )}
-              </div>
+              {/* 2. Activar / Desactivar y Ocultar (Solo Asistente) */}
+              {u.rol === 'ASISTENTE' && (
+                <>
+                  <div className="py-0.5">
+                    {activo ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuAbiertoId(null);
+                          setMenuPosicion(null);
+                          handleToggleEstado(u);
+                        }}
+                        className="w-full px-3.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
+                        <span>Desactivar</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuAbiertoId(null);
+                          setMenuPosicion(null);
+                          handleToggleEstado(u);
+                        }}
+                        className="w-full px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Activar</span>
+                      </button>
+                    )}
+                  </div>
 
-              {/* 3. Ocultar */}
-              <div className="py-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuAbiertoId(null);
-                    setMenuPosicion(null);
-                    handleOcultarCuenta(u);
-                  }}
-                  className="w-full px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  title="Ocultar esta cuenta del panel principal"
-                >
-                  <EyeOff className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Ocultar</span>
-                </button>
-              </div>
+                  <div className="py-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuAbiertoId(null);
+                        setMenuPosicion(null);
+                        handleOcultarCuenta(u);
+                      }}
+                      className="w-full px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors cursor-pointer"
+                      title="Ocultar esta cuenta del panel principal"
+                    >
+                      <EyeOff className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Ocultar</span>
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* 3. Eliminar usuario (Asistente o nueva Fonoaudióloga, nunca Bárbara) */}
+              {!esPerfilBarbara(u) && (
+                <div className="py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuAbiertoId(null);
+                      setMenuPosicion(null);
+                      setUsuarioAEliminar(u);
+                    }}
+                    className="w-full px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                    <span>Eliminar usuario</span>
+                  </button>
+                </div>
+              )}
             </div>
           );
         })(),
         document.body
+      )}
+
+      {usuarioAEliminar && (
+        <div
+          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/55 backdrop-blur-sm z-[80] flex items-center justify-center p-4"
+          onClick={() => !eliminandoUsuario && setUsuarioAEliminar(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-[#094A57]">
+                  Eliminar cuenta de personal
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {usuarioAEliminar.rol === 'FONOAUDIOLOGA'
+                    ? 'Fonoaudióloga adicional'
+                    : 'Cuenta de asistente'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs text-slate-700">
+              ¿Seguro que deseas eliminar a{' '}
+              <strong className="text-[#094A57]">{usuarioAEliminar.nombreCompleto}</strong>{' '}
+              ({usuarioAEliminar.email})?
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={eliminandoUsuario}
+                onClick={() => setUsuarioAEliminar(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={eliminandoUsuario}
+                onClick={handleConfirmarEliminarUsuario}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {eliminandoUsuario ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 4. Modal para Añadir o Editar Cuenta de Personal */}

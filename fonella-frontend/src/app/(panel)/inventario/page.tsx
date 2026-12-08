@@ -992,7 +992,7 @@ export default function InventarioPage() {
       </div>
 
       {/* 4. Tabla y Filtros */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
         {/* Barra de Filtros */}
         <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
           {/* Búsqueda */}
@@ -2766,7 +2766,7 @@ export default function InventarioPage() {
                 </span>
               </div>
 
-              <div className="overflow-x-auto border border-gray-100 rounded-2xl">
+              <div className="overflow-x-auto border border-gray-100 rounded-3xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">

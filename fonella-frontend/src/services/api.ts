@@ -825,6 +825,19 @@ export const apiService = {
     return data;
   },
 
+  async eliminarPersonal(id: string): Promise<{ id: string; mensaje: string }> {
+    const res = await fetch(`${API_URL}/usuarios/personal/${id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Error al eliminar usuario del personal');
+    }
+    return data;
+  },
+
   // --------------------------------------------------------------------------
   // MÓDULO DE INVENTARIO DIDÁCTICO Y MARGEN DE GANANCIA
   // --------------------------------------------------------------------------
@@ -1084,6 +1097,12 @@ export const apiService = {
     return requestJson<Paciente>(`/pacientes/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(datos),
+    });
+  },
+
+  eliminarPaciente(id: string): Promise<{ id: string; mensaje: string }> {
+    return requestJson<{ id: string; mensaje: string }>(`/pacientes/${id}`, {
+      method: 'DELETE',
     });
   },
 

@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Search,
   Users,
@@ -16,6 +17,7 @@ import {
   Trash2,
   X,
   CalendarClock,
+  ChevronDown,
 } from 'lucide-react';
 import {
   apiService,
@@ -42,7 +44,79 @@ export default function PacientesPage() {
   const [cargando, setCargando] = useState(true);
   const [buscando, setBuscando] = useState(false);
   const [error, setError] = useState('');
+  const [vistaActiva, setVistaActiva] = useState<'directorio' | 'solicitudes'>('directorio');
   const [modalNuevoPaciente, setModalNuevoPaciente] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [menuPacienteId, setMenuPacienteId] = useState<string | null>(null);
+  const [menuPacientePos, setMenuPacientePos] = useState<{ top: number; left: number } | null>(null);
+  const [pacienteAEliminar, setPacienteAEliminar] = useState<Paciente | null>(null);
+  const [eliminandoPaciente, setEliminandoPaciente] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const syncDesdeUrl = () => {
+      if (typeof window === 'undefined') return;
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'solicitudes') {
+        setVistaActiva('solicitudes');
+        setMensajeBandeja('');
+        setErrorModalSolicitud('');
+        cargarSolicitudesWeb();
+      } else {
+        setVistaActiva('directorio');
+      }
+    };
+    const onTabEvent = (e: Event) => {
+      const det = (e as CustomEvent<string>).detail;
+      if (det === 'solicitudes') {
+        setVistaActiva('solicitudes');
+        setMensajeBandeja('');
+        setErrorModalSolicitud('');
+        cargarSolicitudesWeb();
+      } else if (det === 'directorio') {
+        setVistaActiva('directorio');
+      }
+    };
+    syncDesdeUrl();
+    window.addEventListener('fonella-pacientes-tab', onTabEvent);
+    window.addEventListener('popstate', syncDesdeUrl);
+
+    const cerrarMenu = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('.menu-paciente-acciones')) {
+        setMenuPacienteId(null);
+        setMenuPacientePos(null);
+      }
+    };
+    const cerrarEnScroll = () => {
+      setMenuPacienteId(null);
+      setMenuPacientePos(null);
+    };
+    document.addEventListener('click', cerrarMenu);
+    window.addEventListener('scroll', cerrarEnScroll, true);
+    window.addEventListener('resize', cerrarEnScroll);
+    return () => {
+      window.removeEventListener('fonella-pacientes-tab', onTabEvent);
+      window.removeEventListener('popstate', syncDesdeUrl);
+      document.removeEventListener('click', cerrarMenu);
+      window.removeEventListener('scroll', cerrarEnScroll, true);
+      window.removeEventListener('resize', cerrarEnScroll);
+    };
+  }, []);
+
+  const handleConfirmarEliminarPaciente = async () => {
+    if (!pacienteAEliminar) return;
+    setEliminandoPaciente(true);
+    setError('');
+    try {
+      await apiService.eliminarPaciente(pacienteAEliminar.id);
+      setPacienteAEliminar(null);
+      await cargarPacientes(busqueda.trim() || undefined);
+    } catch (err: any) {
+      setError(err?.message || 'No se pudo eliminar el paciente.');
+    } finally {
+      setEliminandoPaciente(false);
+    }
+  };
   const [pacienteEditar, setPacienteEditar] = useState<Paciente | null>(null);
   const [solicitudesWeb, setSolicitudesWeb] = useState<SolicitudCita[]>([]);
   const [serviciosCatalogo, setServiciosCatalogo] = useState<ServicioTerapeutico[]>([]);
@@ -349,23 +423,6 @@ export default function PacientesPage() {
 
             <button
               type="button"
-              onClick={() => {
-                setMensajeBandeja('');
-                setErrorModalSolicitud('');
-                cargarSolicitudesWeb();
-                setModalSolicitudesAbierto(true);
-              }}
-              className="h-[42px] relative flex items-center justify-center gap-2 rounded-2xl border border-[#136A7B]/30 bg-white hover:bg-[#F2F9F8] px-4 text-xs sm:text-sm font-bold text-[#094A57] shadow-[0_6px_16px_-3px_rgba(9,74,87,0.18),0_2px_6px_-1px_rgba(9,74,87,0.10)] transition cursor-pointer shrink-0"
-            >
-              <Inbox size={17} className="text-[#0AA896]" />
-              <span>Solicitudes web</span>
-              <span className="rounded-full bg-[#0AA896] px-2 py-0.5 text-xs font-black text-white">
-                {solicitudesPendientes.length}
-              </span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setModalNuevoPaciente(true)}
               className="btn-sheen h-[42px] flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0AA896] to-[#136A7B] hover:from-[#099686] hover:to-[#0f5563] px-5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_16px_-3px_rgba(9,74,87,0.25),0_2px_6px_-1px_rgba(9,74,87,0.14)] hover:shadow-[0_10px_22px_-4px_rgba(9,74,87,0.32)] transition-all shrink-0 cursor-pointer"
             >
@@ -375,9 +432,9 @@ export default function PacientesPage() {
           </div>
         </div>
 
-
-
-        {/* Buscador */}
+        {vistaActiva === 'directorio' && (
+          <>
+            {/* Buscador */}
         <div className="rounded-2xl border border-[#136A7B]/25 bg-white p-4 shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] md:p-6">
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1 group">
@@ -431,7 +488,7 @@ export default function PacientesPage() {
         )}
 
         {/* Tabla */}
-        <div className="overflow-hidden rounded-2xl border border-[#136A7B]/25 bg-white shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
+        <div className="overflow-hidden rounded-3xl border border-[#136A7B]/25 bg-white shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)]">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
             <div>
               <h2 className="font-semibold text-[#136A7B]">
@@ -594,14 +651,46 @@ export default function PacientesPage() {
                           )}
                         </td>
                     <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() => setPacienteEditar(paciente)}
-                        className="gp-accion inline-flex items-center gap-1.5 rounded-xl border border-[#136A7B]/40 bg-white px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all cursor-pointer"
-                      >
-                        <Pencil size={13} />
-                        Editar
-                      </button>
+                      <div className="relative inline-block text-left menu-paciente-acciones">
+                        <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setPacienteEditar(paciente)}
+                            className="px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center gap-1.5 cursor-pointer"
+                            title="Editar paciente"
+                          >
+                            <Pencil size={13} />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (menuPacienteId === paciente.id) {
+                                setMenuPacienteId(null);
+                                setMenuPacientePos(null);
+                              } else {
+                                const splitButton = e.currentTarget.parentElement || e.currentTarget;
+                                const rect = splitButton.getBoundingClientRect();
+                                const abrirArriba = window.innerHeight - rect.bottom < 90;
+                                setMenuPacienteId(paciente.id);
+                                setMenuPacientePos({
+                                  top: abrirArriba ? Math.round(rect.top - 52) : Math.round(rect.bottom + 4),
+                                  left: Math.round(rect.right - 176),
+                                });
+                              }
+                            }}
+                            className="px-2 py-1.5 border-l border-[#136A7B]/25 text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center justify-center cursor-pointer"
+                            title="Ver más opciones"
+                          >
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                                menuPacienteId === paciente.id ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
                     </td>
                       </tr>
                     );
@@ -616,68 +705,36 @@ export default function PacientesPage() {
         <p className="text-xs text-slate-600 font-medium px-1">
           El directorio muestra los resultados disponibles según los permisos de tu cuenta.
         </p>
-      </div>
+          </>
+        )}
 
-      {/* Modal para registrar pacientes desde el directorio */}
-      <FormularioPaciente
-        abierto={modalNuevoPaciente}
-        onCerrar={() => setModalNuevoPaciente(false)}
-        onPacienteCreado={() => {
-          cargarPacientes(busqueda.trim() || undefined);
-        }}
-      />
-
-      <FormularioPaciente
-        abierto={!!pacienteEditar}
-        pacienteEditar={pacienteEditar}
-        onPacienteCreado={() => {
-          setPacienteEditar(null);
-          cargarPacientes(busqueda.trim() || undefined);
-        }}
-        onCerrar={() => setPacienteEditar(null)}
-      />
-
-      {modalSolicitudesAbierto && (
-        <div
-          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-[70] flex items-center justify-center bg-slate-900/50 p-5 sm:p-7 backdrop-blur-sm"
-          onClick={() => {
-            setModalSolicitudesAbierto(false);
-            setSolicitudEditando(null);
-            setSolicitudAprobando(null);
-          }}
-        >
-          <div
-            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-6 py-4 text-white">
+        {vistaActiva === 'solicitudes' && (
+          <div className="gi-tab rounded-3xl border border-[#136A7B]/25 bg-white/95 backdrop-blur-md shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] px-6 py-4 text-white">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-white/15 p-2">
-                  <Inbox size={21} />
+                  <Inbox size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold">
+                  <h2 className="font-bold text-sm sm:text-base">
                     Solicitudes web de cita ({solicitudesPendientes.length} pendientes)
                   </h2>
-                  <p className="text-xs text-white/75">
+                  <p className="text-xs text-white/80">
                     Revisa, edita o aprueba los pre-registros enviados desde el portal público
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setModalSolicitudesAbierto(false);
-                  setSolicitudEditando(null);
-                  setSolicitudAprobando(null);
-                }}
-                className="rounded-lg p-2 transition hover:bg-white/15"
+                onClick={cargarSolicitudesWeb}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer"
               >
-                <X size={20} />
+                <RefreshCw size={14} />
+                Actualizar
               </button>
             </div>
 
-            <div className="overflow-y-auto p-6 space-y-4">
+            <div className="p-6 space-y-4">
               {mensajeBandeja && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
                   {mensajeBandeja}
@@ -1108,6 +1165,110 @@ export default function PacientesPage() {
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Modal para registrar y editar pacientes */}
+      <FormularioPaciente
+        abierto={modalNuevoPaciente}
+        onCerrar={() => setModalNuevoPaciente(false)}
+        onPacienteCreado={() => {
+          cargarPacientes(busqueda.trim() || undefined);
+        }}
+      />
+
+      <FormularioPaciente
+        abierto={!!pacienteEditar}
+        pacienteEditar={pacienteEditar}
+        onPacienteCreado={() => {
+          setPacienteEditar(null);
+          cargarPacientes(busqueda.trim() || undefined);
+        }}
+        onCerrar={() => setPacienteEditar(null)}
+      />
+
+      {mounted && menuPacienteId && menuPacientePos && typeof document !== 'undefined' && createPortal(
+        (() => {
+          const pSel = pacientes.find((p) => p.id === menuPacienteId);
+          if (!pSel) return null;
+          return (
+            <div
+              style={{
+                position: 'fixed',
+                top: `${menuPacientePos.top}px`,
+                left: `${menuPacientePos.left}px`,
+                width: '176px',
+              }}
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left animate-fade-in menu-paciente-acciones"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuPacienteId(null);
+                  setMenuPacientePos(null);
+                  setPacienteAEliminar(pSel);
+                }}
+                className="w-full px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                <span>Eliminar paciente</span>
+              </button>
+            </div>
+          );
+        })(),
+        document.body,
+      )}
+
+      {pacienteAEliminar && (
+        <div
+          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-[80] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
+          onClick={() => !eliminandoPaciente && setPacienteAEliminar(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-[#094A57]">
+                  Eliminar paciente
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Esta acción retirará al paciente del directorio activo.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs text-slate-700">
+              ¿Seguro que deseas eliminar a{' '}
+              <strong className="text-[#094A57]">
+                {pacienteAEliminar.nombres} {pacienteAEliminar.apellidos}
+              </strong>{' '}
+              ({pacienteAEliminar.tipoDocumento} {pacienteAEliminar.numeroDocumento})?
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={eliminandoPaciente}
+                onClick={() => setPacienteAEliminar(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={eliminandoPaciente}
+                onClick={handleConfirmarEliminarPaciente}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {eliminandoPaciente ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
             </div>
           </div>
         </div>

@@ -1,10 +1,12 @@
 import {
   Controller,
+  Delete,
   Get,
   Post,
   Patch,
   Body,
   Param,
+  Req,
   UseGuards,
   ParseUUIDPipe,
   HttpCode,
@@ -113,5 +115,20 @@ export class UsuariosController {
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
   ) {
     return this.usuariosService.reenviarActivacion(id);
+  }
+
+  /**
+   * Endpoint para eliminar una cuenta de asistente o nueva fonoaudióloga (protege perfil de Bárbara)
+   * Ruta: DELETE /api/v1/usuarios/personal/:id
+   * Acceso: Solo FONOAUDIOLOGA
+   */
+  @Delete("personal/:id")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.FONOAUDIOLOGA)
+  eliminarPersonal(
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Req() req: { usuario: { id: string } },
+  ) {
+    return this.usuariosService.eliminarPersonal(id, req.usuario.id);
   }
 }

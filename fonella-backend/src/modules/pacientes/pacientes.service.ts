@@ -568,4 +568,27 @@ export class PacientesService {
       edad,
     };
   }
+
+  /**
+   * Elimina lógicamente un paciente del directorio activo (soft-delete).
+   */
+  async eliminar(id: string) {
+    const paciente = await this.prisma.paciente.findUnique({
+      where: { id },
+    });
+
+    if (!paciente || paciente.estado === EstadoRegistro.INACTIVO) {
+      throw new NotFoundException("El paciente no existe o ya fue eliminado.");
+    }
+
+    await this.prisma.paciente.update({
+      where: { id },
+      data: { estado: EstadoRegistro.INACTIVO },
+    });
+
+    return {
+      id,
+      mensaje: `Paciente ${paciente.nombres} ${paciente.apellidos} eliminado del directorio exitosamente.`,
+    };
+  }
 }

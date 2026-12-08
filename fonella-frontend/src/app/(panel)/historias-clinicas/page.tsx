@@ -2205,7 +2205,7 @@ export default function HistoriasClinicasPage() {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-gray-100 rounded-2xl">
+                <div className="overflow-x-auto border border-gray-100 rounded-3xl">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
