@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -67,5 +68,11 @@ export class PacientesController {
     @Body() dto: ActualizarPacienteDto,
   ) {
     return this.pacientesService.actualizar(id, dto);
+  }
+
+  /** DELETE /api/v1/pacientes/:id — Elimina (inactiva) un paciente del directorio activo. */
+  @Delete(":id")
+  eliminar(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
+    return this.pacientesService.eliminar(id);
   }
 }

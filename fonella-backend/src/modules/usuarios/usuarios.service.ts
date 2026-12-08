@@ -388,4 +388,84 @@ export class UsuariosService {
         : null,
     };
   }
+
+  /**
+   * Elimina una cuenta de asistente o nueva fonoaudióloga.
+   * Protege estrictamente el perfil principal de la Dra. Bárbara y la cuenta en sesión.
+   */
+  async eliminarPersonal(id: string, usuarioActualId: string) {
+    if (id === usuarioActualId) {
+      throw new BadRequestException(
+        "No puedes eliminar tu propia cuenta mientras estás en sesión.",
+      );
+    }
+
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: {
+            citasCreadas: true,
+            historiasAbiertas: true,
+            notasFirmadas: true,
+            archivosSubidos: true,
+            movimientosInventario: true,
+            ventasRegistradas: true,
+            consultasJugueteAtendidas: true,
+          },
+        },
+      },
+    });
+
+    if (!usuario) {
+      throw new NotFoundException("El usuario especificado no existe.");
+    }
+
+    const nombreNormalizado = usuario.nombreCompleto
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    const emailNormalizado = usuario.email.toLowerCase();
+
+    if (
+      nombreNormalizado.includes("barbara") ||
+      emailNormalizado.includes("barbara")
+    ) {
+      throw new BadRequestException(
+        "El perfil principal de la Dra. Bárbara está protegido y no puede ser eliminado.",
+      );
+    }
+
+    const totalRelaciones =
+      usuario._count.citasCreadas +
+      usuario._count.historiasAbiertas +
+      usuario._count.notasFirmadas +
+      usuario._count.archivosSubidos +
+      usuario._count.movimientosInventario +
+      usuario._count.ventasRegistradas +
+      usuario._count.consultasJugueteAtendidas;
+
+    if (totalRelaciones > 0) {
+      await this.prisma.usuario.update({
+        where: { id },
+        data: {
+          estado: EstadoRegistro.INACTIVO,
+          ocultoEnPanel: true,
+          tokenVersion: { increment: 1 },
+        },
+      });
+
+      return {
+        id,
+        mensaje: `La cuenta de ${usuario.nombreCompleto} fue desactivada y retirada del panel (conserva historial clínico/operativo asociado).`,
+      };
+    }
+
+    await this.prisma.usuario.delete({ where: { id } });
+
+    return {
+      id,
+      mensaje: `Usuario ${usuario.nombreCompleto} eliminado permanentemente del sistema.`,
+    };
+  }
 }

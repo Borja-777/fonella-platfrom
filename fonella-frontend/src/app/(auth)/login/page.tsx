@@ -85,9 +85,17 @@ export default function LoginPage() {
       // Guardamos la cookie de rol para el middleware de Next.js
       document.cookie = `fonella_rol=${data.usuario.rol}; path=/; max-age=86400; SameSite=Strict`;
 
-      // Activar saludo de bienvenida al entrar al panel
+      // Activar saludo de bienvenida inmediato al entrar al panel (desde el segundo 0)
       if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem('fonella_bienvenida_pendiente', '1');
+        const completo = (data.usuario.nombreCompleto || '').trim();
+        const sinTitulo = completo.replace(/^(dra\.?|dr\.?|lic\.?|sr\.?|sra\.?)\s+/i, '').trim();
+        const nombrePila = sinTitulo.split(/\s+/)[0] || 'Especialista';
+        const esFemenino =
+          /^dra\.?\b/i.test(completo) ||
+          data.usuario.rol === 'FONOAUDIOLOGA' ||
+          /a$/i.test(nombrePila);
+        const saludo = `${esFemenino ? 'Bienvenida' : 'Bienvenido'} de nuevo, ${nombrePila}`;
+        window.sessionStorage.setItem('fonella_bienvenida_pendiente', saludo);
       }
 
       // Redirigir según el rol
