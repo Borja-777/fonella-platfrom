@@ -81,7 +81,7 @@ export default function HomePage() {
         </p>
         <p className="mt-3 inline-flex items-center justify-center gap-1.5 text-[11px] text-teal-100/80">
           <span>Hecho por</span>
-          <strong className="font-extrabold text-white">InnovaCode</strong>
+          <strong className="font-extrabold text-white">InnovaCode Software Solutions</strong>
           <svg
             viewBox="0 0 24 24"
             fill="none"

@@ -31,13 +31,18 @@ import { PacientesService } from "./pacientes.service";
 export class PacientesController {
   constructor(private readonly pacientesService: PacientesService) {}
 
-  /** GET /api/v1/pacientes?q=... — Búsqueda predictiva por nombre, apellido o documento. */
+  /** GET /api/v1/pacientes?q=...&incluirInactivos=true — Búsqueda predictiva por nombre, apellido o documento. */
   @Get()
   buscar(
     @Query("q") q?: string,
+    @Query("incluirInactivos") incluirInactivos?: string,
     @Req() req?: { user?: { rol?: RolUsuario } },
   ) {
-    return this.pacientesService.buscar(q, req?.user?.rol);
+    return this.pacientesService.buscar(
+      q,
+      req?.user?.rol,
+      incluirInactivos === "true",
+    );
   }
 
   /** GET /api/v1/pacientes/acudiente/:numeroDocumento — Consulta un acudiente para reutilizarlo. */
@@ -68,6 +73,15 @@ export class PacientesController {
     @Body() dto: ActualizarPacienteDto,
   ) {
     return this.pacientesService.actualizar(id, dto);
+  }
+
+  /** PATCH /api/v1/pacientes/:id/estado — Activa o desactiva un paciente. */
+  @Patch(":id/estado")
+  cambiarEstado(
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Body("estado") estado: "ACTIVO" | "INACTIVO",
+  ) {
+    return this.pacientesService.cambiarEstado(id, estado);
   }
 
   /** DELETE /api/v1/pacientes/:id — Elimina (inactiva) un paciente del directorio activo. */

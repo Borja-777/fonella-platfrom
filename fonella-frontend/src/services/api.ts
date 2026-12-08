@@ -1064,9 +1064,12 @@ export const apiService = {
   // --------------------------------------------------------------------------
 
   /** Búsqueda predictiva de pacientes por nombre, apellido o número de documento. */
-  buscarPacientes(q?: string): Promise<Paciente[]> {
-    const query = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
-    return requestJson<Paciente[]>(`/pacientes${query}`);
+  buscarPacientes(q?: string, incluirInactivos = false): Promise<Paciente[]> {
+    const params = new URLSearchParams();
+    if (q?.trim()) params.set('q', q.trim());
+    if (incluirInactivos) params.set('incluirInactivos', 'true');
+    const qs = params.toString();
+    return requestJson<Paciente[]>(`/pacientes${qs ? `?${qs}` : ''}`);
   },
 
   /** Alias compatible para el módulo de historias clínicas. */
@@ -1098,6 +1101,19 @@ export const apiService = {
       method: 'PATCH',
       body: JSON.stringify(datos),
     });
+  },
+
+  cambiarEstadoPaciente(
+    id: string,
+    estado: 'ACTIVO' | 'INACTIVO',
+  ): Promise<{ id: string; estado: string; mensaje: string }> {
+    return requestJson<{ id: string; estado: string; mensaje: string }>(
+      `/pacientes/${id}/estado`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ estado }),
+      },
+    );
   },
 
   eliminarPaciente(id: string): Promise<{ id: string; mensaje: string }> {
