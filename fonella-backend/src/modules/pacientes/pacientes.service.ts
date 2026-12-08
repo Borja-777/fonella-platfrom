@@ -64,15 +64,15 @@ export class PacientesService {
   }
 
   /**
-   * Búsqueda predictiva de pacientes activos por nombres, apellidos o número de documento.
+   * Búsqueda predictiva de pacientes por nombres, apellidos o número de documento.
    */
-  async buscar(q?: string, rol?: RolUsuario) {
+  async buscar(q?: string, rol?: RolUsuario, incluirInactivos = false) {
     const termino = q?.trim();
     const puedeVerClinica = rol === RolUsuario.FONOAUDIOLOGA;
 
     const pacientes = await this.prisma.paciente.findMany({
       where: {
-        estado: EstadoRegistro.ACTIVO,
+        ...(incluirInactivos ? {} : { estado: EstadoRegistro.ACTIVO }),
         ...(termino
           ? {
               OR: [
@@ -566,6 +566,36 @@ export class PacientesService {
     return {
       ...pacienteActualizado,
       edad,
+    };
+  }
+
+  /**
+   * Activa o desactiva un paciente sin afectar sus citas ni historia clínica.
+   */
+  async cambiarEstado(id: string, estado: "ACTIVO" | "INACTIVO") {
+    if (estado !== "ACTIVO" && estado !== "INACTIVO") {
+      throw new BadRequestException("El estado debe ser ACTIVO o INACTIVO.");
+    }
+
+    const paciente = await this.prisma.paciente.findUnique({
+      where: { id },
+    });
+
+    if (!paciente) {
+      throw new NotFoundException("El paciente especificado no existe.");
+    }
+
+    const actualizado = await this.prisma.paciente.update({
+      where: { id },
+      data: { estado: estado as EstadoRegistro },
+    });
+
+    return {
+      id: actualizado.id,
+      estado: actualizado.estado,
+      mensaje: `Paciente ${paciente.nombres} ${paciente.apellidos} ${
+        estado === "ACTIVO" ? "activado" : "desactivado"
+      } exitosamente.`,
     };
   }
 
