@@ -52,6 +52,19 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     return null;
   });
   const [bienvenidaSaliendo, setBienvenidaSaliendo] = useState(false);
+  const [fondoIndex, setFondoIndex] = useState<0 | 1>(0);
+
+  useEffect(() => {
+    const calcularIndiceFondo = (): 0 | 1 =>
+      (Math.floor(Date.now() / (30 * 60 * 1000)) % 2) as 0 | 1;
+
+    setFondoIndex(calcularIndiceFondo());
+    const interval = window.setInterval(() => {
+      setFondoIndex(calcularIndiceFondo());
+    }, 30_000);
+
+    return () => window.clearInterval(interval);
+  }, []);
 
   const cerrarBienvenida = () => {
     setBienvenidaSaliendo(true);
@@ -910,9 +923,21 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
       <div className="flex-1 min-w-0 ml-64 lg:ml-72 relative flex flex-col min-h-screen overflow-x-hidden">
         <div
-          className="fixed inset-0 md:left-64 lg:left-72 bg-cover bg-no-repeat pointer-events-none filter brightness-95"
+          className={`fixed inset-0 md:left-64 lg:left-72 bg-cover bg-no-repeat pointer-events-none filter brightness-95 transition-opacity duration-1000 ${
+            fondoIndex === 0 ? 'opacity-100' : 'opacity-0'
+          }`}
           style={{
             backgroundImage: "url('/images/panel-bg.jpg')",
+            backgroundPosition: "center 12%",
+          }}
+        />
+
+        <div
+          className={`fixed inset-0 md:left-64 lg:left-72 bg-cover bg-no-repeat pointer-events-none filter brightness-95 transition-opacity duration-1000 ${
+            fondoIndex === 1 ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            backgroundImage: "url('/images/panel-bg-2.jpg')",
             backgroundPosition: "center 12%",
           }}
         />
