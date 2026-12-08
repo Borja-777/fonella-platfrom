@@ -852,11 +852,10 @@ export default function InventarioPage() {
       {/* 1. Feedback Global Toast */}
       {feedback && (
         <div
-          className={`p-4 rounded-2xl flex items-center justify-between text-xs sm:text-sm animate-fade-in shadow-xl border backdrop-blur-lg ${
-            feedback.tipo === 'exito'
-              ? 'bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 text-white border-emerald-400/40'
-              : 'bg-gradient-to-r from-rose-600 via-rose-700 to-red-700 text-white border-rose-400/40'
-          }`}
+          className={`p-4 rounded-2xl flex items-center justify-between text-xs sm:text-sm animate-fade-in shadow-xl border backdrop-blur-lg ${feedback.tipo === 'exito'
+            ? 'bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 text-white border-emerald-400/40'
+            : 'bg-gradient-to-r from-rose-600 via-rose-700 to-red-700 text-white border-rose-400/40'
+            }`}
         >
           <div className="flex items-center gap-2.5">
             {feedback.tipo === 'exito' ? (
@@ -904,443 +903,437 @@ export default function InventarioPage() {
         <div key="catalogo" className="gi-tab space-y-5">
           {/* 3. Tarjetas Resumen de Métricas (KPIs Catálogo) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {/* Total Productos */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
-          <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0AA896] font-black text-sm">
-            <Boxes className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Catálogo</div>
-            <div className="text-sm font-black text-[#094A57]"><ContadorAnimado valor={totalProductos} /> Productos</div>
-          </div>
-        </div>
-
-        {/* Unidades Disponibles */}
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
-          <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 font-black text-sm">
-            <Package className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Stock Total</div>
-            <div className="text-sm font-black text-sky-800"><ContadorAnimado valor={unidadesTotales} /> Unidades</div>
-          </div>
-        </div>
-
-        {/* Valor Total Inventario (Solo Fonoaudióloga) */}
-        {esFonoaudiologa ? (
-          <button
-            type="button"
-            onClick={() => setModalCapitalAbierto(true)}
-            title="Ver desglose de dónde proviene este valor"
-            className="bg-white/95 hover:bg-white backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 hover:border-emerald-400 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.20)] transition-all flex items-center justify-between gap-3 text-left group cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 font-black text-sm shrink-0">
-                <DollarSign className="w-5 h-5" />
+            {/* Total Productos */}
+            <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0AA896] font-black text-sm">
+                <Boxes className="w-5 h-5" />
               </div>
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
-                  Capital en Stock
-                </div>
-                <div className="text-sm font-black text-emerald-700">
-                  <ContadorAnimado valor={valorTotalCosto} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
-                </div>
+              <div>
+                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Catálogo</div>
+                <div className="text-sm font-black text-[#094A57]"><ContadorAnimado valor={totalProductos} /> Productos</div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
-          </button>
-        ) : (
-          <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 font-black text-sm">
-              <Tag className="w-5 h-5" />
+
+            {/* Unidades Disponibles */}
+            <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
+              <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 font-black text-sm">
+                <Package className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Stock Total</div>
+                <div className="text-sm font-black text-sky-800"><ContadorAnimado valor={unidadesTotales} /> Unidades</div>
+              </div>
             </div>
-            <div>
-              <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Precios Públicos</div>
-              <div className="text-sm font-black text-purple-800">Venta Autorizada</div>
-            </div>
-          </div>
-        )}
 
-        {/* Productos en Alerta de Stock Mínimo */}
-        <div
-          className={`tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 ${
-            productosBajoStock > 0 ? 'border-amber-400 bg-amber-50/40' : 'border-[#136A7B]/25'
-          }`}
-        >
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm ${
-              productosBajoStock > 0
-                ? 'bg-amber-100 text-amber-700 border border-amber-200'
-                : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-            }`}
-          >
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Alerta de Stock</div>
-            <div className={`text-sm font-black ${productosBajoStock > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
-              {productosBajoStock > 0 ? (
-                <>
-                  <ContadorAnimado valor={productosBajoStock} /> por reabastecer
-                </>
-              ) : (
-                'Stock saludable'
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Tabla y Filtros */}
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
-        {/* Barra de Filtros */}
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
-          {/* Búsqueda */}
-          <div className="relative flex-1 min-w-[240px]">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={filtroBusqueda}
-              onChange={(e) => setFiltroBusqueda(e.target.value)}
-              placeholder="Buscar por nombre, SKU o área terapéutica..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-100/90 rounded-xl text-xs border border-slate-300 text-slate-800 placeholder:text-slate-400 font-medium outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
-            />
-          </div>
-
-          {/* Filtros de Pestañas */}
-          <div className="flex items-center gap-1.5 bg-[#FAF6F0] p-1 rounded-xl border border-gray-200 text-xs">
-            <button
-              onClick={() => setFiltroEstadoStock('TODOS')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                filtroEstadoStock === 'TODOS'
-                  ? 'bg-[#0AA896] text-white shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Todos ({totalProductos})
-            </button>
-            <button
-              onClick={() => setFiltroEstadoStock('BAJO_STOCK')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                filtroEstadoStock === 'BAJO_STOCK'
-                  ? 'bg-amber-500 text-white shadow-xs'
-                  : 'text-amber-700 hover:text-amber-900'
-              }`}
-            >
-              <AlertTriangle className="w-3 h-3" />
-              <span>Por Reabastecer ({productosBajoStock})</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Tabla Responsiva */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                <th className="py-3.5 px-3 whitespace-nowrap">Código</th>
-                <th className="py-3.5 px-3 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Producto</span>
+            {/* Valor Total Inventario (Solo Fonoaudióloga) */}
+            {esFonoaudiologa ? (
+              <button
+                type="button"
+                onClick={() => setModalCapitalAbierto(true)}
+                title="Ver desglose de dónde proviene este valor"
+                className="bg-white/95 hover:bg-white backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 hover:border-emerald-400 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] hover:shadow-[0_14px_30px_-6px_rgba(9,74,87,0.20)] transition-all flex items-center justify-between gap-3 text-left group cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 font-black text-sm shrink-0">
+                    <DollarSign className="w-5 h-5" />
                   </div>
-                </th>
-                <th className="py-3.5 px-3 whitespace-nowrap w-14">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Imagen</span>
-                  </div>
-                </th>
-                <th className="py-3.5 px-3 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Área</span>
-                  </div>
-                </th>
-                <th className="py-3.5 px-3 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Edad</span>
-                  </div>
-                </th>
-                <th className="py-3.5 px-3 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Stock</span>
-                  </div>
-                </th>
-                {esFonoaudiologa && (
-                  <th className="py-3.5 px-3 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                      <span>Costo</span>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+                      Capital en Stock
                     </div>
-                  </th>
-                )}
-                <th className="py-3.5 px-3 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Venta</span>
-                  </div>
-                </th>
-                {esFonoaudiologa && (
-                  <>
-                    <th className="py-3.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                        <span>Ganancia</span>
-                      </div>
-                    </th>
-                    <th className="py-3.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                        <span>Margen</span>
-                      </div>
-                    </th>
-                    <th className="py-3.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                        <span>Rentabilidad</span>
-                      </div>
-                    </th>
-                  </>
-                )}
-                {esFonoaudiologa && (
-                  <th className="py-3.5 px-3 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                      <span>Acciones</span>
+                    <div className="text-sm font-black text-emerald-700">
+                      <ContadorAnimado valor={valorTotalCosto} formato={(n) => `$${Math.round(n).toLocaleString('es-CO')}`} />
                     </div>
-                  </th>
-                )}
-                <th className="py-3.5 px-3 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
-                    <span>Vender</span>
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={esFonoaudiologa ? 13 : 8} className="py-12 text-center text-gray-400">
-                    <div className="max-w-3xl mx-auto space-y-2.5" role="status" aria-label="Cargando inventario didáctico">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <div key={i} className="flex items-center gap-3">
-                          <div className="gi-skel h-9 w-9 rounded-lg shrink-0" />
-                          <div className="gi-skel h-3 flex-1 rounded-full" style={{ opacity: 1 - i * 0.12 }} />
-                          <div className="gi-skel h-3 w-16 rounded-full" />
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+              </button>
+            ) : (
+              <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-[#136A7B]/25 shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 tarjeta-viva">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 font-black text-sm">
+                  <Tag className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Precios Públicos</div>
+                  <div className="text-sm font-black text-purple-800">Venta Autorizada</div>
+                </div>
+              </div>
+            )}
+
+            {/* Productos en Alerta de Stock Mínimo */}
+            <div
+              className={`tarjeta-viva bg-white/95 backdrop-blur-md p-4 rounded-2xl border shadow-[0_10px_24px_-6px_rgba(9,74,87,0.13)] flex items-center gap-3 ${productosBajoStock > 0 ? 'border-amber-400 bg-amber-50/40' : 'border-[#136A7B]/25'
+                }`}
+            >
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm ${productosBajoStock > 0
+                  ? 'bg-amber-100 text-amber-700 border border-amber-200'
+                  : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                  }`}
+              >
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Alerta de Stock</div>
+                <div className={`text-sm font-black ${productosBajoStock > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
+                  {productosBajoStock > 0 ? (
+                    <>
+                      <ContadorAnimado valor={productosBajoStock} /> por reabastecer
+                    </>
+                  ) : (
+                    'Stock saludable'
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Tabla y Filtros */}
+          <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_12px_28px_-6px_rgba(9,74,87,0.14),0_4px_10px_-3px_rgba(9,74,87,0.08)] border border-[#136A7B]/25 overflow-hidden">
+            {/* Barra de Filtros */}
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
+              {/* Búsqueda */}
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={filtroBusqueda}
+                  onChange={(e) => setFiltroBusqueda(e.target.value)}
+                  placeholder="Buscar por nombre, SKU o área terapéutica..."
+                  className="w-full pl-10 pr-4 py-2 bg-slate-100/90 rounded-xl text-xs border border-slate-300 text-slate-800 placeholder:text-slate-400 font-medium outline-none transition focus:bg-white focus:border-[#0AA896] focus:ring-2 focus:ring-[#0AA896]/20"
+                />
+              </div>
+
+              {/* Filtros de Pestañas */}
+              <div className="flex items-center gap-1.5 bg-[#FAF6F0] p-1 rounded-xl border border-gray-200 text-xs">
+                <button
+                  onClick={() => setFiltroEstadoStock('TODOS')}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${filtroEstadoStock === 'TODOS'
+                    ? 'bg-[#0AA896] text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                >
+                  Todos ({totalProductos})
+                </button>
+                <button
+                  onClick={() => setFiltroEstadoStock('BAJO_STOCK')}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1 cursor-pointer ${filtroEstadoStock === 'BAJO_STOCK'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'text-amber-700 hover:text-amber-900'
+                    }`}
+                >
+                  <AlertTriangle className="w-3 h-3" />
+                  <span>Por Reabastecer ({productosBajoStock})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Tabla Responsiva */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-gradient-to-r from-[#0B5563] via-[#136A7B] to-[#1B8596] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                    <th className="py-3.5 px-3 whitespace-nowrap">Código</th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Producto</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-3 whitespace-nowrap w-14">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Imagen</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Área</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Edad</span>
+                      </div>
+                    </th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Stock</span>
+                      </div>
+                    </th>
+                    {esFonoaudiologa && (
+                      <th className="py-3.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                          <span>Costo</span>
                         </div>
-                      ))}
-                      <span className="sr-only">Cargando inventario didáctico...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : juguetesFiltrados.length === 0 ? (
-                <tr>
-                  <td colSpan={esFonoaudiologa ? 13 : 8} className="py-16 text-center">
-                    <div className="max-w-md mx-auto space-y-3">
-                      <div className="w-14 h-14 bg-teal-50 border border-teal-200/80 rounded-2xl flex items-center justify-center text-[#0AA896] mx-auto shadow-xs">
-                        <Package className="w-7 h-7" />
+                      </th>
+                    )}
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Venta</span>
                       </div>
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-gray-800">
-                          {filtroBusqueda ? 'No se encontraron productos con ese filtro' : 'No hay juguetes registrados en el inventario'}
-                        </h4>
-                        <p className="text-xs text-gray-500 leading-relaxed">
-                          {filtroBusqueda
-                            ? 'Intenta con otro término o borra la búsqueda.'
-                            : 'Registra los juguetes didácticos del consultorio para controlar el stock y calcular márgenes.'}
-                        </p>
-                      </div>
-                      {esFonoaudiologa && !filtroBusqueda && (
-                        <button
-                          onClick={abrirModalCrear}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0AA896] hover:bg-[#136A7B] text-white text-xs font-bold transition-all shadow-sm cursor-pointer mt-1"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>+ Registrar Primer Juguete</span>
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                juguetesFiltrados.map((j) => {
-                  const estaAgotado = j.stockDisponible === 0;
-                  const stockBajo = j.stockDisponible <= j.stockMinimoAlerta && !estaAgotado;
-
-                  return (
-                    <tr key={j.id} className="hover:bg-teal-50/40 transition-colors">
-                      {/* Código SKU */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md font-semibold border border-gray-200">
-                          {j.codigoSku}
-                        </span>
-                      </td>
-
-                      {/* Producto */}
-                      <td className="py-3 px-3 font-bold text-gray-900 min-w-[170px]">
-                        <div className="font-extrabold text-gray-900 leading-tight">{j.nombre}</div>
-                        {!j.publicadoCatalogo && (
-                          <span className="mt-1 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                            Oculto en portal
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Imagen */}
-                      <td className="py-3 px-3">
-                        <JugueteThumbnail url={j.imagenUrl} nombre={j.nombre} />
-                      </td>
-
-                      {/* Área */}
-                      <td className="py-3.5 px-3 text-gray-800 font-semibold min-w-[130px]">
-                        {j.areaEstimulacion}
-                      </td>
-
-                      {/* Edad */}
-                      <td className="py-3.5 px-3 text-gray-500 font-medium whitespace-nowrap">
-                        {j.edadSugerida}
-                      </td>
-
-                      {/* Stock Disponible con Alertas (HU-002) */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {estaAgotado ? (
-                          <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[10px] uppercase tracking-wide border border-rose-300 flex items-center gap-1 w-max gi-pulso-rojo">
-                            <span>⛔ Agotado (0 un.)</span>
-                          </span>
-                        ) : stockBajo ? (
-                          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] uppercase tracking-wide border border-amber-300 flex items-center gap-1 w-max gi-pulso-ambar">
-                            <AlertTriangle className="w-3 h-3 text-amber-600" />
-                            <span>⚠️ Stock Bajo ({j.stockDisponible} un.)</span>
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase tracking-wide border border-emerald-200 flex items-center gap-1 w-max">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            <span>{j.stockDisponible} en stock</span>
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Costo de Compra (Solo Fonoaudióloga) */}
-                      {esFonoaudiologa && (
-                        <td className="py-3.5 px-4 font-mono font-bold text-gray-600 whitespace-nowrap">
-                          ${(j.costoUnitario || 0).toLocaleString('es-CO')}
-                        </td>
-                      )}
-
-                      {/* Precio de Venta (Ambos Roles) */}
-                      <td className="py-3.5 px-4 font-mono font-black text-[#094A57] whitespace-nowrap">
-                        ${j.precioVenta.toLocaleString('es-CO')}
-                      </td>
-
-                      {/* Ganancia, Margen Comercial y Rentabilidad sobre el Costo (Solo Fonoaudióloga) */}
-                      {esFonoaudiologa && (() => {
-                        const costoItem = j.costoUnitario || 0;
-                        const gananciaItem = j.gananciaNetaUnitaria || 0;
-                        const rentabilidadCosto =
-                          costoItem > 0
-                            ? Number(((gananciaItem / costoItem) * 100).toFixed(1))
-                            : 0;
-                        return (
-                          <>
-                            <td className="py-3.5 px-3 whitespace-nowrap font-mono font-extrabold text-emerald-700 text-xs">
-                              +${gananciaItem.toLocaleString('es-CO')}
-                            </td>
-                            <td className="py-3.5 px-3 whitespace-nowrap">
-                              <span
-                                title="Margen de ganancia sobre el precio de venta"
-                                className="px-2 py-0.5 rounded-md bg-teal-100 text-[#0E5666] font-mono font-black text-[10px] border border-teal-200 inline-flex items-center gap-1"
-                              >
-                                <TrendingUp className="w-2.5 h-2.5 text-[#0AA896]" />
-                                <span>{j.margenPorcentual}%</span>
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-3 whitespace-nowrap">
-                              <span
-                                title="Rentabilidad sobre el costo de compra (Markup)"
-                                className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono font-black text-[10px] border border-emerald-200"
-                              >
-                                {rentabilidadCosto}%
-                              </span>
-                            </td>
-                          </>
-                        );
-                      })()}
-
-                      {/* Columna Editar (agrupa Mostrar/Ocultar, Editar y Eliminar en un solo cajón) */}
-                      {esFonoaudiologa && (
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="relative inline-block text-left menu-editar-juguete">
-                            <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
-                              <button
-                                type="button"
-                                onClick={() => abrirModalEditar(j)}
-                                className="px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center cursor-pointer"
-                                title="Editar juguete"
-                              >
-                                Editar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (menuEditarId === j.id) {
-                                    setMenuEditarId(null);
-                                    setMenuEditarPos(null);
-                                  } else {
-                                    const splitButton = e.currentTarget.parentElement || e.currentTarget;
-                                    const rect = splitButton.getBoundingClientRect();
-                                    const abrirArriba = window.innerHeight - rect.bottom < 165;
-                                    setMenuEditarId(j.id);
-                                    setMenuEditarPos({
-                                      top: abrirArriba ? rect.top - 6 : rect.bottom + 6,
-                                      right: window.innerWidth - rect.right,
-                                      abrirArriba,
-                                    });
-                                  }
-                                }}
-                                className="px-2 py-1.5 border-l border-[#136A7B]/25 text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center justify-center cursor-pointer"
-                                title="Ver más opciones"
-                              >
-                                <ChevronDown
-                                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                                    menuEditarId === j.id ? 'rotate-180' : ''
-                                  }`}
-                                />
-                              </button>
-                            </div>
+                    </th>
+                    {esFonoaudiologa && (
+                      <>
+                        <th className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Ganancia</span>
                           </div>
-                        </td>
-                      )}
-
-                      {/* Columna Vender al final */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <button
-                          onClick={() => abrirModalVenta(j)}
-                          disabled={estaAgotado}
-                          className={`px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 transition-all ${
-                            estaAgotado
-                              ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                              : 'bg-[#00E676] hover:bg-[#00C853] text-[#05331C] shadow-[0_4px_14px_rgba(0,230,118,0.45)] hover:shadow-[0_6px_18px_rgba(0,200,83,0.55)] cursor-pointer'
-                          }`}
-                          title={estaAgotado ? 'Producto agotado' : 'Registrar venta directa'}
-                        >
-                          <ShoppingCart className="w-3.5 h-3.5" />
-                          <span>Vender</span>
-                        </button>
+                        </th>
+                        <th className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Margen</span>
+                          </div>
+                        </th>
+                        <th className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                            <span>Rentabilidad</span>
+                          </div>
+                        </th>
+                      </>
+                    )}
+                    {esFonoaudiologa && (
+                      <th className="py-3.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                          <span>Acciones</span>
+                        </div>
+                      </th>
+                    )}
+                    <th className="py-3.5 px-3 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <span className="h-3.5 w-[2px] bg-white/60 shrink-0" />
+                        <span>Vender</span>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={esFonoaudiologa ? 13 : 8} className="py-12 text-center text-gray-400">
+                        <div className="max-w-3xl mx-auto space-y-2.5" role="status" aria-label="Cargando inventario didáctico">
+                          {[0, 1, 2, 3, 4].map((i) => (
+                            <div key={i} className="flex items-center gap-3">
+                              <div className="gi-skel h-9 w-9 rounded-lg shrink-0" />
+                              <div className="gi-skel h-3 flex-1 rounded-full" style={{ opacity: 1 - i * 0.12 }} />
+                              <div className="gi-skel h-3 w-16 rounded-full" />
+                            </div>
+                          ))}
+                          <span className="sr-only">Cargando inventario didáctico...</span>
+                        </div>
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                  ) : juguetesFiltrados.length === 0 ? (
+                    <tr>
+                      <td colSpan={esFonoaudiologa ? 13 : 8} className="py-16 text-center">
+                        <div className="max-w-md mx-auto space-y-3">
+                          <div className="w-14 h-14 bg-teal-50 border border-teal-200/80 rounded-2xl flex items-center justify-center text-[#0AA896] mx-auto shadow-xs">
+                            <Package className="w-7 h-7" />
+                          </div>
+                          <div className="space-y-1">
+                            <h4 className="font-bold text-sm text-gray-800">
+                              {filtroBusqueda ? 'No se encontraron productos con ese filtro' : 'No hay juguetes registrados en el inventario'}
+                            </h4>
+                            <p className="text-xs text-gray-500 leading-relaxed">
+                              {filtroBusqueda
+                                ? 'Intenta con otro término o borra la búsqueda.'
+                                : 'Registra los juguetes didácticos del consultorio para controlar el stock y calcular márgenes.'}
+                            </p>
+                          </div>
+                          {esFonoaudiologa && !filtroBusqueda && (
+                            <button
+                              onClick={abrirModalCrear}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0AA896] hover:bg-[#136A7B] text-white text-xs font-bold transition-all shadow-sm cursor-pointer mt-1"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Registrar Primer Juguete</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    juguetesFiltrados.map((j) => {
+                      const estaAgotado = j.stockDisponible === 0;
+                      const stockBajo = j.stockDisponible <= j.stockMinimoAlerta && !estaAgotado;
+
+                      return (
+                        <tr key={j.id} className="hover:bg-teal-50/40 transition-colors">
+                          {/* Código SKU */}
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span className="font-mono text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md font-semibold border border-gray-200">
+                              {j.codigoSku}
+                            </span>
+                          </td>
+
+                          {/* Producto */}
+                          <td className="py-3 px-3 font-bold text-gray-900 min-w-[170px]">
+                            <div className="font-extrabold text-gray-900 leading-tight">{j.nombre}</div>
+                            {!j.publicadoCatalogo && (
+                              <span className="mt-1 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                                Oculto en portal
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Imagen */}
+                          <td className="py-3 px-3">
+                            <JugueteThumbnail url={j.imagenUrl} nombre={j.nombre} />
+                          </td>
+
+                          {/* Área */}
+                          <td className="py-3.5 px-3 text-gray-800 font-semibold min-w-[130px]">
+                            {j.areaEstimulacion}
+                          </td>
+
+                          {/* Edad */}
+                          <td className="py-3.5 px-3 text-gray-500 font-medium whitespace-nowrap">
+                            {j.edadSugerida}
+                          </td>
+
+                          {/* Stock Disponible con Alertas (HU-002) */}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {estaAgotado ? (
+                              <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[10px] uppercase tracking-wide border border-rose-300 flex items-center gap-1 w-max gi-pulso-rojo">
+                                <span>⛔ Agotado (0 un.)</span>
+                              </span>
+                            ) : stockBajo ? (
+                              <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] uppercase tracking-wide border border-amber-300 flex items-center gap-1 w-max gi-pulso-ambar">
+                                <AlertTriangle className="w-3 h-3 text-amber-600" />
+                                <span>⚠️ Stock Bajo ({j.stockDisponible} un.)</span>
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase tracking-wide border border-emerald-200 flex items-center gap-1 w-max">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                <span>{j.stockDisponible} en stock</span>
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Costo de Compra (Solo Fonoaudióloga) */}
+                          {esFonoaudiologa && (
+                            <td className="py-3.5 px-4 font-mono font-bold text-gray-600 whitespace-nowrap">
+                              ${(j.costoUnitario || 0).toLocaleString('es-CO')}
+                            </td>
+                          )}
+
+                          {/* Precio de Venta (Ambos Roles) */}
+                          <td className="py-3.5 px-4 font-mono font-black text-[#094A57] whitespace-nowrap">
+                            ${j.precioVenta.toLocaleString('es-CO')}
+                          </td>
+
+                          {/* Ganancia, Margen Comercial y Rentabilidad sobre el Costo (Solo Fonoaudióloga) */}
+                          {esFonoaudiologa && (() => {
+                            const costoItem = j.costoUnitario || 0;
+                            const gananciaItem = j.gananciaNetaUnitaria || 0;
+                            const rentabilidadCosto =
+                              costoItem > 0
+                                ? Number(((gananciaItem / costoItem) * 100).toFixed(1))
+                                : 0;
+                            return (
+                              <>
+                                <td className="py-3.5 px-3 whitespace-nowrap font-mono font-extrabold text-emerald-700 text-xs">
+                                  +${gananciaItem.toLocaleString('es-CO')}
+                                </td>
+                                <td className="py-3.5 px-3 whitespace-nowrap">
+                                  <span
+                                    title="Margen de ganancia sobre el precio de venta"
+                                    className="px-2 py-0.5 rounded-md bg-teal-100 text-[#0E5666] font-mono font-black text-[10px] border border-teal-200 inline-flex items-center gap-1"
+                                  >
+                                    <TrendingUp className="w-2.5 h-2.5 text-[#0AA896]" />
+                                    <span>{j.margenPorcentual}%</span>
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-3 whitespace-nowrap">
+                                  <span
+                                    title="Rentabilidad sobre el costo de compra (Markup)"
+                                    className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-mono font-black text-[10px] border border-emerald-200"
+                                  >
+                                    {rentabilidadCosto}%
+                                  </span>
+                                </td>
+                              </>
+                            );
+                          })()}
+
+                          {/* Columna Editar (agrupa Mostrar/Ocultar, Editar y Eliminar en un solo cajón) */}
+                          {esFonoaudiologa && (
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <div className="relative inline-block text-left menu-editar-juguete">
+                                <div className="inline-flex items-stretch rounded-xl border border-[#136A7B]/40 bg-white shadow-[0_4px_10px_-2px_rgba(9,74,87,0.16)] hover:shadow-[0_6px_14px_-2px_rgba(9,74,87,0.24)] transition-all overflow-hidden">
+                                  <button
+                                    type="button"
+                                    onClick={() => abrirModalEditar(j)}
+                                    className="px-3 py-1.5 text-xs font-bold text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center cursor-pointer"
+                                    title="Editar juguete"
+                                  >
+                                    Editar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (menuEditarId === j.id) {
+                                        setMenuEditarId(null);
+                                        setMenuEditarPos(null);
+                                      } else {
+                                        const splitButton = e.currentTarget.parentElement || e.currentTarget;
+                                        const rect = splitButton.getBoundingClientRect();
+                                        const abrirArriba = window.innerHeight - rect.bottom < 165;
+                                        setMenuEditarId(j.id);
+                                        setMenuEditarPos({
+                                          top: abrirArriba ? rect.top - 6 : rect.bottom + 6,
+                                          right: window.innerWidth - rect.right,
+                                          abrirArriba,
+                                        });
+                                      }
+                                    }}
+                                    className="px-2 py-1.5 border-l border-[#136A7B]/25 text-[#094A57] hover:bg-[#F2F9F8] transition-colors flex items-center justify-center cursor-pointer"
+                                    title="Ver más opciones"
+                                  >
+                                    <ChevronDown
+                                      className={`w-3.5 h-3.5 transition-transform duration-200 ${menuEditarId === j.id ? 'rotate-180' : ''
+                                        }`}
+                                    />
+                                  </button>
+                                </div>
+                              </div>
+                            </td>
+                          )}
+
+                          {/* Columna Vender al final */}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <button
+                              onClick={() => abrirModalVenta(j)}
+                              disabled={estaAgotado}
+                              className={`px-3 py-1.5 rounded-xl font-bold text-xs inline-flex items-center gap-1.5 transition-all ${estaAgotado
+                                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                : 'bg-[#00E676] hover:bg-[#00C853] text-[#05331C] shadow-[0_4px_14px_rgba(0,230,118,0.45)] hover:shadow-[0_6px_18px_rgba(0,200,83,0.55)] cursor-pointer'
+                                }`}
+                              title={estaAgotado ? 'Producto agotado' : 'Registrar venta directa'}
+                            >
+                              <ShoppingCart className="w-3.5 h-3.5" />
+                              <span>Vender</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
-      </div>
       )}
 
       {/* VISTA: HISTORIAL Y GRÁFICAS DE VENTAS */}
@@ -1516,13 +1509,12 @@ export default function InventarioPage() {
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                                v.metodoPago === 'EFECTIVO'
-                                  ? 'gi-chip gi-chip-emerald'
-                                  : v.metodoPago === 'TRANSFERENCIA'
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${v.metodoPago === 'EFECTIVO'
+                                ? 'gi-chip gi-chip-emerald'
+                                : v.metodoPago === 'TRANSFERENCIA'
                                   ? 'gi-chip gi-chip-sky'
                                   : 'gi-chip gi-chip-purple'
-                              }`}
+                                }`}
                             >
                               {v.metodoPago}
                             </span>
@@ -1594,11 +1586,10 @@ export default function InventarioPage() {
                     key={f.id}
                     type="button"
                     onClick={() => setFiltroConsulta(f.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      filtroConsulta === f.id
-                        ? 'bg-[#094A57] text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${filtroConsulta === f.id
+                      ? 'bg-[#094A57] text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
                   >
                     {f.label}
                   </button>
@@ -2215,9 +2206,8 @@ export default function InventarioPage() {
 
               {/* CAJA DE CÁLCULO DE MARGEN EN TIEMPO REAL (DoD HU-001) */}
               <div
-                className={`p-3.5 rounded-2xl border transition-all ${
-                  esRentable ? 'bg-teal-50/80 border-teal-200' : 'bg-rose-50 border-rose-300'
-                }`}
+                className={`p-3.5 rounded-2xl border transition-all ${esRentable ? 'bg-teal-50/80 border-teal-200' : 'bg-rose-50 border-rose-300'
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="font-extrabold text-[11px] text-gray-800 flex items-center gap-1">
@@ -2226,16 +2216,14 @@ export default function InventarioPage() {
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${
-                        esRentable ? 'bg-teal-100 text-[#0E5666]' : 'bg-rose-100 text-rose-800'
-                      }`}
+                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${esRentable ? 'bg-teal-100 text-[#0E5666]' : 'bg-rose-100 text-rose-800'
+                        }`}
                     >
                       Margen: {margenCalculado}%
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${
-                        esRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                      }`}
+                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${esRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        }`}
                     >
                       Rent. s/costo: {rentabilidadCostoCalculada}%
                     </span>
@@ -2246,9 +2234,8 @@ export default function InventarioPage() {
                   <div>
                     <span className="text-gray-500 text-[10px]">Ganancia Neta Unitaria:</span>
                     <div
-                      className={`font-mono font-black text-sm ${
-                        esRentable ? 'text-emerald-700' : 'text-rose-600'
-                      }`}
+                      className={`font-mono font-black text-sm ${esRentable ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
                     >
                       ${gananciaCalculada.toLocaleString('es-CO')}
                     </div>
@@ -2505,9 +2492,8 @@ export default function InventarioPage() {
 
               {/* Caja de Rentabilidad Dinámica */}
               <div
-                className={`p-3.5 rounded-2xl border transition-all ${
-                  editEsRentable ? 'bg-teal-50/80 border-teal-200' : 'bg-rose-50 border-rose-300'
-                }`}
+                className={`p-3.5 rounded-2xl border transition-all ${editEsRentable ? 'bg-teal-50/80 border-teal-200' : 'bg-rose-50 border-rose-300'
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="font-extrabold text-[11px] text-gray-800 flex items-center gap-1">
@@ -2516,16 +2502,14 @@ export default function InventarioPage() {
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${
-                        editEsRentable ? 'bg-teal-100 text-[#0E5666]' : 'bg-rose-100 text-rose-800'
-                      }`}
+                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${editEsRentable ? 'bg-teal-100 text-[#0E5666]' : 'bg-rose-100 text-rose-800'
+                        }`}
                     >
                       Margen: {editMargenCalculado}%
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${
-                        editEsRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                      }`}
+                      className={`px-2 py-0.5 rounded-md font-mono font-extrabold text-[10px] ${editEsRentable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        }`}
                     >
                       Rent. s/costo: {editRentabilidadCostoCalculada}%
                     </span>
@@ -2536,9 +2520,8 @@ export default function InventarioPage() {
                   <div>
                     <span className="text-gray-500 text-[10px]">Ganancia Neta Unitaria:</span>
                     <div
-                      className={`font-mono font-black text-sm ${
-                        editEsRentable ? 'text-emerald-700' : 'text-rose-600'
-                      }`}
+                      className={`font-mono font-black text-sm ${editEsRentable ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
                     >
                       ${editGananciaCalculada.toLocaleString('es-CO')}
                     </div>
@@ -2872,11 +2855,10 @@ export default function InventarioPage() {
                     setMenuEditarPos(null);
                     handleTogglePortalJuguete(jSel);
                   }}
-                  className={`w-full px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50 ${
-                    jSel.publicadoCatalogo
-                      ? 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      : 'text-emerald-700 hover:bg-emerald-50'
-                  }`}
+                  className={`w-full px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50 ${jSel.publicadoCatalogo
+                    ? 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    : 'text-emerald-700 hover:bg-emerald-50'
+                    }`}
                 >
                   {jSel.publicadoCatalogo ? (
                     <>
