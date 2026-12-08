@@ -130,6 +130,177 @@ export class InformesPdfService {
     this.enlacesEnUso.delete(codigo);
   }
 
+  /**
+   * Marca de agua oficial Fonella (isotipo de ondas acústicas / oreja estilizada)
+   * centrada en el fondo de cada página, igual al formato institucional.
+   */
+  private dibujarMarcaDeAguaFonella(doc: any): void {
+    const savedY = doc.y;
+    const prevBottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 10;
+
+    const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
+    const cx = pageWidth / 2;
+    const cy = pageHeight / 2 + 15;
+
+    doc.save();
+    doc.opacity(0.11);
+
+    // Cápsula crema redondeada grande centrada en la hoja
+    const pillW = 390;
+    const pillH = 126;
+    const pillX = cx - pillW / 2;
+    const pillY = cy - 75;
+
+    doc.roundedRect(pillX, pillY, pillW, pillH, 46).fill('#F5E6D3');
+    doc
+      .roundedRect(pillX, pillY, pillW, pillH, 46)
+      .lineWidth(2.5)
+      .stroke('#DF9B78');
+
+    // Letras FONELLA grandes en sus colores institucionales exactos
+    const letrasWatermark = [
+      { char: 'F', color: '#0AA896', x: pillX + 38 },
+      { char: 'O', color: '#5B8FD1', x: pillX + 83 },
+      { char: 'N', color: '#149E8C', x: pillX + 135 },
+      { char: 'E', color: '#DF9B78', x: pillX + 186 },
+      { char: 'L', color: '#149E8C', x: pillX + 232 },
+      { char: 'L', color: '#5B8FD1', x: pillX + 274 },
+      { char: 'A', color: '#0AA896', x: pillX + 315 },
+    ];
+
+    letrasWatermark.forEach((item) => {
+      doc
+        .fillColor(item.color)
+        .font('Helvetica-Bold')
+        .fontSize(52)
+        .text(item.char, item.x, pillY + 37, { lineBreak: false });
+    });
+
+    // Subtítulo oficial debajo de la cápsula
+    doc
+      .fillColor('#136A7B')
+      .font('Helvetica-Bold')
+      .fontSize(21)
+      .text('Centro Integral de Fonoaudiología', 50, pillY + pillH + 18, {
+        width: pageWidth - 100,
+        align: 'center',
+        lineBreak: false,
+      });
+
+    doc.restore();
+    doc.page.margins.bottom = prevBottomMargin;
+    doc.y = savedY;
+  }
+
+  /**
+   * Pie de página institucional centrado (igual al formato oficial de Fonella)
+   */
+  private dibujarPiePaginaInstitucional(doc: any): void {
+    const pageWidth = doc.page.width;
+    const prevY = doc.y;
+    const prevBottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 10;
+
+    doc
+      .save()
+      .fillColor('#374151')
+      .font('Helvetica')
+      .fontSize(8)
+      .text('Fonoaudióloga. Bárbara Ccucho Delgado', 50, 740, {
+        width: pageWidth - 100,
+        align: 'center',
+        lineBreak: false,
+      })
+      .text(
+        'Universidad Santiago de Cali • T.P. 1113688962 • TEL. 3104686733',
+        50,
+        750,
+        {
+          width: pageWidth - 100,
+          align: 'center',
+          lineBreak: false,
+        },
+      )
+      .text(
+        'E-mail: barbarafono20@gmail.com • Palmira - Valle del Cauca - Colombia',
+        50,
+        760,
+        {
+          width: pageWidth - 100,
+          align: 'center',
+          lineBreak: false,
+        },
+      )
+      .restore();
+
+    doc.page.margins.bottom = prevBottomMargin;
+    doc.y = prevY;
+  }
+
+  /**
+   * Firma manuscrita vectorial fiel a la firma real de la Fonoaudióloga Bárbara Ccucho Delgado
+   */
+  private dibujarFirmaRealBarbara(doc: any, x: number, y: number): void {
+    doc.save();
+    doc.strokeColor('#111827');
+    doc.lineCap('round');
+    doc.lineJoin('round');
+
+    // 1. Asta vertical alta izquierda + lazo inferior en U + bucle horizontal largo que cruza hacia la derecha
+    doc
+      .lineWidth(0.95)
+      .moveTo(x + 31, y + 2)
+      .lineTo(x + 36, y + 36)
+      .bezierCurveTo(x + 37, y + 43, x + 44, y + 43, x + 45, y + 35)
+      .bezierCurveTo(x + 46, y + 26, x + 2, y + 26, x + 2, y + 31)
+      .bezierCurveTo(x + 2, y + 35, x + 45, y + 34, x + 106, y + 32)
+      .stroke();
+
+    // 2. Tres ondas minúsculas ("u / m") pegadas al asta + subida al primer óvalo alto
+    doc
+      .lineWidth(0.88)
+      .moveTo(x + 36, y + 22)
+      .bezierCurveTo(x + 38, y + 31, x + 44, y + 31, x + 46, y + 21)
+      .bezierCurveTo(x + 48, y + 30, x + 53, y + 30, x + 55, y + 21)
+      .bezierCurveTo(x + 57, y + 31, x + 69, y + 31, x + 72, y + 17)
+      .bezierCurveTo(x + 74, y + 5, x + 60, y + 5, x + 60, y + 21)
+      .bezierCurveTo(x + 60, y + 38, x + 68, y + 45, x + 78, y + 43)
+      .stroke();
+
+    // 3. Segundo óvalo alto + trazo interno en pico ("A") que baja hacia el tercer óvalo
+    doc
+      .lineWidth(0.88)
+      .moveTo(x + 78, y + 43)
+      .bezierCurveTo(x + 90, y + 41, x + 94, y + 10, x + 84, y + 9)
+      .bezierCurveTo(x + 74, y + 8, x + 74, y + 36, x + 82, y + 43)
+      .bezierCurveTo(x + 86, y + 36, x + 85, y + 21, x + 86, y + 18)
+      .bezierCurveTo(x + 87, y + 29, x + 93, y + 34, x + 97, y + 31)
+      .stroke();
+
+    // 4. Tercer óvalo alto con lazo interno + caída diagonal hacia la punta derecha y retorno inferior
+    doc
+      .lineWidth(0.88)
+      .moveTo(x + 97, y + 31)
+      .bezierCurveTo(x + 106, y + 25, x + 107, y + 9, x + 99, y + 9)
+      .bezierCurveTo(x + 92, y + 9, x + 94, y + 34, x + 104, y + 36)
+      .bezierCurveTo(x + 108, y + 36, x + 106, y + 14, x + 102, y + 14)
+      .bezierCurveTo(x + 99, y + 14, x + 106, y + 26, x + 138, y + 41)
+      .bezierCurveTo(x + 144, y + 44, x + 139, y + 45, x + 128, y + 45)
+      .lineTo(x + 9, y + 45)
+      .stroke();
+
+    // 5. Línea recta final de rúbrica que cruza toda la base de izquierda a derecha
+    doc
+      .lineWidth(0.82)
+      .moveTo(x + 16, y + 44)
+      .lineTo(x + 146, y + 39)
+      .stroke();
+
+    doc.restore();
+  }
+
   async generarInformePdf(
     historiaId: string,
     tipo: TipoInformeClinico = 'VALORACION_INICIAL',
@@ -175,7 +346,7 @@ export class InformesPdfService {
       VALORACION_INICIAL:
         'INFORME DE VALORACIÓN FONOAUDIOLÓGICA CON ENFOQUE EN NEURODESARROLLO',
       PROGRESO_TRIMESTRAL:
-        'INFORME DE PROGRESO TERAPÉUTICO DE FONOAUDIOLOGÍA (CORTE TRIMESTRAL)',
+        'INFORME DE TERAPIA DE FONOAUDIOLOGÍA CON ENFOQUE EN NEURODESARROLLO',
       ALTA: 'INFORME CLÍNICO DE ALTA TERAPÉUTICA EN FONOAUDIOLOGÍA',
     };
     const tituloInforme =
@@ -187,12 +358,18 @@ export class InformesPdfService {
       historia.paciente.apellidos,
     );
     const nombreLimpio = this.sanitizarNombreArchivo(historia.paciente.nombres);
-    const filename = `Informe_Fonella_${apellidoLimpio}_${nombreLimpio}_${fechaIso}.pdf`;
+    const prefijoArchivoMap: Record<TipoInformeClinico, string> = {
+      VALORACION_INICIAL: 'Informe_Valoracion_Inicial',
+      PROGRESO_TRIMESTRAL: 'Informe_Progreso_Terapeutico',
+      ALTA: 'Informe_Alta_Fonoaudiologica',
+    };
+    const prefijoArchivo = prefijoArchivoMap[tipo] || 'Informe_Fonoaudiologico';
+    const filename = `${prefijoArchivo}_${nombreLimpio}_${apellidoLimpio}_${fechaIso}.pdf`;
 
     const buffer = await new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({
         size: 'LETTER',
-        margins: { top: 45, bottom: 55, left: 50, right: 50 },
+        margins: { top: 45, bottom: 74, left: 50, right: 50 },
         info: {
           Title: `${tituloInforme} - ${historia.paciente.nombres} ${historia.paciente.apellidos}`,
           Author: 'Fonoaudióloga Bárbara Ccucho Delgado - Fonella',
@@ -205,52 +382,92 @@ export class InformesPdfService {
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
+      // Dibujar marca de agua y pie institucional en la primera página y en cada nueva página
+      this.dibujarMarcaDeAguaFonella(doc);
+      this.dibujarPiePaginaInstitucional(doc);
+      doc.on('pageAdded', () => {
+        this.dibujarMarcaDeAguaFonella(doc);
+        this.dibujarPiePaginaInstitucional(doc);
+      });
+
       const PETROLEO = '#136A7B';
       const TURQUESA = '#19AF9C';
       const TERRACOTA = '#DF9B78';
-      const CREMA = '#FBF8F2';
+      const CREMA = '#FBF5EC';
       const TEXTO = '#1F2937';
       const GRIS = '#4B5563';
 
       const pageWidth = doc.page.width;
       const contentWidth = pageWidth - 100;
 
-      // 1. MEMBRETE OFICIAL FONELLA
-      doc.rect(0, 0, pageWidth, 92).fill(PETROLEO);
-      doc.rect(0, 92, pageWidth, 5).fill(TERRACOTA);
+      // 1. MEMBRETE OFICIAL FONELLA (CON LOGO CAPSULA MULTICOLOR OFICIAL)
+      doc.rect(0, 0, pageWidth, 94).fill(PETROLEO);
+      doc.rect(0, 94, pageWidth, 5).fill(TERRACOTA);
 
-      doc.circle(74, 46, 22).fill(TURQUESA);
-      doc.circle(74, 46, 13).fill(CREMA);
-      doc
-        .fillColor(PETROLEO)
-        .font('Helvetica-Bold')
-        .fontSize(15)
-        .text('F', 69, 39, { lineBreak: false });
+      // Cápsula crema oficial del logo FONELLA
+      doc.roundedRect(50, 20, 134, 42, 16).fill(CREMA);
+      const letrasLogo = [
+        { char: 'F', color: '#0AA896', x: 64 },
+        { char: 'O', color: '#5B8FD1', x: 79 },
+        { char: 'N', color: '#149E8C', x: 96 },
+        { char: 'E', color: '#DF9B78', x: 113 },
+        { char: 'L', color: '#149E8C', x: 128 },
+        { char: 'L', color: '#5B8FD1', x: 141 },
+        { char: 'A', color: '#0AA896', x: 154 },
+      ];
+      letrasLogo.forEach((item) => {
+        doc
+          .fillColor(item.color)
+          .font('Helvetica-Bold')
+          .fontSize(17)
+          .text(item.char, item.x, 33, { lineBreak: false });
+      });
 
       doc
         .fillColor('#FFFFFF')
         .font('Helvetica-Bold')
-        .fontSize(20)
-        .text('FONELLA', 108, 24);
+        .fontSize(9.2)
+        .text('Centro Integral de Fonoaudiología', 50, 68, {
+          width: 165,
+          lineBreak: false,
+        });
+
+      // Metadatos del expediente alineados simétricamente a la derecha en el membrete
+      doc
+        .fillColor('#FFFFFF')
+        .font('Helvetica-Bold')
+        .fontSize(9.5)
+        .text(`Expediente: ${historia.numeroExpediente}`, 320, 28, {
+          width: pageWidth - 370,
+          align: 'right',
+        });
 
       doc
         .fillColor('#D1FAE5')
         .font('Helvetica')
-        .fontSize(9.5)
+        .fontSize(8.8)
         .text(
-          'Consultorio Especializado en Fonoaudiología Integral • Palmira, Valle del Cauca',
-          108,
-          48,
+          `Fecha de informe: ${fechaHoy.toLocaleDateString('es-CO', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          })}`,
+          300,
+          44,
+          {
+            width: pageWidth - 350,
+            align: 'right',
+          },
         );
 
       doc
-        .fillColor('#F3F4F6')
-        .fontSize(8.5)
-        .text(
-          `Expediente: ${historia.numeroExpediente}  •  Fecha de informe: ${fechaHoy.toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}`,
-          108,
-          64,
-        );
+        .fillColor('#E5E7EB')
+        .font('Helvetica')
+        .fontSize(8.2)
+        .text('Palmira - Valle del Cauca - Colombia', 320, 60, {
+          width: pageWidth - 370,
+          align: 'right',
+        });
 
       doc.y = 112;
 
@@ -263,7 +480,7 @@ export class InformesPdfService {
       doc
         .fillColor(PETROLEO)
         .font('Helvetica-Bold')
-        .fontSize(10.5)
+        .fontSize(10.2)
         .text(tituloInforme, 58, doc.y + 10, {
           width: contentWidth - 16,
           align: 'center',
@@ -272,14 +489,14 @@ export class InformesPdfService {
       doc.y += 42;
 
       const dibujarEncabezadoSeccion = (titulo: string) => {
-        if (doc.y > 665) doc.addPage();
+        if (doc.y > 650) doc.addPage();
         doc.moveDown(0.35);
         const yActual = doc.y;
         doc.rect(50, yActual, 4, 15).fill(TURQUESA);
         doc
           .fillColor(PETROLEO)
           .font('Helvetica-Bold')
-          .fontSize(10.5)
+          .fontSize(10.3)
           .text(titulo, 60, yActual + 1);
         doc
           .moveTo(50, yActual + 18)
@@ -311,7 +528,10 @@ export class InformesPdfService {
       const altoCajaDatos = mostrarBloqueAcudiente ? 148 : 112;
 
       const yDatos = doc.y;
+      doc.save();
+      doc.opacity(0.92);
       doc.roundedRect(50, yDatos, contentWidth, altoCajaDatos, 4).fill(CREMA);
+      doc.restore();
 
       doc.fillColor(TEXTO).fontSize(9.2);
       doc
@@ -393,7 +613,13 @@ export class InformesPdfService {
         .font('Helvetica-Bold')
         .text('Estado del expediente: ', 330, yDatos + 85, { continued: true })
         .font('Helvetica')
-        .text(historia.estado === 'CERRADA' ? 'FINALIZADO / ALTA' : 'EN PROCESO');
+        .text(
+          historia.notasEvolucion.some((n) =>
+            n.objetivoSesion.startsWith('[ALTA_TERAPEUTICA]'),
+          )
+            ? 'ALTA TERAPÉUTICA'
+            : 'EN PROCESO',
+        );
 
       if (mostrarBloqueAcudiente) {
         doc
@@ -444,7 +670,11 @@ export class InformesPdfService {
       dibujarEncabezadoSeccion('2. DIAGNÓSTICO CLÍNICO Y ANTECEDENTES DEL PROCESO');
 
       const yDiag = doc.y;
+      doc.save();
+      doc.opacity(0.92);
       doc.roundedRect(50, yDiag, contentWidth, 32, 4).fill('#ECFDF5');
+      doc.restore();
+
       doc
         .fillColor(PETROLEO)
         .font('Helvetica-Bold')
@@ -606,7 +836,7 @@ export class InformesPdfService {
 
         const notasMostrar = notasRegulares.slice(-6);
         notasMostrar.forEach((nota) => {
-          if (doc.y > 655) doc.addPage();
+          if (doc.y > 640) doc.addPage();
           const fechaNota = new Date(nota.fechaHoraSesion).toLocaleDateString(
             'es-CO',
           );
@@ -635,6 +865,7 @@ export class InformesPdfService {
 
       // 7. ACTA DE ALTA TERAPÉUTICA (SI APLICA)
       if (tipo === 'ALTA' || notaAlta) {
+        if (doc.y > 605) doc.addPage();
         dibujarEncabezadoSeccion(
           `${numeroSeccionActual}. RESUMEN DE EGRESO Y ALTA TERAPÉUTICA`,
         );
@@ -647,8 +878,28 @@ export class InformesPdfService {
           notaAlta?.desempenoObservado ||
           'El usuario(a) consolida habilidades comunicativas, articulatorias y lingüísticas acordes a sus necesidades funcionales y etapa de desarrollo.';
 
+        doc.font('Helvetica-Bold').fontSize(9.3);
+        const hMotivo = doc.heightOfString(
+          `Motivo de egreso clínico: ${motivoAltaTexto}`,
+          { width: contentWidth - 24 },
+        );
+        doc.font('Helvetica').fontSize(9);
+        const hLogros = doc.heightOfString(
+          `Estado comunicativo al alta: ${logrosAltaTexto}`,
+          { width: contentWidth - 24 },
+        );
+        const altoCajaAlta = Math.max(62, hMotivo + hLogros + 26);
+
+        if (doc.y + altoCajaAlta > 712) {
+          doc.addPage();
+        }
+
         const yAlta = doc.y;
-        doc.roundedRect(50, yAlta, contentWidth, 62, 4).fill('#ECFDF5');
+        doc.save();
+        doc.opacity(0.92);
+        doc.roundedRect(50, yAlta, contentWidth, altoCajaAlta, 4).fill('#ECFDF5');
+        doc.restore();
+
         doc
           .fillColor(PETROLEO)
           .font('Helvetica-Bold')
@@ -660,10 +911,15 @@ export class InformesPdfService {
           .fillColor(TEXTO)
           .font('Helvetica')
           .fontSize(9)
-          .text(`Estado comunicativo al alta: ${logrosAltaTexto}`, 62, yAlta + 26, {
-            width: contentWidth - 24,
-          });
-        doc.y = yAlta + 70;
+          .text(
+            `Estado comunicativo al alta: ${logrosAltaTexto}`,
+            62,
+            yAlta + 14 + hMotivo,
+            {
+              width: contentWidth - 24,
+            },
+          );
+        doc.y = yAlta + altoCajaAlta + 10;
       }
 
       // 8. RECOMENDACIONES PARA EL ACUDIENTE Y ENTORNO EDUCATIVO
@@ -688,7 +944,7 @@ export class InformesPdfService {
         .fontSize(9.2)
         .text(textoRecomendaciones, { align: 'justify' });
 
-      doc.moveDown(0.5);
+      doc.moveDown(0.55);
       doc
         .fillColor(TEXTO)
         .font('Helvetica')
@@ -697,81 +953,89 @@ export class InformesPdfService {
           'Agradezco la atención prestada y quedo atenta a cualquier solicitud o inquietud.',
         );
 
-      // 9. PIE DE FIRMA PROFESIONAL COMPLETO (ESTILO FONELLA)
-      if (doc.y > 610) doc.addPage();
-      doc.moveDown(1.4);
+      // 9. BLOQUE DE FIRMA REAL SIMÉTRICO Y PROFESIONAL (ESTILO OFICIAL FONELLA)
+      if (doc.y > 575) doc.addPage();
+      doc.moveDown(0.8);
       const yFirma = doc.y;
-
-      doc
-        .save()
-        .moveTo(68, yFirma + 18)
-        .bezierCurveTo(88, yFirma - 4, 108, yFirma + 28, 132, yFirma + 6)
-        .bezierCurveTo(148, yFirma - 6, 165, yFirma + 22, 198, yFirma + 10)
-        .lineWidth(1.6)
-        .stroke(PETROLEO)
-        .restore();
-
-      doc
-        .moveTo(50, yFirma + 26)
-        .lineTo(285, yFirma + 26)
-        .lineWidth(1)
-        .stroke(PETROLEO);
-
-      const nombreProfesional =
-        historia.creadoPor?.nombreCompleto || 'Fonoaudióloga Bárbara Ccucho Delgado';
-      const tpNumero = historia.creadoPor?.registroRethus || '1113688962';
-
-      doc
-        .fillColor(PETROLEO)
-        .font('Helvetica-Bold')
-        .fontSize(10)
-        .text(`Atentamente, ${nombreProfesional}`, 50, yFirma + 32);
 
       doc
         .fillColor(TEXTO)
         .font('Helvetica')
-        .fontSize(8.8)
-        .text(
-          'Fonoaudióloga • Universidad Santiago de Cali',
-          50,
-          yFirma + 45,
-        );
+        .fontSize(9.5)
+        .text('Atentamente,', 50, yFirma);
+
+      // Firma real trazada en vector
+      this.dibujarFirmaRealBarbara(doc, 50, yFirma + 12);
+
+      // Línea de firma limpia
+      doc
+        .moveTo(50, yFirma + 62)
+        .lineTo(255, yFirma + 62)
+        .lineWidth(0.9)
+        .stroke('#374151');
+
+      const tpNumero = '1113688962';
 
       doc
-        .fillColor(TURQUESA)
+        .fillColor(TEXTO)
         .font('Helvetica-Bold')
-        .fontSize(8.8)
-        .text(
-          `T.P. ${tpNumero} • TEL. 3104686733 • barbarafono20@gmail.com`,
-          50,
-          yFirma + 57,
-        );
+        .fontSize(10)
+        .text('Bárbara Ccucho Delgado', 50, yFirma + 68, { width: 265 });
+
+      doc
+        .fillColor(TEXTO)
+        .font('Helvetica-Bold')
+        .fontSize(9)
+        .text(`T.P. ${tpNumero}`, 50, yFirma + 81, { width: 265 });
 
       doc
         .fillColor(GRIS)
         .font('Helvetica')
-        .fontSize(8.5)
-        .text('Palmira - Valle del Cauca - Colombia', 50, yFirma + 69);
+        .fontSize(9)
+        .text('Fonoaudióloga • Universidad Santiago de Cali', 50, yFirma + 93, {
+          width: 265,
+        });
 
-      doc.roundedRect(335, yFirma + 12, 225, 64, 5).fill(CREMA);
-      doc
-        .roundedRect(335, yFirma + 12, 225, 64, 5)
-        .lineWidth(0.8)
-        .stroke(TERRACOTA);
       doc
         .fillColor(PETROLEO)
         .font('Helvetica-Bold')
         .fontSize(8.5)
-        .text('DOCUMENTO CLÍNICO OFICIAL', 347, yFirma + 20);
+        .text('TEL. 3104686733 • barbarafono20@gmail.com', 50, yFirma + 105, {
+          width: 265,
+        });
+
+      // Caja normativa alineada simétricamente a la derecha (sin tocar nunca la columna izquierda)
+      const xCajaLegal = 335;
+      const wCajaLegal = contentWidth - (xCajaLegal - 50); // 227pt exactos hasta margen derecho 562
+      doc.save();
+      doc.opacity(0.94);
+      doc.roundedRect(xCajaLegal, yFirma + 44, wCajaLegal, 72, 6).fill(CREMA);
+      doc.restore();
+      doc
+        .roundedRect(xCajaLegal, yFirma + 44, wCajaLegal, 72, 6)
+        .lineWidth(0.9)
+        .stroke(TERRACOTA);
+
+      doc
+        .fillColor(PETROLEO)
+        .font('Helvetica-Bold')
+        .fontSize(8.5)
+        .text('DOCUMENTO CLÍNICO OFICIAL', xCajaLegal + 12, yFirma + 53, {
+          width: wCajaLegal - 24,
+        });
+
       doc
         .fillColor(GRIS)
         .font('Helvetica')
         .fontSize(7.8)
         .text(
           'Emitido conforme a la Resolución 1995 de 1999 y Ley 1581 de 2012 de Protección de Datos Personales.',
-          347,
-          yFirma + 33,
-          { width: 201 },
+          xCajaLegal + 12,
+          yFirma + 66,
+          {
+            width: wCajaLegal - 24,
+            align: 'left',
+          },
         );
 
       doc.end();
@@ -844,11 +1108,11 @@ export class InformesPdfService {
 
       const nombreLimpio = nombrePaciente.replace(/\s+/g, ' ').trim();
       const mensajeWhatsApp = [
-        '*FONELLA* | Portal Clínico Fonoaudiológico',
+        '*FONELLA* | Centro Integral de Fonoaudiología',
         '',
         'Cordial saludo, estimada familia de *' + nombreLimpio + '*.',
         '',
-        'Desde *Fonella - Consultorio de Fonoaudiología*, compartimos el *' + nombreTipo + '* emitido hoy:',
+        'Desde *Fonella - Centro Integral de Fonoaudiología*, compartimos el *' + nombreTipo + '* emitido hoy:',
         '',
         '• *Expediente:* ' + historia.numeroExpediente,
         '• *Diagnóstico CIE-10:* ' + (historia.diagnosticoCie10Codigo || 'N/A'),
@@ -911,7 +1175,7 @@ export class InformesPdfService {
     const cuerpoCorreo = [
       `Estimada familia de ${nombrePaciente},`,
       ``,
-      `Desde Fonella - Consultorio Especializado en Fonoaudiología, compartimos el ${nombreTipo} correspondiente al expediente ${historia.numeroExpediente}.`,
+      `Desde Fonella - Centro Integral de Fonoaudiología, compartimos el ${nombreTipo} correspondiente al expediente ${historia.numeroExpediente}.`,
       ``,
       `Puede descargar el documento oficial en formato PDF desde el siguiente enlace seguro (vigencia de 15 minutos):`,
       `${urlDescargaTemporal}`,
