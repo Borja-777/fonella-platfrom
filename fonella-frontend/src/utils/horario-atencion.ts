@@ -26,7 +26,7 @@ const HORARIO: Record<number, Tramo[]> = {
 export const RESUMEN_HORARIO = [
   { dias: 'Lunes a viernes', horas: '9:00 a. m. – 12:00 m. y 2:00 p. m. – 6:00 p. m.' },
   { dias: 'Sábados', horas: '9:00 a. m. – 12:00 m.' },
-  { dias: 'Domingos', horas: 'Cerrado' },
+  { dias: 'Domingos y festivos', horas: 'Cerrado' },
 ];
 
 export function etiquetaHora(minutos: number): string {
