@@ -79,8 +79,28 @@ export default function HomePage() {
         <p className="text-[10px] text-teal-200/80 mt-1">
           Centro Integral de Fonoaudiología · Palmira, Colombia
         </p>
-        <p className="text-[11px] text-teal-100/75 mt-3">
-          Hecho por <strong className="font-extrabold text-white">InnovaCode</strong>
+        <p className="mt-3 inline-flex items-center justify-center gap-1.5 text-[11px] text-teal-100/80">
+          <span>Hecho por</span>
+          <strong className="font-extrabold text-white">InnovaCode</strong>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="w-4 h-4 text-teal-200 shrink-0"
+            aria-hidden="true"
+          >
+            {/* Contorno de cabeza y orejas de mapache en trazo lineal */}
+            <path d="M5 10 L6.5 4.5 L10 7.5 Q12 7 14 7.5 L17.5 4.5 L19 10 C20.5 11.5 21 13.5 20.5 15.5 C19.5 18.8 16 20.5 12 20.5 C8 20.5 4.5 18.8 3.5 15.5 C3 13.5 3.5 11.5 5 10 Z" />
+            {/* Antifaz / ojos */}
+            <path d="M6.5 13.2 C7.5 12 9.5 12 10.5 13.5 C9.5 14.8 7.5 14.8 6.5 13.2 Z" />
+            <path d="M17.5 13.2 C16.5 12 14.5 12 13.5 13.5 C14.5 14.8 16.5 14.8 17.5 13.2 Z" />
+            {/* Nariz */}
+            <path d="M11 16.8 Q12 17.8 13 16.8" />
+            <circle cx="12" cy="16.4" r="0.4" fill="currentColor" stroke="none" />
+          </svg>
         </p>
       </footer>
 
