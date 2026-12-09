@@ -307,6 +307,9 @@ export class MailService {
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port: Number(process.env.SMTP_PORT || 587),
       secure: Number(process.env.SMTP_PORT || 587) === 465,
+      connectionTimeout: 6000,
+      greetingTimeout: 6000,
+      socketTimeout: 10000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
@@ -344,23 +347,32 @@ export class MailService {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || `"FONELLA Portal Clínico" <${smtpUser}>`,
-      to: params.destinatario,
-      subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
-      html: plantillaHtml,
-      attachments: [
-        {
-          filename: params.pdfFilename,
-          content: params.pdfBuffer,
-          contentType: 'application/pdf',
-        },
-      ],
-    });
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || `"FONELLA Portal Clínico" <${smtpUser}>`,
+        to: params.destinatario,
+        subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
+        html: plantillaHtml,
+        attachments: [
+          {
+            filename: params.pdfFilename,
+            content: params.pdfBuffer,
+            contentType: 'application/pdf',
+          },
+        ],
+      });
 
-    this.logger.log(
-      `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
-    );
-    return { enviadoPorSmtp: true };
+      this.logger.log(
+        `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
+      );
+      return { enviadoPorSmtp: true };
+    } catch (error) {
+      const detalle =
+        error instanceof Error ? error.message : 'Error desconocido de SMTP';
+      this.logger.warn(
+        `⚠️ Falló envío SMTP de informe PDF a ${params.destinatario} (${detalle}); se usará fallback mailto.`,
+      );
+      return { enviadoPorSmtp: false };
+    }
   }
 }
