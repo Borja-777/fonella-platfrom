@@ -1,4 +1,4 @@
-﻿import {
+import {
   Injectable,
   BadRequestException,
   HttpException,
@@ -371,8 +371,8 @@ export class MailService {
       }
     }
 
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
+    const smtpUser = process.env.SMTP_USER?.trim();
+    const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "").trim();
 
     if (!smtpUser || !smtpPass) {
       this.logger.warn(
@@ -381,10 +381,11 @@ export class MailService {
       return { enviadoPorSmtp: false };
     }
 
+    const port = Number(process.env.SMTP_PORT || 465);
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: Number(process.env.SMTP_PORT || 587) === 465,
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port,
+      secure: port === 465,
       connectionTimeout: 2500,
       greetingTimeout: 2500,
       socketTimeout: 4000,
@@ -404,7 +405,7 @@ export class MailService {
           {
             filename: params.pdfFilename,
             content: params.pdfBuffer,
-            contentType: 'application/pdf',
+            contentType: "application/pdf",
           },
         ],
       });
@@ -413,11 +414,9 @@ export class MailService {
         `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
       );
       return { enviadoPorSmtp: true };
-    } catch (error) {
-      const detalle =
-        error instanceof Error ? error.message : 'Error desconocido de SMTP';
+    } catch (error: any) {
       this.logger.warn(
-        `⚠️ Falló envío SMTP de informe PDF a ${params.destinatario} (${detalle}); se usará fallback mailto.`,
+        `⚠️ Falló envío SMTP en producción (${error?.code || error?.message}); activando fallback para ${params.destinatario}`,
       );
       return { enviadoPorSmtp: false };
     }
