@@ -125,6 +125,9 @@ export class MailService {
       host,
       port,
       secure,
+      connectionTimeout: 6000,
+      greetingTimeout: 6000,
+      socketTimeout: 10000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
@@ -293,26 +296,6 @@ export class MailService {
     pdfBuffer: Buffer;
     pdfFilename: string;
   }): Promise<{ enviadoPorSmtp: boolean }> {
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-
-    if (!smtpUser || !smtpPass) {
-      this.logger.warn(
-        `SMTP no configurado; se usará fallback mailto para ${params.destinatario}`,
-      );
-      return { enviadoPorSmtp: false };
-    }
-
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: Number(process.env.SMTP_PORT || 587) === 465,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
-
     const plantillaHtml = `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; border-radius: 16px; overflow: hidden; border: 1px solid #E5E7EB; background-color: #FFFFFF;">
         <div style="background-color: #136A7B; padding: 24px 28px; border-bottom: 4px solid #DF9B78;">
@@ -344,23 +327,99 @@ export class MailService {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || `"FONELLA Portal Clínico" <${smtpUser}>`,
-      to: params.destinatario,
-      subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
-      html: plantillaHtml,
-      attachments: [
-        {
-          filename: params.pdfFilename,
-          content: params.pdfBuffer,
-          contentType: 'application/pdf',
-        },
-      ],
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    if (resendApiKey) {
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from:
+              process.env.RESEND_FROM?.trim() ||
+              process.env.SMTP_FROM?.trim() ||
+              'FONELLA Portal Clínico <onboarding@resend.dev>',
+            to: [params.destinatario],
+            subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
+            html: plantillaHtml,
+            attachments: [
+              {
+                filename: params.pdfFilename,
+                content: params.pdfBuffer.toString('base64'),
+              },
+            ],
+          }),
+        });
+
+        if (res.ok) {
+          this.logger.log(
+            `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado vía Resend a ${params.destinatario}`,
+          );
+          return { enviadoPorSmtp: true };
+        }
+
+        const detalle = await res.text();
+        this.logger.warn(
+          `⚠️ Falló envío vía Resend (HTTP ${res.status}): ${detalle.slice(0, 200)}`,
+        );
+      } catch (error) {
+        const detalle =
+          error instanceof Error ? error.message : 'Error de red con Resend';
+        this.logger.warn(`⚠️ Falló envío vía Resend (${detalle}).`);
+      }
+    }
+
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+
+    if (!smtpUser || !smtpPass) {
+      this.logger.warn(
+        `SMTP/Resend no configurado; se usará fallback mailto para ${params.destinatario}`,
+      );
+      return { enviadoPorSmtp: false };
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT || 587) === 465,
+      connectionTimeout: 6000,
+      greetingTimeout: 6000,
+      socketTimeout: 10000,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
     });
 
-    this.logger.log(
-      `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
-    );
-    return { enviadoPorSmtp: true };
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || `"FONELLA Portal Clínico" <${smtpUser}>`,
+        to: params.destinatario,
+        subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
+        html: plantillaHtml,
+        attachments: [
+          {
+            filename: params.pdfFilename,
+            content: params.pdfBuffer,
+            contentType: 'application/pdf',
+          },
+        ],
+      });
+
+      this.logger.log(
+        `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
+      );
+      return { enviadoPorSmtp: true };
+    } catch (error) {
+      const detalle =
+        error instanceof Error ? error.message : 'Error desconocido de SMTP';
+      this.logger.warn(
+        `⚠️ Falló envío SMTP de informe PDF a ${params.destinatario} (${detalle}); se usará fallback mailto.`,
+      );
+      return { enviadoPorSmtp: false };
+    }
   }
 }
