@@ -42,8 +42,6 @@ export default function PersonalPage() {
     left: number;
   } | null>(null);
   const [mounted, setMounted] = useState(false);
-  const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null);
-  const [eliminandoUsuario, setEliminandoUsuario] = useState(false);
 
   const esPerfilBarbara = (u: Usuario) => {
     const norm = (u.nombreCompleto || '')
@@ -55,24 +53,6 @@ export default function PersonalPage() {
       u.email?.toLowerCase().includes('barbara') ||
       norm.includes('barbara')
     );
-  };
-
-  const handleConfirmarEliminarUsuario = async () => {
-    if (!usuarioAEliminar) return;
-    setEliminandoUsuario(true);
-    try {
-      const res = await apiService.eliminarPersonal(usuarioAEliminar.id);
-      setUsuarioAEliminar(null);
-      setFeedback({ tipo: 'exito', texto: res.mensaje });
-      await cargarPersonal();
-    } catch (err: any) {
-      setFeedback({
-        tipo: 'error',
-        texto: err?.message || 'Error al eliminar la cuenta de personal.',
-      });
-    } finally {
-      setEliminandoUsuario(false);
-    }
   };
 
   const [feedback, setFeedback] = useState<{
@@ -882,81 +862,10 @@ export default function PersonalPage() {
                   </div>
                 </>
               )}
-
-              {/* 3. Eliminar usuario (Asistente o nueva Fonoaudióloga, nunca Bárbara) */}
-              {!esPerfilBarbara(u) && (
-                <div className="py-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuAbiertoId(null);
-                      setMenuPosicion(null);
-                      setUsuarioAEliminar(u);
-                    }}
-                    className="w-full px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                    <span>Eliminar usuario</span>
-                  </button>
-                </div>
-              )}
             </div>
           );
         })(),
         document.body
-      )}
-
-      {usuarioAEliminar && (
-        <div
-          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 bg-black/55 backdrop-blur-sm z-[80] flex items-center justify-center p-4"
-          onClick={() => !eliminandoUsuario && setUsuarioAEliminar(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-[#094A57]">
-                  Eliminar cuenta de personal
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {usuarioAEliminar.rol === 'FONOAUDIOLOGA'
-                    ? 'Fonoaudióloga adicional'
-                    : 'Cuenta de asistente'}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs text-slate-700">
-              ¿Seguro que deseas eliminar a{' '}
-              <strong className="text-[#094A57]">{usuarioAEliminar.nombreCompleto}</strong>{' '}
-              ({usuarioAEliminar.email})?
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                disabled={eliminandoUsuario}
-                onClick={() => setUsuarioAEliminar(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={eliminandoUsuario}
-                onClick={handleConfirmarEliminarUsuario}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                {eliminandoUsuario ? 'Eliminando...' : 'Sí, eliminar'}
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* 4. Modal para Añadir o Editar Cuenta de Personal */}

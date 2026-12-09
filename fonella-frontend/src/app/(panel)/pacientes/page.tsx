@@ -50,8 +50,6 @@ export default function PacientesPage() {
   const [mounted, setMounted] = useState(false);
   const [menuPacienteId, setMenuPacienteId] = useState<string | null>(null);
   const [menuPacientePos, setMenuPacientePos] = useState<{ top: number; left: number } | null>(null);
-  const [pacienteAEliminar, setPacienteAEliminar] = useState<Paciente | null>(null);
-  const [eliminandoPaciente, setEliminandoPaciente] = useState(false);
   const [filtroEstado, setFiltroEstado] = useState<'TODOS' | 'ACTIVO' | 'INACTIVO'>('TODOS');
   const [cambiandoEstadoId, setCambiandoEstadoId] = useState<string | null>(null);
 
@@ -120,20 +118,6 @@ export default function PacientesPage() {
     };
   }, []);
 
-  const handleConfirmarEliminarPaciente = async () => {
-    if (!pacienteAEliminar) return;
-    setEliminandoPaciente(true);
-    setError('');
-    try {
-      await apiService.eliminarPaciente(pacienteAEliminar.id);
-      setPacienteAEliminar(null);
-      await cargarPacientes(busqueda.trim() || undefined);
-    } catch (err: any) {
-      setError(err?.message || 'No se pudo eliminar el paciente.');
-    } finally {
-      setEliminandoPaciente(false);
-    }
-  };
   const [pacienteEditar, setPacienteEditar] = useState<Paciente | null>(null);
   const [solicitudesWeb, setSolicitudesWeb] = useState<SolicitudCita[]>([]);
   const [serviciosCatalogo, setServiciosCatalogo] = useState<ServicioTerapeutico[]>([]);
@@ -1248,7 +1232,7 @@ export default function PacientesPage() {
                 left: `${menuPacientePos.left}px`,
                 width: '176px',
               }}
-              className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left divide-y divide-slate-100 animate-fade-in menu-paciente-acciones"
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 z-[9999] text-left animate-fade-in menu-paciente-acciones"
             >
               <div className="py-0.5">
                 {pSel.estado === 'ACTIVO' ? (
@@ -1281,77 +1265,10 @@ export default function PacientesPage() {
                   </button>
                 )}
               </div>
-              <div className="py-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuPacienteId(null);
-                    setMenuPacientePos(null);
-                    setPacienteAEliminar(pSel);
-                  }}
-                  className="w-full px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                  <span>Eliminar paciente</span>
-                </button>
-              </div>
             </div>
           );
         })(),
         document.body,
-      )}
-
-      {pacienteAEliminar && (
-        <div
-          className="fixed inset-0 md:left-64 lg:left-72 !mt-0 z-[80] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
-          onClick={() => !eliminandoPaciente && setPacienteAEliminar(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-[#094A57]">
-                  Eliminar paciente
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Esta acción retirará al paciente del directorio activo.
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs text-slate-700">
-              ¿Seguro que deseas eliminar a{' '}
-              <strong className="text-[#094A57]">
-                {pacienteAEliminar.nombres} {pacienteAEliminar.apellidos}
-              </strong>{' '}
-              ({pacienteAEliminar.tipoDocumento} {pacienteAEliminar.numeroDocumento})?
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                disabled={eliminandoPaciente}
-                onClick={() => setPacienteAEliminar(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={eliminandoPaciente}
-                onClick={handleConfirmarEliminarPaciente}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                {eliminandoPaciente ? 'Eliminando...' : 'Sí, eliminar'}
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
     </>
