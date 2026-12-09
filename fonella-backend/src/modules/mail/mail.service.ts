@@ -1,4 +1,4 @@
-﻿import {
+import {
   Injectable,
   BadRequestException,
   HttpException,
@@ -293,8 +293,8 @@ export class MailService {
     pdfBuffer: Buffer;
     pdfFilename: string;
   }): Promise<{ enviadoPorSmtp: boolean }> {
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
+    const smtpUser = process.env.SMTP_USER?.trim();
+    const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "").trim();
 
     if (!smtpUser || !smtpPass) {
       this.logger.warn(
@@ -303,10 +303,14 @@ export class MailService {
       return { enviadoPorSmtp: false };
     }
 
+    const port = Number(process.env.SMTP_PORT || 465);
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: Number(process.env.SMTP_PORT || 587) === 465,
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port,
+      secure: port === 465,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
@@ -344,23 +348,30 @@ export class MailService {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || `"FONELLA Portal Clínico" <${smtpUser}>`,
-      to: params.destinatario,
-      subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
-      html: plantillaHtml,
-      attachments: [
-        {
-          filename: params.pdfFilename,
-          content: params.pdfBuffer,
-          contentType: 'application/pdf',
-        },
-      ],
-    });
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || `"FONELLA Portal Clínico" <${smtpUser}>`,
+        to: params.destinatario,
+        subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
+        html: plantillaHtml,
+        attachments: [
+          {
+            filename: params.pdfFilename,
+            content: params.pdfBuffer,
+            contentType: "application/pdf",
+          },
+        ],
+      });
 
-    this.logger.log(
-      `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
-    );
-    return { enviadoPorSmtp: true };
+      this.logger.log(
+        `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado por correo a ${params.destinatario}`,
+      );
+      return { enviadoPorSmtp: true };
+    } catch (error: any) {
+      this.logger.warn(
+        `⚠️ Falló envío SMTP en producción (${error.code || error.message}); activando fallback mailto para ${params.destinatario}`,
+      );
+      return { enviadoPorSmtp: false };
+    }
   }
 }
