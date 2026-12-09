@@ -1214,7 +1214,7 @@ export class InformesPdfService {
 
     const mailtoUrl = resultadoSmtp.enviadoPorSmtp
       ? null
-      : `mailto:${encodeURIComponent(correoDestino)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpoCorreo)}`;
+      : `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(correoDestino)}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpoCorreo)}`;
 
     const mensajeBitacora = resultadoSmtp.enviadoPorSmtp
       ? `Informe PDF (${pdfFilename}) enviado por Correo con adjunto el ${fechaHoraTexto} por Bárbara Ccucho`

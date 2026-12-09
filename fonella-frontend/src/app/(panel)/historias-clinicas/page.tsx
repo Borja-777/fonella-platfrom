@@ -271,7 +271,11 @@ export default function HistoriasClinicasPage() {
       if (canal === 'WHATSAPP' && resp.whatsappUrl) {
         window.open(resp.whatsappUrl, '_blank', 'noopener,noreferrer');
       } else if (canal === 'CORREO' && !resp.enviadoPorSmtp && resp.mailtoUrl) {
-        window.location.href = resp.mailtoUrl;
+        if (resp.mailtoUrl.startsWith('http')) {
+          window.open(resp.mailtoUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          window.location.href = resp.mailtoUrl;
+        }
       }
     } catch (err: any) {
       setError(err.message || `No se pudo compartir el informe por ${canal}.`);
