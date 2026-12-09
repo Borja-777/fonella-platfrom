@@ -1096,13 +1096,25 @@ export class InformesPdfService {
     });
 
     if (canal === 'WHATSAPP') {
-      const telefonoNormalizado = this.normalizarTelefonoColombia(
-        historia.paciente.telefonoContacto,
-      );
+      const esMenorEdad =
+        (Date.now() - new Date(historia.paciente.fechaNacimiento).getTime()) /
+          (1000 * 60 * 60 * 24 * 365.25) <
+        18;
+      const acudienteWhatsapp =
+        historia.paciente.acudientes?.find((a) => a.esPrincipal)?.acudiente ??
+        historia.paciente.acudientes?.[0]?.acudiente;
+
+      const telefonoObjetivo = esMenorEdad
+        ? acudienteWhatsapp?.telefonoPrincipal || historia.paciente.telefonoContacto
+        : historia.paciente.telefonoContacto || acudienteWhatsapp?.telefonoPrincipal;
+
+      const telefonoNormalizado = this.normalizarTelefonoColombia(telefonoObjetivo);
 
       if (!telefonoNormalizado || telefonoNormalizado.length < 12) {
         throw new BadRequestException(
-          'No es posible iniciar el chat: El paciente no cuenta con un número de teléfono móvil registrado',
+          esMenorEdad
+            ? 'No es posible iniciar el chat: El acudiente ni el paciente cuentan con un número de teléfono móvil registrado'
+            : 'No es posible iniciar el chat: El paciente no cuenta con un número de teléfono móvil registrado',
         );
       }
 
@@ -1160,14 +1172,21 @@ export class InformesPdfService {
       };
     }
 
+    const esMenorEdadCorreo =
+      (Date.now() - new Date(historia.paciente.fechaNacimiento).getTime()) /
+        (1000 * 60 * 60 * 24 * 365.25) <
+      18;
     const acudienteCorreo =
       historia.paciente.acudientes?.find((a) => a.esPrincipal)?.acudiente ??
       historia.paciente.acudientes?.[0]?.acudiente;
-    const correoDestino =
-      acudienteCorreo?.email?.trim() || historia.paciente.email?.trim();
+    const correoDestino = esMenorEdadCorreo
+      ? acudienteCorreo?.email?.trim() || historia.paciente.email?.trim()
+      : historia.paciente.email?.trim() || acudienteCorreo?.email?.trim();
     if (!correoDestino) {
       throw new BadRequestException(
-        'No es posible enviar el correo: El paciente o acudiente no cuenta con un correo electrónico registrado.',
+        esMenorEdadCorreo
+          ? 'No es posible enviar el correo: El acudiente ni el paciente cuentan con un correo electrónico registrado.'
+          : 'No es posible enviar el correo: El paciente no cuenta con un correo electrónico registrado.',
       );
     }
 

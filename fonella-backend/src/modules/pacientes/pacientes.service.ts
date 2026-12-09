@@ -326,6 +326,18 @@ export class PacientesService {
       );
     }
 
+    if (edad >= 18 && !dto.email?.trim()) {
+      throw new BadRequestException(
+        "El correo electrónico del paciente es obligatorio para mayores de edad.",
+      );
+    }
+
+    if (edad < 18 && !dto.acudiente?.email?.trim()) {
+      throw new BadRequestException(
+        "El correo electrónico del acudiente es obligatorio para menores de edad.",
+      );
+    }
+
     if (!dto.ciudad?.trim()) {
       throw new BadRequestException(
         "La ciudad del paciente es obligatoria.",
@@ -458,6 +470,19 @@ export class PacientesService {
     ) {
       throw new BadRequestException(
         "El teléfono de contacto del paciente no puede estar vacío.",
+      );
+    }
+
+    const emailEfectivo = dto.email !== undefined ? dto.email : actual.email;
+    if (edad >= 18 && !emailEfectivo?.trim()) {
+      throw new BadRequestException(
+        "El correo electrónico del paciente es obligatorio para mayores de edad.",
+      );
+    }
+
+    if (edad < 18 && dto.acudiente && !dto.acudiente.email?.trim()) {
+      throw new BadRequestException(
+        "El correo electrónico del acudiente es obligatorio para menores de edad.",
       );
     }
 
