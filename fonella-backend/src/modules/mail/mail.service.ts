@@ -327,6 +327,60 @@ export class MailService {
       </div>
     `;
 
+    const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+    if (brevoApiKey) {
+      const senderEmail =
+        process.env.BREVO_SENDER_EMAIL?.trim() ||
+        process.env.SMTP_USER?.trim();
+      const senderName =
+        process.env.BREVO_SENDER_NAME?.trim() || 'FONELLA Portal Clínico';
+
+      if (!senderEmail) {
+        this.logger.warn(
+          '⚠️ BREVO_API_KEY está configurada pero falta BREVO_SENDER_EMAIL o SMTP_USER.',
+        );
+      } else {
+        try {
+          const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: {
+              'api-key': brevoApiKey,
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              sender: { name: senderName, email: senderEmail },
+              to: [{ email: params.destinatario, name: params.nombrePaciente }],
+              subject: `Informe Fonoaudiológico - ${params.nombrePaciente} - Fonella`,
+              htmlContent: plantillaHtml,
+              attachment: [
+                {
+                  name: params.pdfFilename,
+                  content: params.pdfBuffer.toString('base64'),
+                },
+              ],
+            }),
+          });
+
+          if (res.ok) {
+            this.logger.log(
+              `✅ Informe PDF (${this.escaparHtml(params.pdfFilename)}) enviado vía Brevo (HTTPS 443) a ${params.destinatario}`,
+            );
+            return { enviadoPorSmtp: true };
+          }
+
+          const detalle = await res.text();
+          this.logger.warn(
+            `⚠️ Falló envío vía Brevo (HTTP ${res.status}): ${detalle.slice(0, 200)}`,
+          );
+        } catch (error) {
+          const detalle =
+            error instanceof Error ? error.message : 'Error de red con Brevo';
+          this.logger.warn(`⚠️ Falló envío vía Brevo (${detalle}).`);
+        }
+      }
+    }
+
     const resendApiKey = process.env.RESEND_API_KEY?.trim();
     if (resendApiKey) {
       try {
