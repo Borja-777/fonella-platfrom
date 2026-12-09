@@ -383,12 +383,18 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           </div>
 
           <div className="flex items-center gap-3 bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/20 shadow-xs">
-            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl overflow-hidden shadow-md border-2 border-white/80 shrink-0 bg-white">
-              <img
-                src={usuario?.fotoPerfilUrl || '/images/barbara-avatar.jpg'}
-                alt={usuario?.nombreCompleto || 'Dra. Bárbara Ccucho Delgado'}
-                className="w-full h-full object-cover"
-              />
+            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl overflow-hidden shadow-md border-2 border-white/80 shrink-0 bg-white flex items-center justify-center">
+              {usuario?.fotoPerfilUrl || esFonoaudiologa ? (
+                <img
+                  src={usuario?.fotoPerfilUrl || '/images/barbara-avatar.jpg'}
+                  alt={usuario?.nombreCompleto || 'Dra. Bárbara Ccucho Delgado'}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-[#DF9B78] to-[#C97852] flex items-center justify-center text-white font-black text-lg lg:text-xl select-none">
+                  {(usuario?.nombreCompleto?.trim().charAt(0) || 'A').toUpperCase()}
+                </div>
+              )}
             </div>
             <div className="min-w-0">
               <h3 className="text-xs lg:text-sm font-extrabold text-white leading-tight truncate">
