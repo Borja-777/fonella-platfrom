@@ -1172,21 +1172,14 @@ export class InformesPdfService {
       };
     }
 
-    const esMenorEdadCorreo =
-      (Date.now() - new Date(historia.paciente.fechaNacimiento).getTime()) /
-        (1000 * 60 * 60 * 24 * 365.25) <
-      18;
     const acudienteCorreo =
       historia.paciente.acudientes?.find((a) => a.esPrincipal)?.acudiente ??
       historia.paciente.acudientes?.[0]?.acudiente;
-    const correoDestino = esMenorEdadCorreo
-      ? acudienteCorreo?.email?.trim() || historia.paciente.email?.trim()
-      : historia.paciente.email?.trim() || acudienteCorreo?.email?.trim();
+    const correoDestino =
+      acudienteCorreo?.email?.trim() || historia.paciente.email?.trim();
     if (!correoDestino) {
       throw new BadRequestException(
-        esMenorEdadCorreo
-          ? 'No es posible enviar el correo: El acudiente ni el paciente cuentan con un correo electrónico registrado.'
-          : 'No es posible enviar el correo: El paciente no cuenta con un correo electrónico registrado.',
+        'No es posible enviar el correo: El paciente o acudiente no cuenta con un correo electrónico registrado.',
       );
     }
 

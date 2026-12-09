@@ -302,11 +302,6 @@ export default function FormularioPaciente({
       }
     }
 
-    if (!requiereAcudiente && !datos.email.trim()) {
-      mostrarErrorYSubir('El correo electrónico del paciente es obligatorio para mayores de edad.');
-      return;
-    }
-
     const errorEmailPac = validarCorreoElectronico(
       datos.email,
       'El correo electrónico del paciente',
@@ -360,11 +355,6 @@ export default function FormularioPaciente({
       );
       if (errorTelAcudiente) {
         mostrarErrorYSubir(errorTelAcudiente);
-        return;
-      }
-
-      if (!datos.acudEmail.trim()) {
-        mostrarErrorYSubir('El correo electrónico del acudiente es obligatorio.');
         return;
       }
 
@@ -608,12 +598,9 @@ export default function FormularioPaciente({
               </div>
 
               <div>
-                <label className={etiqueta}>
-                  Correo electrónico {!requiereAcudiente ? '*' : '(Opcional)'}
-                </label>
+                <label className={etiqueta}>Correo electrónico</label>
                 <input
                   type="email"
-                  required={!requiereAcudiente}
                   className={`${campo} ${
                     estadoEmailPaciente.estado === 'ERROR'
                       ? '!border-rose-400'
@@ -844,8 +831,7 @@ export default function FormularioPaciente({
               <div>
                 <input
                   type="email"
-                  required
-                  placeholder="Correo acudiente *"
+                  placeholder="Correo acudiente (opcional)"
                   value={datos.acudEmail}
                   onChange={(e) => {
                     actualizar('acudEmail', e.target.value);
